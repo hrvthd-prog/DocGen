@@ -21,7 +21,7 @@
 ## 1. Kontextus és cél
 
 A `BEVapp` (WHC/BEVA, éles, ~6500 sor JS) alapjaira épül egy önálló alkalmazás a
-`C:\Users\hrvth\Desktop\Munka\Dániel\Aumovio\DocGen` mappában (jelenleg üres).
+`C:\dev\munka\aumovio\docgen` mappában (jelenleg üres).
 
 Az app **kiegészíti az SAP-t**: a vállalat nem vált SAP-ról, de az SAP nem tárolja az idegenrendészeti ügyintézéshez szükséges adatkört és nem kezel ilyen dokumentumsablonokat. A DocGen ezt a hiányt tölti be — saját nyilvántartás + dokumentumgenerálás.
 

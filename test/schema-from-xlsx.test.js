@@ -25,7 +25,7 @@ function assertEq(a, b, m) {
 function section(n) { console.log(`\n[${n}]`); }
 
 const XLSX_PATH = path.join(__dirname,
-  '../../munkavallaloi_adatbekero_sablon_20260805.xlsx');
+  'fixtures/munkavallaloi_adatbekero_sablon_20260805.xlsx');
 
 if (!fs.existsSync(XLSX_PATH)) {
   console.log('\n[Séma-összevetés]');
