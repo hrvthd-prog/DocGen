@@ -1,0 +1,98 @@
+# TERV — Egyedi ügyek iratai az Ügyek listából (kijelölés + ügytípus-lista)
+
+> Állapot: **megvalósítva, 2026-12-01** (a döntések a 2. fejezetben).
+> Épít rá: `TERV-tomeges-ugyintezes.md` 4.3 (ügytípus-sablonok párbeszéd) és
+> 4.4 (`generateFor`), `TERV-kimenet-es-ugyek.md` 3. (09_OIF_kerelmek, `celFor`).
+
+## 1. A probléma
+
+Egyedi (nem tömeges) ügyeknél az iratokhoz ma ez kell: Dokumentumok fül →
+dolgozónként kikeresni → sablonokat kézzel összeválogatni → generálás. A
+kérelmeknél nincs rögzített lista arról, mely mellékletek kellenek, és az
+Ügyek listán nincs sor-kijelölés.
+
+A sablon ↔ ügytípus hozzárendelés (`CaseTypes.templates`) már létezik, de csak
+típusonként. A kiadás és a meghosszabbítás irata viszont engedélytípusonként
+(vendégmunkás, Nemzeti Kártya, foglalkoztatási, EU Kék Kártya, családi) eltér.
+
+## 2. Döntések (a felhasználó válaszai, 2026-12-01)
+
+| Kérdés | Döntés |
+|---|---|
+| Belépő | **Mindkettő:** jelölőnégyzet az Ügyek lista soraiban + „Iratok a kijelöltekhez (N)” gomb, ÉS „Iratok elkészítése” gomb az ügy részletezőjében (egy ügyre). |
+| A lista kulcsa | **Ügytípus + engedélytípus** a kiadásnál és a meghosszabbításnál (2 × 5 lista); a többi típus marad egy listával. |
+| Megerősítés | **Összesítő ablak:** dolgozónként a sablonok előre bejelölve, helyben átjelölhetők, egy gomb generál. |
+
+## 3. Architektúra — mi a meglévő, mi az új
+
+**Nincs új adatfájl, nincs új tároló, nincs új generálómotor.**
+
+| Igény | Meglévő | Új |
+|---|---|---|
+| Lista engedélytípusonként | `CaseTypes` típus-objektum, `docgen-config.json` `caseTypes` | `purposeTemplates: { <cél>: [sablon…] }` a típuson; `templatesFor(type, purpose)` |
+| Beállítás | `BulkCase.openTemplates` („Ügytípus-sablonok…”) | a legördülő a típus × cél kombinációkat is kínálja |
+| Generálás | `DocgenModule.generateFor` → `renderDocs` → `saveDocs` (`celFor`) | `sablonokDolgozonkent` opció: dolgozónként más sablonlista |
+| Kijelölés | a Tömeges ügyek nézet kötegjelölése (minta) | `state.ugyJelolt` az Ügyek nézetben |
+| Összesítő ablak | `showDialog`, a tömeges modul generálási lépése (minta) | új `js/modules/cases/case-docs.js` (`CaseDocs`) |
+
+### 3.1 Öröklés (visszafelé kompatibilitás)
+
+`templatesFor(type, purpose)`:
+1. ha a típus célt kér, és az ügynek van célja, és ahhoz van **saját** lista
+   (`purposeTemplates[cél]` tömb, akár üres) → az;
+2. különben a típus alaplistája (`templates`).
+
+A már mentett, típusonkénti listák így nem vesznek el, és amíg egy kombinációt
+nem állítanak be, a típus listája érvényes. Az „Ügytípus-sablonok” párbeszéd
+egy örökölt kombinációnál ezt kiírja; az első módosítás saját listát csinál
+belőle; „Vissza az alaplistához” törli a saját listát.
+
+### 3.2 Az összesítő ablak (`CaseDocs.open(caseIds)`)
+
+- Dolgozónként egy sor (ha egy dolgozónak több kijelölt ügye van, a listák
+  uniója): név, az ügy(ek) neve, a sablonok jelölőnégyzettel előre bejelölve,
+  „+ sablon…” legördülő a listán kívüli sablonhoz.
+- Figyelmeztetések soronként: nincs megadva az engedélytípus (az alaplista
+  él); üres a lista; a listában van olyan sablon, ami nincs a sablonmappában
+  (ez nem generálódik).
+- Sablonmappa nélkül gomb az engedélyezésre (mint a tömeges modulban).
+- Kimeneti mappa: ugyanaz, mint a Dokumentumok fülön és a tömeges modulban
+  (`requestOutputDir`, a 09_OIF_kerelmek szabálya, `celFor`).
+- „Iratok elkészítése (N fájl)” → `generateFor({ sablonokDolgozonkent })` →
+  eredmény az ablakban (darabszám, hibák, „Hiányzó adatok naplója”).
+- „Lista beállítása…” link → `BulkCase.openTemplates` az első ügy kulcsára;
+  mentés után az ablak újranyílik ugyanazokkal az ügyekkel.
+- Jog: `docgen.generate`.
+
+### 3.3 Kijelölés az Ügyek listán
+
+- Jelölőnégyzet-oszlop (csak `docgen.generate` joggal), fejlécben „mind a
+  látható”. A jelölőnégyzet nem nyitja meg az ügyet.
+- A kijelölés a **látható** listára szűkül minden rajzoláskor (ugyanúgy, mint a
+  kötegjelölés): amit a szűrő elrejt, az nem generálódik észrevétlenül.
+- Lábléc: „Iratok a kijelöltekhez (N)”.
+
+## 4. Lépések és ellenőrzés
+
+| # | Lépés | Ellenőrzés |
+|---|---|---|
+| 1 | `CaseTypes`: `purposeTemplates` normalizálás, `templatesFor`, `setTemplatesFor`, `templateLists` | új `test/case-docs.test.js`: öröklés, saját üres lista, mentés–visszatöltés túléli |
+| 2 | `renderDocs` szűrő + `generateFor({ sablonokDolgozonkent })` | a Dokumentumok fül és a tömeges hívás változatlan (paraméter nélkül nincs szűrés); böngészős próba |
+| 3 | `CaseDocs.terv` (tiszta függvény) | teszt: dolgozónkénti unió, több ügy egy dolgozónál, cél nélküli ügy, hiányzó sablon |
+| 4 | `CaseDocs.open` ablak, `openTemplates` bővítése, Ügyek kijelölés + részletező gomb | headless Chrome a `tools/ui-proba.html`-en |
+| 5 | `node test/run-all.js` zöld → SESSIONS.md → commit + push `main`-re | |
+
+## 5. Amit szándékosan NEM csinálunk
+
+- **Nincs „közös + eltérés” modell** (célonként csak plusz/mínusz) — a
+  felhasználó a teljes, kombinációnkénti listát választotta.
+- **Nem nyit köteget** (`batchId`) a kijelölésből: az ügyek egyediek maradnak.
+- **Nincs PDF gomb** az ablakban: a fő út DOCX (TERV-felulet-es-kimenet.md A1);
+  a PDF a Dokumentumok fül / tömeges modul szakértői lépése marad.
+- A kijelölés nem mentődik (a szűrők sem).
+
+## 6. Kockázatok
+
+- A `renderDocs` élő kód: a szűrő csak akkor hat, ha a paramétert megkapja.
+- Böngészős viselkedés (mappaválasztó, engedély) csak az éles gépen
+  ellenőrizhető → SESSIONS.md „Nyitott”.

@@ -539,24 +539,30 @@ const BulkCase = (() => {
    * generálás ebből választ elő. Ami hozzá van rendelve, de most nincs a
    * mappában, megmarad — egy átmeneti mappahiba ne törölje.
    */
-  function openTemplates({ typeKey = null, onSaved = null } = {}) {
-    const tipusok = CaseTypes.all();
-    if (!tipusok.length) return;
-    let aktiv = typeKey && CaseTypes.byKey(typeKey) ? typeKey : tipusok[0].key;
-    const munka = new Map(tipusok.map(x => [x.key, new Set(x.templates || [])]));
+  function openTemplates({ typeKey = null, purpose = null, onSaved = null } = {}) {
+    // Kérelemnél engedélytípusonként is van lista (TERV-egyedi-iratgeneralas.md 3.1)
+    const listak = CaseTypes.templateLists();
+    if (!listak.length) return;
+    const kulcs = l => `${l.typeKey}|${l.purpose || ''}`;
+    // A munkapéldány: kulcs → Set; egy cél listájánál null = az alaplistát örökli
+    const munka = new Map(listak.map(l => [kulcs(l), !l.purpose || CaseTypes.hasOwnTemplates(l.typeKey, l.purpose)
+      ? new Set(CaseTypes.templatesFor(l.typeKey, l.purpose)) : null]));
+    let aktiv = munka.has(`${typeKey}|${purpose || ''}`) ? `${typeKey}|${purpose || ''}`
+      : (munka.has(`${typeKey}|`) ? `${typeKey}|` : kulcs(listak[0]));
     let szuro = '';
 
     showDialog({
       title: 'Ügytípus-sablonok',
       body: `
-        <p class="ef-hint">Mely sablonok kellenek egy ügytípushoz? A tömeges ügyintézés
-          generálásnál ezek lesznek előre kijelölve.</p>
+        <p class="ef-hint">Mely sablonok kellenek egy ügytípushoz? A tömeges ügyintézésnél és
+          az Ügyek listából indított generálásnál ezek lesznek előre kijelölve.</p>
         <div class="bk-map-bar">
           <select class="field-select" id="ct-type">
-            ${tipusok.map(x => `<option value="${escHtml(x.key)}" ${x.key === aktiv ? 'selected' : ''}>${escHtml(x.label.hu)}</option>`).join('')}
+            ${listak.map(l => `<option value="${escHtml(kulcs(l))}" ${kulcs(l) === aktiv ? 'selected' : ''}>${escHtml(l.label)}</option>`).join('')}
           </select>
           <input type="search" class="field-input" id="ct-q" placeholder="Sablon keresése…">
         </div>
+        <div id="ct-info"></div>
         <div id="ct-body" class="bk-map-list"></div>`,
       footer: `
         <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
@@ -564,8 +570,10 @@ const BulkCase = (() => {
     });
 
     const body = document.getElementById('ct-body');
+    const info = document.getElementById('ct-info');
     const lista = () => {
       if (!DocgenModule.templatesReady()) {
+        info.innerHTML = '';
         body.innerHTML = `<div class="bk-hint">A sablonmappához nincs hozzáférés.</div>
           <button type="button" class="btn btn-secondary btn-sm" id="ct-dir">Sablonmappa engedélyezése</button>`;
         document.getElementById('ct-dir').addEventListener('click', async () => {
@@ -574,7 +582,17 @@ const BulkCase = (() => {
         });
         return;
       }
-      const jelolt = munka.get(aktiv);
+      const l = listak.find(x => kulcs(x) === aktiv);
+      const alapKulcs = `${l.typeKey}|`;
+      const sajat = munka.get(aktiv);
+      const jelolt = sajat || munka.get(alapKulcs);
+      const alapNev = (listak.find(x => kulcs(x) === alapKulcs) || {}).label || '';
+      info.innerHTML = !l.purpose ? '' : sajat
+        ? '<div class="bk-hint">Saját lista. <a href="#" class="bk-link" id="ct-reset">Vissza az alaplistához</a></div>'
+        : `<div class="bk-hint">Nincs saját listája — a „${escHtml(alapNev)}” érvényes. Ha itt módosítasz, saját listát kap.</div>`;
+      document.getElementById('ct-reset')?.addEventListener('click', e => {
+        e.preventDefault(); munka.set(aktiv, null); lista();
+      });
       const elerheto = DocgenModule.templateNames().slice().sort((a, b) => a.localeCompare(b, 'hu'));
       const nincs = [...jelolt].filter(n => !elerheto.includes(n));
       const lathato = elerheto.filter(n => !szuro || n.toLowerCase().includes(szuro));
@@ -590,7 +608,10 @@ const BulkCase = (() => {
           </label>`).join('')
         || '<div class="bk-hint">Nincs sablon.</div>';
       body.querySelectorAll('[data-ct]').forEach(cb => cb.addEventListener('change', () => {
-        if (cb.checked) jelolt.add(cb.dataset.ct); else jelolt.delete(cb.dataset.ct);
+        // Az örökölt lista első módosítása saját listát csinál belőle
+        if (!munka.get(aktiv)) munka.set(aktiv, new Set(jelolt));
+        if (cb.checked) munka.get(aktiv).add(cb.dataset.ct); else munka.get(aktiv).delete(cb.dataset.ct);
+        if (!sajat) lista();
       }));
     };
     document.getElementById('ct-type').addEventListener('change', e => { aktiv = e.target.value; lista(); });
@@ -598,9 +619,9 @@ const BulkCase = (() => {
     lista();
 
     document.getElementById('ct-save').addEventListener('click', async () => {
-      for (const [k, set] of munka) {
-        const t = CaseTypes.byKey(k);
-        if (t) t.templates = [...set];
+      for (const l of listak) {
+        const set = munka.get(kulcs(l));
+        CaseTypes.setTemplatesFor(l.typeKey, l.purpose, set ? [...set] : null);
       }
       try {
         const tarolva = await CaseTypes.save();

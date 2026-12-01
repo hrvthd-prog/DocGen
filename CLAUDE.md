@@ -24,6 +24,8 @@ megvalósítva**),
 `TERV-pdf-nyomtatvany.md` (kitölthető PDF-sablonok; példa: NEAK NYT.52),
 `TERV-tomeges-ugyintezes.md` (tömeges ügy, ügytípus-sablonok, hiánypótló
 szerkesztő, legutóbbi változások),
+`TERV-egyedi-iratgeneralas.md` (egyedi ügyek iratai az Ügyek listából:
+kijelölés, engedélytípusonkénti sablonlista, összesítő ablak),
 `TERV-kimenet-es-ugyek.md` (09_OIF_kerelmek mappaszerkezet, adatmappa helye,
 ügylista-szűrők, engedélyezés utáni teendők, SAP-táblázat),
 `TERV-hosszabbitasi-dontesek.md` (K2-döntések az engedély-hosszabbításról,

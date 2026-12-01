@@ -1828,8 +1828,13 @@ const DocgenModule = (() => {
    * A Dokumentumok fül (`runGenerate`) és a tömeges ügy (`generateFor`) is ezt
    * hívja; a `ui` a haladásjelző (`progress`) és az állapotsor (`status`).
    */
-  async function renderDocs(clients, templates, ui) {
-    const total = clients.length * templates.length;
+  async function renderDocs(clients, templates, ui, csak = null) {
+    // `csak`: dolgozónként más sablonlista (Map: employeeId → Set). Nélküle
+    // minden dolgozó × minden sablon, mint eddig (TERV-egyedi-iratgeneralas.md).
+    const kell = (row, t) => !csak || !!(csak.get(row.id) && csak.get(row.id).has(t));
+    const total = csak
+      ? clients.reduce((n, r) => n + templates.filter(t => kell(r, t)).length, 0)
+      : clients.length * templates.length;
     let done = 0;
     const errors = [], generated = [];
     const allEmptyTags      = new Set();   // összegyűjtött hiányzó mezők az összes dokumentumból
@@ -1875,6 +1880,7 @@ const DocgenModule = (() => {
         BevLogger.error('PDF_TPL_NOFIELDS', `A PDF-sablon nem használható: ${templateName}`,
           formHiba, `user=${currentUser}`);
         for (let ci = 0; ci < clients.length; ci++) {
+          if (!kell(clients[ci], templateName)) continue;
           ui.progress.setError(ti * clients.length + ci);
           done++;
         }
@@ -1888,6 +1894,7 @@ const DocgenModule = (() => {
           `templateName=${templateName}, templatesDir=${state.templatesDir?.name}, allTemplates(${state.allTemplates.length})=[${state.allTemplates.slice(0,8).map(t=>t.name).join('|')}${state.allTemplates.length>8?'…':''}]`,
           state.templatesDir?.name || '');
         for (let ci = 0; ci < clients.length; ci++) {
+          if (!kell(clients[ci], templateName)) continue;
           const itemIdx = ti * clients.length + ci;
           ui.progress.setError(itemIdx);
           errors.push(`${employeeName(clients[ci])} / ${templateName}: sablon nem található`);
@@ -1899,6 +1906,7 @@ const DocgenModule = (() => {
       }
       for (let ci = 0; ci < clients.length; ci++) {
         const row = clients[ci];
+        if (!kell(row, templateName)) continue;
         const itemIdx = ti * clients.length + ci;
         const clientName = employeeName(row);
         const pct = Math.round(done / total * 100);
@@ -2083,8 +2091,16 @@ const DocgenModule = (() => {
    * → { count, docxCount, szkript (a PDF-készítő a mappába került), errors, missing }
    */
   async function generateFor({ employeeIds, templates, outputDir = null,
-                               docx = true, pdf = false, ui = {} }) {
+                               docx = true, pdf = false, ui = {}, sablonokDolgozonkent = null }) {
     if (!state.templatesDir) throw new Error('Nincs sablonmappa — előbb engedélyezd vagy állítsd be.');
+    // Dolgozónként más lista ({ employeeId: [sablon…] }): a dolgozók és a
+    // sablonok ebből jönnek, a `renderDocs` csak a párokat készíti el.
+    let csak = null;
+    if (sablonokDolgozonkent) {
+      csak = new Map(Object.entries(sablonokDolgozonkent).map(([id, l]) => [id, new Set(l)]));
+      employeeIds = [...csak.keys()];
+      templates = [...new Set([].concat(...Object.values(sablonokDolgozonkent)))];
+    }
     loadFromRegistry({ silent: true });
     const clients = state.clientRows.filter(r => employeeIds.includes(r.id));
     const u = {
@@ -2095,7 +2111,7 @@ const DocgenModule = (() => {
       `clients=${clients.length}, templates=${templates.length}`,
       `user=${currentUser}, outputDir=${outputDir ? outputDir.name : '(letöltés)'}`);
 
-    const r = await renderDocs(clients, templates, u);
+    const r = await renderDocs(clients, templates, u, csak);
     DocgenMissingLog.append(r.missingLogEntries);
     r.errors.push(...await saveDocs(r.generated, { docx, root: outputDir, ui: u }));
 

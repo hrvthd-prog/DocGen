@@ -70,6 +70,7 @@ const CasesModule = (() => {
     // rajzol újra: az `onChange`-ek nem tüntethetik el a félig kitöltött lépést.
     tomeges: false,
     kotegJelolt: new Set(),   // a Tömeges ügyek nézet kijelölt kötegei (törléshez)
+    ugyJelolt: new Set(),     // az Ügyek lista kijelölt ügyei (iratgenerálás, CaseDocs)
     // Az Ügyek lista két további szűrője, a fenti szűrővel együtt hatnak.
     // Nem mentődnek (a többi szűrő sem).
     tomegesLatszik: true,     // a „Tömeges” kapcsoló: látszanak-e a kötegek ügyei
@@ -122,6 +123,11 @@ const CasesModule = (() => {
   function ehPanelenDolgozunk() {
     const a = document.activeElement;
     return !!(a && a.closest && a.closest('.eh-wrap'));
+  }
+
+  /** Generálhat-e iratot? (Ügyek lista kijelölés, részletező gomb.) */
+  function generalhat() {
+    return typeof Auth === 'undefined' || Auth.can('docgen.generate');
   }
 
   /** Írhat-e a felhasználó? A próbalapon nincs Auth – ott mindent szabad. */
@@ -366,6 +372,8 @@ const CasesModule = (() => {
     return `
       <tr class="cv-tr cv-tr--${s} ${state.kivalasztott === c.id ? 'is-selected' : ''}"
           data-id="${escHtml(c.id)}" tabindex="0">
+        ${generalhat() ? `<td class="cv-td--cb"><input type="checkbox" data-case-cb="${escHtml(c.id)}"
+            ${state.ugyJelolt.has(c.id) ? 'checked' : ''} title="Kijelölés iratgeneráláshoz"></td>` : ''}
         <td class="cv-td--nev">
           <span class="cv-t__nev">${escHtml(dolgozoNeve(c.employeeId))}</span>
           <span class="cv-t__tip">${escHtml(CaseTypes.title(c))}${CaseTypes.needsPurpose(c.type) && !c.purpose
@@ -395,6 +403,11 @@ const CasesModule = (() => {
 
   function ugyekHtml() {
     const lista = szurtLista();
+    // Csak a látható ügy maradhat kijelölve: amit a szűrő elrejt, az ne
+    // generálódjon észrevétlenül (TERV-egyedi-iratgeneralas.md 3.3).
+    const lathato = new Set(lista.map(c => c.id));
+    for (const id of state.ugyJelolt) if (!lathato.has(id)) state.ugyJelolt.delete(id);
+    const jeloltDb = state.ugyJelolt.size;
     return `
       <div class="cv-page">
         <div class="cv-toolbar">
@@ -418,6 +431,8 @@ const CasesModule = (() => {
           ${lista.length ? `
             <table class="data-table cv-table">
               <thead><tr>
+                ${generalhat() ? `<th class="cv-th cv-th--cb"><input type="checkbox" id="cv-case-all"
+                    title="A látható ügyek kijelölése" ${jeloltDb && jeloltDb === lista.length ? 'checked' : ''}></th>` : ''}
                 ${fejlecHtml('nev', 'Név és ügytípus', 'cv-th--nev')}
                 ${fejlecHtml('allapot', 'Állapot', 'cv-th--allapot')}
                 <th class="cv-th cv-th--azon">Azonosítók</th>
@@ -429,6 +444,8 @@ const CasesModule = (() => {
         </div>
         <div class="cv-foot">
           ${irhat() ? '<button class="btn btn-primary btn-sm" id="cv-new">Új ügy</button>' : ''}
+          ${generalhat() ? `<button class="btn btn-secondary btn-sm" id="cv-case-docs" ${jeloltDb ? '' : 'disabled'}
+              title="A kijelölt ügyek iratai az ügytípus listája szerint">Iratok a kijelöltekhez${jeloltDb ? ` (${jeloltDb})` : ''}</button>` : ''}
           <span class="cv-count">${lista.length} ügy</span>
         </div>
       </div>`;
@@ -663,6 +680,8 @@ const CasesModule = (() => {
       <div class="cv-actions">
         <button class="btn btn-ghost btn-sm" id="cv-edit">Adatok szerkesztése</button>
         ${c.closedAt ? '' : '<button class="btn btn-primary btn-sm" id="cv-advance">Státusz rögzítése</button>'}
+        ${generalhat() ? `<button class="btn btn-secondary btn-sm" id="cv-docs"
+            title="Az ügy iratai az ügytípus listája szerint">Iratok elkészítése</button>` : ''}
         <button class="btn btn-secondary btn-sm" id="cv-fee">Díj a kötegbe</button>
         ${kotegDb ? `<button class="btn btn-secondary btn-sm" id="cv-batch"
             title="A köteg dolgozói együtt — dokumentumok generálása">Tömeges ügy (${kotegDb} dolgozó)</button>` : ''}
@@ -1047,8 +1066,22 @@ const CasesModule = (() => {
       });
     };
 
+    // A jelölőnégyzet nem nyitja meg az ügyet
     container.querySelectorAll('.cv-tr[data-id]').forEach(tr =>
-      sorAktival(tr, () => megnyit(tr.dataset.id)));
+      sorAktival(tr, e => { if (!(e && e.target.closest('.cv-td--cb'))) megnyit(tr.dataset.id); }));
+    container.querySelectorAll('[data-case-cb]').forEach(cb => cb.addEventListener('change', () => {
+      if (cb.checked) state.ugyJelolt.add(cb.dataset.caseCb); else state.ugyJelolt.delete(cb.dataset.caseCb);
+      render();
+    }));
+    const mindUgy = q('#cv-case-all');
+    if (mindUgy) mindUgy.addEventListener('change', () => {
+      state.ugyJelolt = new Set(mindUgy.checked ? szurtLista().map(c => c.id) : []);
+      render();
+    });
+    const ugyIratok = q('#cv-case-docs');
+    if (ugyIratok) ugyIratok.addEventListener('click', () => CaseDocs.open([...state.ugyJelolt]));
+    const egyIrat = q('#cv-docs');
+    if (egyIrat) egyIrat.addEventListener('click', () => CaseDocs.open([state.kivalasztott]));
     // A „típus?” jelvény és a gomb a pótló ablakot nyitja (a jelvénynél nem a sort)
     const celPotlas = () => { if (irhat()) CaseForm.openPurposes({ onSaved: () => render() }); };
     container.querySelectorAll('[data-celpotlas]').forEach(el => el.addEventListener('click', e => {

@@ -68,6 +68,59 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — Egyedi ügyek iratai az Ügyek listából
+
+**Cél:** egyedi (nem tömeges) ügyeknél ne kelljen a Dokumentumok fülön
+dolgozónként keresni és sablont válogatni: az Ügyek listán sorok kijelölése →
+a beállított lista szerinti iratok. Döntések (AskUserQuestion): belépő a lista
+kijelölése ÉS a részletező gombja; lista kulcsa ügytípus + engedélytípus;
+összesítő ablak megerősítéssel. Terv: `plans/TERV-egyedi-iratgeneralas.md`.
+**Változás (`v10.116`):**
+- `CaseTypes`: `purposeTemplates` (kiadás/meghosszabbítás célonként saját
+  lista), `templatesFor` / `setTemplatesFor` / `hasOwnTemplates` /
+  `templateLists`. Saját lista nélkül a típus alaplistája öröklődik — a régi
+  config változatlanul működik.
+- `BulkCase.openTemplates`: a legördülő a típus × cél listákat is kínálja;
+  „Nincs saját listája — …” jelzés, az első módosítás saját listát csinál,
+  „Vissza az alaplistához”.
+- `docgen.js`: `renderDocs(..., csak)` szűrő és `generateFor({ sablonokDolgozonkent })`
+  — dolgozónként más sablonlista. Paraméter nélkül minden pár, mint eddig.
+- Új `js/modules/cases/case-docs.js` (`CaseDocs.terv`, `CaseDocs.open`):
+  összesítő ablak, dolgozónként az ügye(i) listájának uniója előre bejelölve,
+  „+ sablon hozzáadása…”, figyelmeztetés (nincs engedélytípus, üres lista,
+  nem található sablon), eredmény + hiánynapló gomb.
+- `cases-view.js`: jelölőnégyzet-oszlop az Ügyek listán (`docgen.generate`
+  joggal), „Iratok a kijelöltekhez (N)”, részletezőben „Iratok elkészítése”.
+**Miért / döntés:**
+- A kijelölés minden rajzoláskor a **látható** listára szűkül (mint a
+  kötegjelölés): a szűrő mögé került ügy ne generálódjon észrevétlenül.
+- A „Melyik dolgozói mappába?” kérdés ugyanazt a párbeszéd-réteget használja,
+  és lecseréli az összesítőt. Ezért a generálás végén, ha az ablak eltűnt,
+  újranyílik az eredménnyel (`keret()`). Böngészőben próbálva.
+- Nincs PDF gomb az ablakban (A1: DOCX a fő út), és nincs köteg (`batchId`):
+  az ügyek egyediek maradnak.
+**Tesztek:** `node test/run-all.js` zöld; új `test/case-docs.test.js` (13
+eset: öröklés, saját üres lista, null-visszaállítás, mentés–visszatöltés,
+régi config, `templateLists`, a `terv` uniója/figyelmeztetései). Headless
+Chrome + CDP, próba mód, OPFS sablon- és kimeneti mappával (eldobható
+szkript): 18/18 — jelölőnégyzet nem nyitja az ügyet, előbejelölés célonként
+és alaplistából, átjelölés + hozzáadás, 3 docx a `02_Kiadasok\<név>\01_Elokeszitett`
+alá, a mappa-kérdés után újranyíló eredmény, részletező gomb, sablon-párbeszéd
+örökölt → saját lista, `generateFor` szűrő nélkül 2×2.
+**Megfigyelés (nem javítva, régebbi):** meghosszabbítási ügynél lejárat
+(`expiration_of_rp`) nélkül a `celFor` kérdez, és a szövege „nincs nyitott
+kiadási vagy meghosszabbítási ügye” — van, csak a lejárat hiányzik; az
+egyetlen javaslat `02_Kiadasok`.
+**Nyitott / következő (az éles gépen):**
+1. Ügyek → Áttekintés → *Ügytípus-sablonok…*: a legördülőben a „… kiadása —
+   alaplista” és a célonkénti sorok; egy célnál módosítás → mentés → újranyitva
+   „Saját lista”.
+2. Ügyek lista: két kérelem kijelölése → *Iratok a kijelöltekhez (2)* → az
+   előbejelölés a beállított lista szerint → generálás → a fájlok a dolgozók
+   `01_Elokeszitett` mappájában. Indulás után az engedélykérés (sablonmappa,
+   kimeneti mappa) a gombra rendben jön-e.
+3. Egy ügy részletezőjéből *Iratok elkészítése*.
+
 ## 2026-11-17 — PR #4 és #3 be; Felület és kimenet: A1, A2, A4
 
 **Cél:** a PR #4 beolvasztása és tagelése; a PR #3 tervének átnézése, majd az

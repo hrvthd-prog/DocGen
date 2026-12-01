@@ -260,7 +260,8 @@ const CaseTypes = (() => {
     // seedben nem szereplő (régi, kézzel felvett) típus változatlanul marad.
     const tarolt = new Map((raw.types || []).filter(t => t && t.key).map(t => [t.key, t]));
     const forras = SEED_CASE_TYPES.types.map(s => tarolt.has(s.key)
-      ? Object.assign({}, s, { templates: tarolt.get(s.key).templates || s.templates })
+      ? Object.assign({}, s, { templates: tarolt.get(s.key).templates || s.templates,
+                               purposeTemplates: tarolt.get(s.key).purposeTemplates })
       : s)
       .concat((raw.types || []).filter(t => t && !SEED_CASE_TYPES.types.some(s => s.key === t.key)));
 
@@ -310,6 +311,10 @@ const CaseTypes = (() => {
           : null,
         producesIdentifier: t.producesIdentifier || null,
         templates: Array.isArray(t.templates) ? t.templates.slice() : [],
+        // Engedélytípusonkénti SAJÁT lista (kiadás, meghosszabbítás); ami nincs
+        // benne, az a `templates` alaplistát örökli (TERV-egyedi-iratgeneralas.md 3.1)
+        purposeTemplates: Object.fromEntries(Object.entries(t.purposeTemplates || {})
+          .filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.slice()])),
       });
     }
     return out;
@@ -355,6 +360,37 @@ const CaseTypes = (() => {
     if (!c) return '';
     const cel = CASE_PURPOSES.find(p => p.key === c.purpose);
     return cel && needsPurpose(c.type) ? `${cel.label} ${PURPOSE_SUFFIX[c.type]}` : label(c.type);
+  }
+
+  /** Van-e saját listája a típus × cél kombinációnak (vagy az alaplistát örökli)? */
+  function hasOwnTemplates(typeKey, purpose) {
+    const t = byKey(typeKey);
+    return !!(t && purpose && needsPurpose(typeKey) && Array.isArray(t.purposeTemplates[purpose]));
+  }
+
+  /** Az ügy iratlistája: a cél saját listája, ha van, különben a típusé. */
+  function templatesFor(typeKey, purpose = null) {
+    const t = byKey(typeKey);
+    if (!t) return [];
+    return (hasOwnTemplates(typeKey, purpose) ? t.purposeTemplates[purpose] : t.templates).slice();
+  }
+
+  /** `list === null` a cél saját listáját törli (vissza az alaplistához). */
+  function setTemplatesFor(typeKey, purpose, list) {
+    const t = byKey(typeKey);
+    if (!t) return;
+    if (!purpose || !needsPurpose(typeKey)) { t.templates = (list || []).slice(); return; }
+    if (list === null) delete t.purposeTemplates[purpose];
+    else t.purposeTemplates[purpose] = list.slice();
+  }
+
+  /** A beállítható listák: minden típus, a célt kérőknél célonként is. */
+  function templateLists() {
+    return all().flatMap(t => [{ typeKey: t.key, purpose: null,
+        label: needsPurpose(t.key) ? `${t.label.hu} — alaplista` : t.label.hu }]
+      .concat(needsPurpose(t.key)
+        ? CASE_PURPOSES.map(p => ({ typeKey: t.key, purpose: p.key, label: title({ type: t.key, purpose: p.key }) }))
+        : []));
   }
 
   function outcomeLabel(key) {
@@ -478,6 +514,7 @@ const CaseTypes = (() => {
     all, version, byKey, label,
     statusesOf, statusLabel, isTerminal, firstStatus,
     outcomes, outcomeLabel, purposes, needsPurpose, title,
+    templatesFor, setTemplatesFor, hasOwnTemplates, templateLists,
     suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate,
     submissionWindow, windowPhase, SUBMISSION_WINDOW_DEFAULT,
   };
