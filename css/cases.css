@@ -705,8 +705,11 @@
 /* Iratok ablak: a hosszabbítás adatai (TERV-egyedi-iratgeneralas.md 7.) */
 .cd-hossz { border: 1px solid var(--c-border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
 .cd-hossz__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0; }
-.cd-hossz__grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--c-muted);
-  min-width: 0; white-space: normal; }
+.cd-hossz__col { display: flex; flex-direction: column; gap: 3px; min-width: 0; white-space: normal; }
+.cd-hossz__col > span { font-size: 11.5px; color: var(--c-muted); }
+.cd-hossz__col .check-row { font-size: 12px; gap: 5px; }
+.cd-hossz__note { font-size: 11px !important; }
+.cd-hossz__note.is-warn { color: #7A4A0E !important; }
 .cd-hossz .bk-ok, .cd-hossz .bk-warn { padding: 4px 8px; }
 
 /* Tömeges ügyek nézet: kijelölés törléshez */

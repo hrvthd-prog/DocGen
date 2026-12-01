@@ -116,6 +116,17 @@ hosszabbításonként változik; ne kelljen miattuk a dolgozó adatlapjára menn
 - Csak a `CaseDocs` útján (Ügyek lista / részletező). A Dokumentumok fül és a
   tömeges modul nem kérdezi — ott nincs hosszabbítási ügy a kontextusban.
 
+### 7.1 Pontosítás (2026-12-01, `v10.119`)
+
+| Mező | Szabály |
+|---|---|
+| Tervezett kezdet | **Mindig az engedély lejáratát (`expiration_of_rp`) követő nap**, csak olvasható. Lejárat nélkül kézzel, figyelmeztető megjegyzéssel. A nyilvántartás régi értékét felülírja (a mentés naplózza). |
+| Tervezett vége | Dátummező + **legördülő javaslat: +1…+4 év** a kezdettől, az évforduló előtti nap (2027-01-01 → +1 év: 2027-12-31). Szökőnapnál 02-28. |
+| Bruttó bér | Ha van tárolt bér: **„Ugyanaz: 400 000 Ft” / „Módosult:”** választó, alapból „Ugyanaz” — érintés nélkül a tárolt érték marad (nem íródik, nincs naplóbejegyzés). „Módosult” → üres mezővel nem generál. Tárolt bér nélkül sima mező. |
+
+A `terv` sorai `tarolt` (a nyilvántartás értékei) és `adat` (amivel az ablak
+indul) mezőt kapnak; a mentés a kettő különbségét írja.
+
 ## 6. Kockázatok
 
 - A `renderDocs` élő kód: a szűrő csak akkor hat, ha a paramétert megkapja.

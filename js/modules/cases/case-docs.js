@@ -20,9 +20,9 @@ const CaseDocs = (() => {
   // Hosszabbításonként változnak, és az iratok ezekből készülnek: generálás előtt
   // itt kell megadni (a dolgozó adataiba íródnak), nem az adatlapon.
   const HOSSZ_MEZOK = [
-    { key: 'employment_start', label: 'Munkaviszony tervezett kezdete', rovid: 'Tervezett kezdet' },
-    { key: 'employment_end',   label: 'Munkaviszony tervezett vége',   rovid: 'Tervezett vége' },
-    { key: 'gross_salary',     label: 'Bruttó bér (Ft/hó)',            rovid: 'Bruttó bér (Ft/hó)' },
+    { key: 'employment_start', label: 'Munkaviszony tervezett kezdete' },
+    { key: 'employment_end',   label: 'Munkaviszony tervezett vége' },
+    { key: 'gross_salary',     label: 'Bruttó bér (Ft/hó)' },
   ];
   // ponytail: az „elavult” csak a kezdet korára és a lejárt végre néz; a bérnél
   // nincs mihez mérni. Ha kell, a változásnapló dátumából bővíthető.
@@ -32,6 +32,27 @@ const CaseDocs = (() => {
     const d = new Date(iso + 'T00:00:00');
     d.setDate(d.getDate() + nap);
     return CaseTypes.isoDate(d);
+  }
+
+  const ISO_NAP = /^\d{4}-\d{2}-\d{2}$/;
+
+  /** Hosszabbításnál a tervezett kezdet: az engedély lejáratát követő nap ('' ha nincs lejárat). */
+  function kezdetLejaratbol(lejarat) {
+    return ISO_NAP.test(String(lejarat || '')) ? napEltol(lejarat, 1) : '';
+  }
+
+  /**
+   * A tervezett vége javaslatai: a kezdettől +1…+4 év, az évforduló ELŐTTI nap
+   * (2027-01-01 → +1 év: 2027-12-31), azaz pontosan N év.
+   */
+  function vegJavaslatok(kezd) {
+    if (!ISO_NAP.test(String(kezd || ''))) return [];
+    return [1, 2, 3, 4].map(ev => {
+      const d = new Date(kezd + 'T00:00:00');
+      d.setFullYear(d.getFullYear() + ev);
+      d.setDate(d.getDate() - 1);
+      return { ev, datum: CaseTypes.isoDate(d) };
+    });
   }
 
   /**
@@ -64,7 +85,9 @@ const CaseDocs = (() => {
    * Dolgozónként mi készülne: a kijelölt ügyek listáinak uniója, a sablonmappa
    * szerint szétválogatva. Tiszta függvény (tesztelhető).
    * → [{ employeeId, nev, ugyek, sablonok, hianyzo, figyelmeztetes, typeKey, purpose,
-   *      hosszabbitas, adat }]
+   *      hosszabbitas, adat, tarolt, lejarat }]
+   * `tarolt`: a nyilvántartás mostani értékei; `adat`: amivel az ablak indul —
+   * hosszabbításnál a kezdet a lejáratot követő nap (ha a lejárat ismert).
    */
   function terv(caseIds, elerheto) {
     const van = new Set(elerheto);
@@ -78,7 +101,8 @@ const CaseDocs = (() => {
       if (!d) {
         d = { employeeId: c.employeeId, nev: nevOf(emp), ugyek: [], lista: [], figyelmeztetes: [],
               typeKey: c.type, purpose: c.purpose || null, hosszabbitas: false,
-              adat: Object.fromEntries(HOSSZ_MEZOK.map(m => [m.key, String(emp.fields[m.key] ?? '')])) };
+              tarolt: Object.fromEntries(HOSSZ_MEZOK.map(m => [m.key, String(emp.fields[m.key] ?? '')])),
+              lejarat: String(emp.fields.expiration_of_rp || '') };
         dolgozok.set(c.employeeId, d);
       }
       if (c.type === 'rp_hosszabbitas') d.hosszabbitas = true;
@@ -91,10 +115,15 @@ const CaseDocs = (() => {
       if (!lista.length) d.figyelmeztetes.push(`${cim}: ehhez még nincs sablonlista`);
       for (const n of lista) if (!d.lista.includes(n)) d.lista.push(n);
     }
-    return [...dolgozok.values()].map(d => Object.assign(d, {
-      sablonok: d.lista.filter(n => van.has(n)),
-      hianyzo:  d.lista.filter(n => !van.has(n)),
-    }));
+    return [...dolgozok.values()].map(d => {
+      const adat = Object.assign({}, d.tarolt);
+      if (d.hosszabbitas && kezdetLejaratbol(d.lejarat)) adat.employment_start = kezdetLejaratbol(d.lejarat);
+      return Object.assign(d, {
+        adat,
+        sablonok: d.lista.filter(n => van.has(n)),
+        hianyzo:  d.lista.filter(n => !van.has(n)),
+      });
+    });
   }
 
   // ── Felület ────────────────────────────────────────────────────────────────
@@ -138,7 +167,33 @@ const CaseDocs = (() => {
         st.sorok[Number(el.dataset.cdOk)].ellenorizve = el.checked;
         return frissit();
       }
-      if (el.dataset.cdH == null || !el.dataset.key || !adatIrhato()) return;
+      if (!adatIrhato()) return;
+      // A vége javaslata (+N év): a dátummezőbe kerül, mintha beírták volna
+      if (el.dataset.cdVeg != null) {
+        if (!el.value) return;
+        const i = Number(el.dataset.cdVeg), s = st.sorok[i];
+        s.adat.employment_end = el.value;
+        const mezo = body.querySelector(`[data-cd-h="${i}"][data-key="employment_end"]`);
+        if (mezo) {
+          mezo.value = el.value;
+          const cal = mezo.parentElement.querySelector('.date-field__cal');
+          if (cal) cal.value = el.value;
+        }
+        s.ellenorizve = false;
+        return frissit();
+      }
+      // Bér: „Ugyanaz” = a tárolt érték marad; „Módosult” = az új mező él
+      if (el.dataset.cdBer != null) {
+        const i = Number(el.dataset.cdBer), s = st.sorok[i];
+        s.berValtozott = el.value === 'modosult';
+        const mezo = body.querySelector(`[data-cd-h="${i}"][data-key="gross_salary"]`);
+        mezo.disabled = !s.berValtozott;
+        if (s.berValtozott) { s.adat.gross_salary = mezo.value.replace(/\s/g, ''); mezo.focus(); }
+        else { mezo.value = ''; s.adat.gross_salary = s.tarolt.gross_salary; }
+        s.ellenorizve = false;
+        return frissit();
+      }
+      if (el.dataset.cdH == null || !el.dataset.key) return;
       queueMicrotask(() => {
         const s = st.sorok[Number(el.dataset.cdH)];
         s.adat[el.dataset.key] = el.dataset.key === 'gross_salary'
@@ -177,17 +232,46 @@ const CaseDocs = (() => {
       + (h.length && !adatIrhato() ? '<div class="bk-hint">A mostani szint nem írhatja ezeket a mezőket.</div>' : '');
   }
 
+  const ftOf = v => `${Number(String(v).replace(/\s/g, '').replace(',', '.')).toLocaleString('hu-HU')} Ft`;
+
+  function vegOpciok(s) {
+    const j = vegJavaslatok(s.adat.employment_start);
+    return `<option value="">${j.length ? 'Javaslat: +1…+4 év' : 'Javaslathoz kell a kezdet'}</option>`
+      + j.map(x => `<option value="${x.datum}" ${x.datum === s.adat.employment_end ? 'selected' : ''}>+${x.ev} év — ${x.datum}</option>`).join('');
+  }
+
   function hosszHtml(s, i) {
     if (!s.hosszabbitas) return '';
-    const ro = adatIrhato() ? '' : 'readonly';
+    const irhato = adatIrhato();
+    const ro = irhato ? '' : 'readonly';
+    const tilt = irhato ? '' : 'disabled';
+    // Kezdet: a lejáratot követő nap, nem írható át; lejárat nélkül kézzel.
+    const kezdet = kezdetLejaratbol(s.lejarat)
+      ? `<input type="text" class="field-input" value="${escHtml(s.adat.employment_start)}" readonly
+               title="Az engedély lejárata (${escHtml(s.lejarat)}) utáni nap">
+         <span class="cd-hossz__note">a lejárat (${escHtml(s.lejarat)}) utáni nap</span>`
+      : `${dateFieldHtml({ key: 'employment_start', value: s.adat.employment_start, attrs: `data-cd-h="${i}" ${ro}` })}
+         <span class="cd-hossz__note is-warn">nincs engedély-lejárat a nyilvántartásban — add meg kézzel</span>`;
+    const veg = `${dateFieldHtml({ key: 'employment_end', value: s.adat.employment_end, attrs: `data-cd-h="${i}" ${ro}` })}
+      <select class="field-select" id="cd-veg-${i}" data-cd-veg="${i}" ${tilt}>${vegOpciok(s)}</select>`;
+    // Bér: ha van tárolt, rákérdez (alapból „Ugyanaz” — érintés nélkül az marad)
+    const ber = s.tarolt.gross_salary ? `
+        <label class="check-row"><input type="radio" name="cd-ber-${i}" data-cd-ber="${i}" value="ugyanaz"
+          ${s.berValtozott ? '' : 'checked'} ${tilt}><span>Ugyanaz: <b>${escHtml(ftOf(s.tarolt.gross_salary))}</b></span></label>
+        <label class="check-row"><input type="radio" name="cd-ber-${i}" data-cd-ber="${i}" value="modosult"
+          ${s.berValtozott ? 'checked' : ''} ${tilt}><span>Módosult:</span></label>
+        <input type="text" class="field-input" inputmode="numeric" data-cd-h="${i}" data-key="gross_salary"
+          value="${escHtml(s.berValtozott ? s.adat.gross_salary : '')}" placeholder="új bruttó bér"
+          ${s.berValtozott && irhato ? '' : 'disabled'}>`
+      : `<input type="text" class="field-input" inputmode="numeric" data-cd-h="${i}" data-key="gross_salary"
+           value="${escHtml(s.adat.gross_salary)}" placeholder="pl. 450000" ${ro}>`;
     return `
       <div class="cd-hossz">
         <div class="bk-subtitle">Munkaviszony és bér — a dolgozó adataiba íródnak</div>
         <div class="cd-hossz__grid">
-          ${HOSSZ_MEZOK.map(m => `<label title="${escHtml(m.label)}"><span>${escHtml(m.rovid)}</span>${m.key === 'gross_salary'
-            ? `<input type="text" class="field-input" inputmode="numeric" data-cd-h="${i}" data-key="${m.key}"
-                 value="${escHtml(s.adat[m.key])}" placeholder="pl. 450000" ${ro}>`
-            : dateFieldHtml({ key: m.key, value: s.adat[m.key], attrs: `data-cd-h="${i}" ${ro}` })}</label>`).join('')}
+          <div class="cd-hossz__col"><span>Tervezett kezdet</span>${kezdet}</div>
+          <div class="cd-hossz__col"><span>Tervezett vége</span>${veg}</div>
+          <div class="cd-hossz__col"><span>Bruttó bér (Ft/hó)${s.tarolt.gross_salary ? ' — változott?' : ''}</span>${ber}</div>
         </div>
         <div id="cd-h-allapot-${i}">${hosszAllapotHtml(s, i)}</div>
       </div>`;
@@ -208,6 +292,8 @@ const CaseDocs = (() => {
     st.sorok.forEach((s, i) => {
       const el = document.getElementById(`cd-h-allapot-${i}`);
       if (el) el.innerHTML = hosszAllapotHtml(s, i);
+      const veg = document.getElementById(`cd-veg-${i}`);   // a javaslat a kezdettől függ
+      if (veg) veg.innerHTML = vegOpciok(s);
     });
     gombAllapot();
   }
@@ -232,7 +318,7 @@ const CaseDocs = (() => {
     if (!st.sorok) {
       st.sorok = terv(st.caseIds, elerheto).map(s => Object.assign(s, {
         jelolt: new Set(s.sablonok), plusz: [],
-        eredeti: Object.assign({}, s.adat), ellenorizve: false,
+        eredeti: Object.assign({}, s.tarolt), ellenorizve: false, berValtozott: false,
       }));
     }
     const kimenet = DocgenModule.outputDirName();
@@ -245,10 +331,10 @@ const CaseDocs = (() => {
       ${st.sorok.length ? '' : '<div class="bk-warn">A kijelölt ügyekhez nem tartozik létező dolgozó.</div>'}
       <div class="data-table-wrap" style="max-height:52vh">
         <table class="data-table bk-dlg-table">
-          <thead><tr><th>Dolgozó</th><th>Iratok</th></tr></thead>
+          <thead><tr><th style="width:26%">Dolgozó</th><th>Iratok</th></tr></thead>
           <tbody>${st.sorok.map((s, i) => `
             <tr>
-              <td><b>${escHtml(s.nev)}</b>
+              <td style="white-space:normal"><b>${escHtml(s.nev)}</b>
                 ${s.ugyek.map(u => `<div class="bk-muted">${escHtml(u)}</div>`).join('')}</td>
               <td>
                 ${hosszHtml(s, i)}
@@ -376,5 +462,5 @@ const CaseDocs = (() => {
     toast(`✓ ${irt.length} dolgozó hosszabbítási adata mentve`, 'success');
   }
 
-  return { terv, open, hosszEllenoriz, HOSSZ_MEZOK };
+  return { terv, open, hosszEllenoriz, kezdetLejaratbol, vegJavaslatok, HOSSZ_MEZOK };
 })();

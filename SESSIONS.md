@@ -68,6 +68,29 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — Hosszabbítás adatai: kezdet a lejáratból, vége-javaslat, bér-kérdés
+
+**Cél:** a tervezett kezdet mindig az engedély lejáratát követő nap; a végére
++1…+4 éves javaslat legördülőből; tárolt bérnél kérdezzen rá, hogy ugyanaz-e,
+és érintés nélkül maradjon a tárolt. Terv: `TERV-egyedi-iratgeneralas.md` 7.1.
+**Változás (`v10.119`):** `case-docs.js`: `kezdetLejaratbol`, `vegJavaslatok`
+(tiszta); a `terv` `tarolt` + `lejarat` mezőt ad, az `adat` kezdete a
+lejáratból jön; az ablakban csak olvasható kezdet (lejárat nélkül kézi +
+megjegyzés), vége-legördülő (a választás a dátummezőbe kerül, a kezdet
+változásakor az opciók frissülnek), bér „Ugyanaz / Módosult” rádiógomb. A
+mentés a `tarolt`-hoz képesti eltérést írja. A dolgozó oszlop 26%, tördelve.
+**Miért / döntés:** a vége az évforduló előtti nap (pontosan N év) — ha a
+gyakorlat az évforduló napja, a `vegJavaslatok`-ban egy sor. A kezdet nem
+írható át, ha van lejárat (a kérés: „mindig”).
+**Tesztek:** `node test/run-all.js` zöld; `case-docs.test.js` +4 (24).
+Headless Chrome + CDP, próba mód: 31/31 — kezdet 2027-01-01 csak olvasható,
++1…+4 év opciók, a javaslat a mezőbe kerül, „Ugyanaz: 400 000 Ft” alapból,
+„Módosult” üresen tilt, visszaváltva a tárolt; mentés után a bér nincs a
+változásnaplóban, a kezdet és vége igen.
+**Nyitott / következő (az éles gépen):** egy valódi hosszabbításnál a
+lejáratból számolt kezdet, a vége-javaslat és a bér-kérdés; a nyomtatott
+iratban a három érték.
+
 ## 2026-12-01 — Hosszabbítás adatai az iratok ablakában
 
 **Cél:** a munkaviszony tervezett kezdete, vége és a bruttó bér

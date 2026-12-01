@@ -225,6 +225,38 @@ atest('elmúlt tervezett vége → figyelmeztetés', async () => {
   assertEq(kulcsok(r.hibak), '');
 });
 
+atest('kezdet = az engedély lejáratát követő nap (hónap- és évváltáson át)', async () => {
+  assertEq(CaseDocs.kezdetLejaratbol('2026-12-31'), '2027-01-01');
+  assertEq(CaseDocs.kezdetLejaratbol('2028-02-28'), '2028-02-29');
+  assertEq(CaseDocs.kezdetLejaratbol(''), '');
+  assertEq(CaseDocs.kezdetLejaratbol('2026.12.31'), '');
+});
+
+atest('vége javaslat: +1…+4 év, az évforduló előtti nap', async () => {
+  assertEq(t(CaseDocs.vegJavaslatok('2027-01-01').map(x => x.datum)),
+    ['2027-12-31', '2028-12-31', '2029-12-31', '2030-12-31']);
+  assertEq(CaseDocs.vegJavaslatok('2028-02-29')[0].datum, '2029-02-28', 'szökőnap');
+  assertEq(CaseDocs.vegJavaslatok('').length, 0);
+});
+
+atest('terv: hosszabbításnál a kezdet a lejáratból, a tárolt érték külön marad', async () => {
+  await tisztaAllapot();
+  const a = EmployeeRepo.create({ fields: { surname: 'Nagy', forename: 'Béla', expiration_of_rp: '2027-03-15',
+    employment_start: '2024-01-01', gross_salary: '400000' } });
+  const c = CaseRepo.create({ employeeId: a.id, type: 'rp_hosszabbitas', purpose: 'vendegmunkas' });
+  const [r] = CaseDocs.terv([c.id], []);
+  assertEq(r.adat.employment_start, '2027-03-16');
+  assertEq(r.tarolt.employment_start, '2024-01-01', 'a változás a mentésnél derül ki');
+  assertEq(r.adat.gross_salary, '400000', 'a bér alapból ugyanaz');
+});
+
+atest('terv: kiadásnál a kezdet nem számolódik a lejáratból', async () => {
+  await tisztaAllapot();
+  const a = EmployeeRepo.create({ fields: { surname: 'Kis', forename: 'Anna', expiration_of_rp: '2027-03-15' } });
+  const c = CaseRepo.create({ employeeId: a.id, type: 'rp_elso', purpose: 'vendegmunkas' });
+  assertEq(CaseDocs.terv([c.id], [])[0].adat.employment_start, '');
+});
+
 atest('terv: hosszabbításnál jelzés + a nyilvántartás mostani értékei', async () => {
   await tisztaAllapot();
   const a = EmployeeRepo.create({ fields: { surname: 'Nagy', forename: 'Béla',
