@@ -42,15 +42,17 @@ const CaseDocs = (() => {
   }
 
   /**
-   * A tervezett vége javaslatai: a kezdettől +1…+4 év, az évforduló ELŐTTI nap
-   * (2027-01-01 → +1 év: 2027-12-31), azaz pontosan N év.
+   * A tervezett vége javaslatai: a kezdettől +1…+4 év, az évforduló NAPJA
+   * (2027-01-01 → +1 év: 2028-01-01). Szökőnapnál, ha a célévben nincs 02-29,
+   * a hónap utolsó napja (02-28) — nem csúszik át márciusba.
    */
   function vegJavaslatok(kezd) {
     if (!ISO_NAP.test(String(kezd || ''))) return [];
     return [1, 2, 3, 4].map(ev => {
       const d = new Date(kezd + 'T00:00:00');
+      const honap = d.getMonth();
       d.setFullYear(d.getFullYear() + ev);
-      d.setDate(d.getDate() - 1);
+      if (d.getMonth() !== honap) d.setDate(0);
       return { ev, datum: CaseTypes.isoDate(d) };
     });
   }

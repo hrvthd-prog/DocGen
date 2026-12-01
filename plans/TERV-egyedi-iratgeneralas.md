@@ -121,7 +121,7 @@ hosszabbításonként változik; ne kelljen miattuk a dolgozó adatlapjára menn
 | Mező | Szabály |
 |---|---|
 | Tervezett kezdet | **Mindig az engedély lejáratát (`expiration_of_rp`) követő nap**, csak olvasható. Lejárat nélkül kézzel, figyelmeztető megjegyzéssel. A nyilvántartás régi értékét felülírja (a mentés naplózza). |
-| Tervezett vége | Dátummező + **legördülő javaslat: +1…+4 év** a kezdettől, az évforduló előtti nap (2027-01-01 → +1 év: 2027-12-31). Szökőnapnál 02-28. |
+| Tervezett vége | Dátummező + **legördülő javaslat: +1…+4 év** a kezdettől, **az évforduló napja** (2027-01-01 → +1 év: 2028-01-01; a felhasználó döntése, `v10.120`). Szökőnap (02-29) nem szökőévben: a hónap utolsó napja, 02-28. |
 | Bruttó bér | Ha van tárolt bér: **„Ugyanaz: 400 000 Ft” / „Módosult:”** választó, alapból „Ugyanaz” — érintés nélkül a tárolt érték marad (nem íródik, nincs naplóbejegyzés). „Módosult” → üres mezővel nem generál. Tárolt bér nélkül sima mező. |
 
 A `terv` sorai `tarolt` (a nyilvántartás értékei) és `adat` (amivel az ablak

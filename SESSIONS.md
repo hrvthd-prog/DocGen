@@ -68,6 +68,17 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — Vége-javaslat: az évforduló napja
+
+**Cél:** a felhasználó döntése az előző bejegyzés nyitott pontjára: a
++N éves javaslat az évforduló napja legyen, ne az előtte lévő nap.
+**Változás (`v10.120`):** `CaseDocs.vegJavaslatok`: 2027-01-01 → +1 év:
+2028-01-01. Szökőnapból (02-29) nem szökőévben 02-28 (a hónap utolsó napja,
+nem csúszik márciusba). TERV 7.1 frissítve.
+**Tesztek:** `node test/run-all.js` zöld; `case-docs.test.js` (24, a
+szökőnapos sor négy évre). Headless Chrome + CDP: 31/31.
+**Nyitott / következő:** ld. az előző bejegyzést (éles próba).
+
 ## 2026-12-01 — Hosszabbítás adatai: kezdet a lejáratból, vége-javaslat, bér-kérdés
 
 **Cél:** a tervezett kezdet mindig az engedély lejáratát követő nap; a végére

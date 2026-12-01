@@ -232,10 +232,11 @@ atest('kezdet = az engedély lejáratát követő nap (hónap- és évváltáson
   assertEq(CaseDocs.kezdetLejaratbol('2026.12.31'), '');
 });
 
-atest('vége javaslat: +1…+4 év, az évforduló előtti nap', async () => {
+atest('vége javaslat: +1…+4 év, az évforduló napja', async () => {
   assertEq(t(CaseDocs.vegJavaslatok('2027-01-01').map(x => x.datum)),
-    ['2027-12-31', '2028-12-31', '2029-12-31', '2030-12-31']);
-  assertEq(CaseDocs.vegJavaslatok('2028-02-29')[0].datum, '2029-02-28', 'szökőnap');
+    ['2028-01-01', '2029-01-01', '2030-01-01', '2031-01-01']);
+  assertEq(t(CaseDocs.vegJavaslatok('2028-02-29').map(x => x.datum)),
+    ['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29'], 'szökőnap: a hónap utolsó napja');
   assertEq(CaseDocs.vegJavaslatok('').length, 0);
 });
 
