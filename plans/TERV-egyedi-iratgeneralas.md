@@ -91,6 +91,31 @@ belőle; „Vissza az alaplistához” törli a saját listát.
   a PDF a Dokumentumok fül / tömeges modul szakértői lépése marad.
 - A kijelölés nem mentődik (a szűrők sem).
 
+## 7. Bővítés: a hosszabbítás változó adatai (2026-12-01, `v10.118`)
+
+**Kérés:** a munkaviszony tervezett kezdete és vége, valamint a bruttó bér
+hosszabbításonként változik; ne kelljen miattuk a dolgozó adatlapjára menni.
+
+| Kérdés | Döntés |
+|---|---|
+| Hova íródik? | **A dolgozó adataiba** (`employment_start`, `employment_end`, `gross_salary`), a változásnaplóban `hosszabbitas` forrással. Így az iratok, az EH-panel és az export is az új értéket látja; a generálómotorhoz nem kell nyúlni. |
+| Hol adható meg? | **Generálás előtt, az iratok összesítő ablakában**, meghosszabbítási ügynél: enélkül hibás irat nyomtatódna. |
+| Előtöltés | A nyilvántartás mostani értéke, de **figyelmeztet, ha elavultnak tűnik**: a tervezett kezdet 180 napnál régebbi, vagy a tervezett vége elmúlt. |
+
+**Működés:**
+- A sorban „Munkaviszony és bér” blokk a három mezővel. Hiba (üres, rossz forma,
+  a vége a kezdet előtt) → a generálás gombja tiltva, felirata
+  „Hiányzó hosszabbítási adat (N dolgozó)”. Figyelmeztetés → „Ellenőriztem, ez a
+  mostani adat” jelölő kell; a mező módosítása a megerősítést törli.
+- A mezők változása csak az állapotsort frissíti, nem az egész ablakot (a Tab
+  ne veszítse el a fókuszt).
+- A generálás gombja ELŐBB menti a megváltozott értékeket (`EmployeeRepo.update`
+  → `verifyStored`), és csak siker után generál. A bér szóköz nélkül tárolódik.
+- Írási jog nélkül (`registry.write` + a `foglalkoztatas` csoport) a mezők csak
+  olvashatók; hiányos adattal ilyenkor nem generálható.
+- Csak a `CaseDocs` útján (Ügyek lista / részletező). A Dokumentumok fül és a
+  tömeges modul nem kérdezi — ott nincs hosszabbítási ügy a kontextusban.
+
 ## 6. Kockázatok
 
 - A `renderDocs` élő kód: a szűrő csak akkor hat, ha a paramétert megkapja.

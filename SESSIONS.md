@@ -68,6 +68,34 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — Hosszabbítás adatai az iratok ablakában
+
+**Cél:** a munkaviszony tervezett kezdete, vége és a bruttó bér
+hosszabbításonként változik; generálás előtt az ügyből lehessen megadni, ne
+az adatlapon. Döntések (AskUserQuestion): a dolgozó adataiba íródik; generálás
+előtt kötelező; előtöltés a mostani értékkel, figyelmeztetés, ha elavult
+(kezdet > 180 napja, vége elmúlt). Terv: `TERV-egyedi-iratgeneralas.md` 7.
+**Változás (`v10.118`):** `case-docs.js`: `HOSSZ_MEZOK`, `hosszEllenoriz`
+(tiszta), a `terv` sorai `hosszabbitas` + `adat` mezőt kapnak; az ablakban
+„Munkaviszony és bér” blokk (dátummező maszkkal, bér), állapotsor, megerősítő
+jelölő, a gomb „Hiányzó hosszabbítási adat (N dolgozó)”; `hosszMentes()` a
+generálás előtt (`update` → `verifyStored`, hiba esetén nincs generálás).
+`employee-history.js`: `hosszabbitas` forráscímke. `cases.css`: `.cd-hossz`.
+**Miért / döntés:** a dolgozó adataiba írás miatt a motor, az EH-panel és az
+export változatlanul jó; a régi érték a változásnaplóban marad. A mezők
+`change`-re csak az állapotsort frissítik (delegált figyelő a `#cd-body`-n),
+különben a Tab a következő mezőről elvinné a fókuszt. A bérnél nincs
+„elavult” szabály: nincs mihez mérni (`ponytail:` megjegyzés a kódban).
+**Tesztek:** `node test/run-all.js` zöld; `case-docs.test.js` +7 (20).
+Headless Chrome + CDP, próba mód: 27/27 — csak a hosszabbításnál van blokk,
+üresen tiltott gomb, régi kezdet → figyelmeztetés + megerősítés, a fókusz
+marad, mentés a nyilvántartásba (bér szóköz nélkül, napló forrása
+`hosszabbitas`), a render-sor az új bért viszi, a fájlok a helyükön.
+**Nyitott / következő (az éles gépen):** egy valódi hosszabbítási ügynél az
+ablakban a három mező előtöltése és a figyelmeztetés; generálás után a
+dolgozó adatlapján és változásnaplójában az új érték; a nyomtatott iratban a
+kezdet, vége és bér.
+
 ## 2026-12-01 — Mappa-kérdés: meghosszabbítás lejárat nélkül
 
 **Cél:** az előző bejegyzés megfigyelésének javítása. Meghosszabbítási ügynél

@@ -186,6 +186,59 @@ atest('nem létező ügy és törölt dolgozó kimarad', async () => {
   assertEq(CaseDocs.terv([c.id, 'nincs-ugy'], []).length, 0);
 });
 
+// ── Hosszabbítás adatai ─────────────────────────────────────────────────────
+asection('Hosszabbítás adatai (kezdet, vége, bruttó bér)');
+
+const MA = '2026-12-01';
+const jo = { employment_start: '2027-01-01', employment_end: '2028-12-31', gross_salary: '450000' };
+const kulcsok = o => Object.keys(t(o)).sort().join(',');
+
+atest('mind rendben → se hiba, se figyelmeztetés', async () => {
+  const r = CaseDocs.hosszEllenoriz(jo, MA);
+  assertEq(kulcsok(r.hibak), ''); assertEq(kulcsok(r.figyelem), '');
+});
+
+atest('üres mező → hiba mindháromnál', async () => {
+  assertEq(kulcsok(CaseDocs.hosszEllenoriz({}, MA).hibak), 'employment_end,employment_start,gross_salary');
+});
+
+atest('rossz dátumforma és nem szám bér → hiba', async () => {
+  const r = CaseDocs.hosszEllenoriz(Object.assign({}, jo, { employment_start: '2027.01.01', gross_salary: 'sok' }), MA);
+  assertEq(kulcsok(r.hibak), 'employment_start,gross_salary');
+});
+
+atest('a vége korábbi a kezdetnél → hiba', async () => {
+  const r = CaseDocs.hosszEllenoriz(Object.assign({}, jo, { employment_end: '2026-12-31' }), MA);
+  assert(r.hibak.employment_end, 'hiba a végnél');
+});
+
+atest('180 napnál régebbi kezdet → figyelmeztetés; 180 napon belüli nem', async () => {
+  const regi = CaseDocs.hosszEllenoriz(Object.assign({}, jo, { employment_start: '2026-06-03' }), MA);
+  assert(regi.figyelem.employment_start, '181 napja → figyel');
+  const friss = CaseDocs.hosszEllenoriz(Object.assign({}, jo, { employment_start: '2026-06-04' }), MA);
+  assert(!friss.figyelem.employment_start, '180 napja → még nem');
+});
+
+atest('elmúlt tervezett vége → figyelmeztetés', async () => {
+  const r = CaseDocs.hosszEllenoriz({ employment_start: '2026-10-01', employment_end: '2026-11-30', gross_salary: '1' }, MA);
+  assert(r.figyelem.employment_end, 'figyel');
+  assertEq(kulcsok(r.hibak), '');
+});
+
+atest('terv: hosszabbításnál jelzés + a nyilvántartás mostani értékei', async () => {
+  await tisztaAllapot();
+  const a = EmployeeRepo.create({ fields: { surname: 'Nagy', forename: 'Béla',
+    employment_start: '2025-01-01', gross_salary: '400000' } });
+  const b = ujDolgozo('Kis Anna');
+  const c1 = CaseRepo.create({ employeeId: a.id, type: 'rp_hosszabbitas', purpose: 'vendegmunkas' });
+  const c2 = CaseRepo.create({ employeeId: b.id, type: 'rp_elso', purpose: 'vendegmunkas' });
+  const r = CaseDocs.terv([c1.id, c2.id], []);
+  const ra = r.find(x => x.employeeId === a.id), rb = r.find(x => x.employeeId === b.id);
+  assert(ra.hosszabbitas, 'a hosszabbítás jelölt');
+  assert(!rb.hosszabbitas, 'a kiadás nem');
+  assertEq(t(ra.adat), { employment_start: '2025-01-01', employment_end: '', gross_salary: '400000' });
+});
+
 // ── Futtatás ────────────────────────────────────────────────────────────────
 (async () => {
   for (const item of queue) {
