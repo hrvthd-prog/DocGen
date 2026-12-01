@@ -68,6 +68,51 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — UI/UX-felülvizsgálat: terv (kód nélkül)
+
+**Cél:** teljes UI/UX-felülvizsgálati **terv**, alkalmazáskód nélkül. Tartalma: skill-felderítés,
+leltár minden modulról, szerepkör-mátrix, képernyőképes audit, AI-slop-mérce, két irány,
+design-rendszer, mikroszöveg, szeletek, döntések. A `TERV-felulet-es-kimenet.md`-re épül.
+
+**Változás (`v10.121`):**
+- új: `plans/TERV-ux-felulvizsgalat.md`;
+- új: `plans/ux-felulvizsgalat/` — 6 leltár + skill-kutatás (segéd-ügynökök, kódolvasásból),
+  27 kép (WebP, 1,3 MB);
+- új: `plans/mockup/A-ugyirat-dokumentumok.html`, `B-munkapult-teendok.html` (statikus);
+- a `TERV-felulet-es-kimenet.md` tetején egy sor az átadásról;
+- CLAUDE.md: az új terv a listában; a `TERV-fiokok.md` mellől kikerült az elavult „még nincs
+  megvalósítva” (`v10.66` óta él).
+- JS és CSS nem változott.
+
+**Miért / döntés:**
+- A képernyőképekhez a `test/` alatt nincs Playwright. Eldobható próba készült a repón kívül
+  (`C:\dev\munka\aumovio\_ux-audit\`, csak ezen a gépen):
+  - `playwright-core` és a gép Chrome-ja, OPFS a mappaválasztó helyett;
+  - valódi fiókok és PIN, 8 nézet × 4 ablakméret (125% és 150%);
+  - axe-core és Tab-séta.
+- **Böngészőben igazolt hibák** (D6, A2a — a következő menetben javítandók):
+  - a **HRBP az EH-panelen F2-vel nyilvántartási mezőt ír** („✓ Mentve”);
+  - a Vezető DOM-jában mind a 60 dolgozó sora ott van a rejtett Nyilvántartás-fülben;
+  - az olvasó szinteken látszik az „Új munkavállaló” és az „Import” gomb;
+  - a „Melyik dolgozói mappába?” ablakot háttérkattintással bezárva a generálás „Generálás…”
+    állapotban megakad;
+  - a fő gomb 8 ablakméretből 5-ben a hajtás alatt van;
+  - 911 px-en vízszintes görgetés;
+  - a személyválasztó fejlécei nyers sémakulcsok.
+- **Kódból:** a `transfers.use` jognak nincs hívási helye.
+- Ajánlott irány: **A — Ügyirat** (evolúció, egy 44 px-es sáv, mindig látható művelet-sáv,
+  egy hangsúlyszín `#0B6B5E`).
+
+**Tesztek:** `node test/run-all.js` zöld (kód nem változott).
+
+**Nyitott / következő:**
+- **Döntések** a terv 8. fejezetében: D1, D4–D13.
+- Javasolt első lépés: **A2a** (jogosultsági hibák), utána A2b–A2d; ezek az irány-döntés (D5)
+  előtt is indulhatnak.
+- Céges gépen (terv 4.2.5): Chrome/Edge-verzió; a valódi ablakméret 125% és 150% mellett;
+  azonnali Kilépés egy mező átírása után a Z:-n; AltGr+1…4 egy mezőben.
+- A `SESSIONS.md` sablonjában (35–55. sor) egy régi bejegyzés szövege maradt — nem javítottam.
+
 ## 2026-12-01 — Vége-javaslat: az évforduló napja
 
 **Cél:** a felhasználó döntése az előző bejegyzés nyitott pontjára: a

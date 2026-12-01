@@ -19,8 +19,8 @@ nem jó — hiányzik a mappaválasztó API). SAP-kiegészítő, nem kiváltó.
 A *miért*-et a tervdokumentumok őrzik, mind a `plans/` mappában: `TERV.md` (alapterv),
 `TERV-esemenyek.md` (ügykövetés), `TERV-tesztanyag.md`, `TERV-adatbiztonsag.md`,
 `TERV-mappaszerkezet.md` (a PDF Műhellyel közös mappaszerkezet + `fs-service`),
-`TERV-fiokok.md` (felhasználói fiókok, négy jogosultsági szint — **még nincs
-megvalósítva**),
+`TERV-fiokok.md` (felhasználói fiókok, jogosultsági szintek adatként — megvalósítva
+`v10.66` / `v10.83`),
 `TERV-pdf-nyomtatvany.md` (kitölthető PDF-sablonok; példa: NEAK NYT.52),
 `TERV-tomeges-ugyintezes.md` (tömeges ügy, ügytípus-sablonok, hiánypótló
 szerkesztő, legutóbbi változások),
@@ -37,7 +37,11 @@ fejezetben),
 mentés a szerveren, fázisok — **jóváhagyásra vár**),
 `TERV-felulet-es-kimenet.md` (egyszerű/szakértő felület, DOCX alapértelmezés,
 a hamis ütközés javítása — szervertől független; **A1, A2, A4 kész** v10.114-ben,
-A3, A5, A6 hátravan).
+A3, A5, A6 hátravan),
+`TERV-ux-felulvizsgalat.md` (teljes UI/UX-felülvizsgálat: szerepkör-mátrix, képernyőképes
+audit, két vizuális irány, design-rendszer, mikroszöveg-szótár, szeletek A2a–A6 — a felület-terv
+folytatása, **döntésre vár**; mellékletei a `plans/ux-felulvizsgalat/`, mockupjai a
+`plans/mockup/` alatt).
 A használat: `README.md`.
 
 ## Hol fut?

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A — „Ügyirat”: Dokumentumok, egyszerű nézet</title>
+<!--
+  STATIKUS MOCKUP (plans/TERV-ux-felulvizsgalat.md 2. fejezet, A irány).
+  Nem az app része, nem töltődik be sehonnan, JS nincs benne. Kitalált adatok.
+  Csak rendszerbetű, nincs build, file://-ról nyitható. Chromium 120+ (CSS nesting,
+  :has(), container query).
+-->
+<style>
+  :root {
+    /* Felületek */
+    --page: #F5F7F7; --surface: #FFFFFF; --chrome: #1E3F45;
+    /* Szöveg: a másodlagos is AA (6,84:1 fehéren) */
+    --ink: #16262A; --ink-2: #4A5E63; --on-chrome: #FFFFFF; --on-chrome-2: #C9D8DA;
+    /* Vonalak: a dekoratív elválasztó halvány, a mezőhatár 3:1 fölött (3,35:1) */
+    --line: #D4DDDE; --field: #7C9094;
+    /* EGY hangsúly, egy jelentés: „ez a művelet / ez van kijelölve” (fehér felirat 6,40:1) */
+    --accent: #0B6B5E; --accent-hover: #08574D; --accent-tint: #E6F2EF;
+    /* Állapotszínek csak állapotra (mind AA) */
+    --ok-fg: #1F6B36; --ok-bg: #E3F3E7; --warn-fg: #7A4A0E; --warn-bg: #FDF3DD;
+    --err-fg: #8C2020; --err-bg: #FBE9E9;
+    /* Térköz és sugár */
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
+    --r-control: 4px; --r-surface: 6px;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.45 var(--font); color: var(--ink); background: var(--page);
+         min-height: 100vh; display: flex; flex-direction: column; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── Egyetlen felső sáv: logó + fülek + állapot (a mai 52 + 48 px helyett 44 px) */
+  .bar { height: 44px; background: var(--chrome); color: var(--on-chrome);
+         display: flex; align-items: stretch; gap: var(--s6); padding: 0 var(--s4); }
+  .brand { display: flex; align-items: center; gap: var(--s2); font-weight: 600; }
+  .bar nav, .tabs, .tabs li { display: flex; align-items: stretch; }
+  .tabs { gap: var(--s1); list-style: none; padding: 0; }
+  .tabs a { display: flex; align-items: center; height: 100%; padding: 0 var(--s3);
+            color: var(--on-chrome-2); text-decoration: none; border-bottom: 2px solid transparent; }
+  .tabs a[aria-current="page"] { color: var(--on-chrome); border-bottom-color: var(--on-chrome); font-weight: 600; }
+  .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--s4); color: var(--on-chrome-2); }
+  .bar-end b { color: var(--on-chrome); font-weight: 600; }
+  .bell { position: relative; background: none; border: 0; color: inherit; padding: var(--s1); }
+  .bell span { position: absolute; top: -2px; right: -6px; min-width: 18px; padding: 0 4px;
+               border-radius: 9px; background: var(--surface); color: var(--chrome); font-size: 11px; font-weight: 600; }
+
+  /* ── Munkaterület: egy oszlop, három lépés; a lépések számozása valódi sorrend */
+  main { flex: 1; width: min(100%, 980px); padding: var(--s6) var(--s4) 0; margin-inline: auto; container-type: inline-size; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: var(--s1); }
+  .lead { color: var(--ink-2); margin-bottom: var(--s6); }
+  .step { display: grid; grid-template-columns: 28px 1fr; gap: var(--s3); padding: var(--s4) 0;
+          border-top: 1px solid var(--line); }
+  .num { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+         font-size: 13px; font-weight: 600; border: 1px solid var(--field); color: var(--ink-2); }
+  .step.done .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  h2 { font-size: 16px; font-weight: 600; line-height: 24px; }
+  .hint { color: var(--ink-2); font-size: 13px; }
+
+  /* Kinek? — kiválasztott dolgozók táblázatban, nem chipekben */
+  table { width: 100%; border-collapse: collapse; margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-2);
+       padding: var(--s1) var(--s2); border-bottom: 1px solid var(--line); }
+  td { padding: 0 var(--s2); height: 32px; border-bottom: 1px solid var(--line); }
+  td.act { width: 1%; white-space: nowrap; text-align: right; }
+
+  .btn { font: inherit; height: 32px; padding: 0 var(--s3); border-radius: var(--r-control);
+         border: 1px solid var(--field); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .btn:hover { background: color-mix(in srgb, var(--accent) 6%, white); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 0 var(--s4); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .row { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s3); flex-wrap: wrap; }
+  input[type=search] { font: inherit; height: 32px; padding: 0 var(--s2); border: 1px solid var(--field);
+                       border-radius: var(--r-control); width: 260px; }
+
+  /* Milyen iratot? — a kijelölt sor a :has()-szal kap hangsúlyt, nem külön JS-sel */
+  .tpl { list-style: none; padding: 0; margin-top: var(--s2); columns: 2; column-gap: var(--s6); }
+  @container (max-width: 640px) { .tpl { columns: 1; } }
+  .tpl li { break-inside: avoid; }
+  .tpl label { display: flex; align-items: center; gap: var(--s2); min-height: 32px; padding: 0 var(--s2);
+               border-radius: var(--r-control); cursor: pointer; }
+  .tpl label:has(input:checked) { background: var(--accent-tint); }
+  .tpl input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .tag { font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-control); padding: 0 var(--s1); margin-left: auto; }
+  .group { font-size: 13px; color: var(--ink-2); margin: var(--s3) 0 0 var(--s2); }
+
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s4); margin-top: var(--s2); }
+  dt { color: var(--ink-2); } dd { margin: 0; }
+
+  /* ── Mindig látható művelet-sáv: a fő gomb nem csúszik a képernyő alá (1366×768-on sem) */
+  .actionbar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); }
+  .actionbar > div { width: min(100%, 980px); margin-inline: auto; padding: var(--s3) var(--s4);
+                     display: flex; align-items: center; gap: var(--s4); }
+  .sum b { font-variant-numeric: tabular-nums; }
+  .actionbar .btn.primary { margin-left: auto; }
+
+  /* Állapotsor (a toast utódja): aria-live, megmarad, van benne művelet */
+  .status { display: flex; gap: var(--s3); align-items: center; padding: var(--s2) var(--s3);
+            border-radius: var(--r-control); background: var(--ok-bg); color: var(--ok-fg); margin-top: var(--s4); }
+  .note { font-size: 12px; color: var(--ink-2); padding: var(--s4); text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="19" height="26" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10h9M10 15h9M10 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    DocGen
+  </div>
+  <nav aria-label="Fő menü"><ul class="tabs">
+    <li><a href="#" aria-current="page">Dokumentumok</a></li>
+    <li><a href="#">Nyilvántartás</a></li>
+    <li><a href="#">Ügyek</a></li>
+    <li><a href="#">Hosszabbítások</a></li>
+    <li><a href="#">Beállítások</a></li>
+  </ul></nav>
+  <div class="bar-end">
+    <span>Mentve 14:02</span>
+    <button class="bell" type="button" aria-label="Értesítések: 2 új"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>2</span></button>
+    <span><b>Szabó Éva</b>, ügyintéző</span>
+  </div>
+</header>
+
+<main>
+  <h1>Iratok készítése</h1>
+  <p class="lead">Válaszd ki, kinek és milyen iratot készítünk. Word-irat készül, a dolgozó mappájába.</p>
+
+  <section class="step done" aria-labelledby="s1">
+    <span class="num" aria-hidden="true">1</span>
+    <div>
+      <h2 id="s1">Kinek?</h2>
+      <table>
+        <thead><tr><th>Dolgozó</th><th>Törzsszám</th><th>Nyitott ügy</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Nguyễn Thị Hạnh</td><td>40100</td><td>Hosszabbítás, EH 16262600</td><td class="act"><button class="link" type="button">Kivétel</button></td></tr>
+          <tr><td>Trần Văn Minh</td><td>40107</td><td>Hosszabbítás, EH 16262601</td><td class="act"><button class="link" type="button">Kivétel</button></td></tr>
+          <tr><td>Kovalenko Oleksandr</td><td>40142</td><td>Nincs — a mappát a készítéskor kérdezzük</td><td class="act"><button class="link" type="button">Kivétel</button></td></tr>
+        </tbody>
+      </table>
+      <div class="row">
+        <input type="search" placeholder="Név vagy törzsszám…" aria-label="Dolgozó hozzáadása név vagy törzsszám alapján">
+        <button class="btn" type="button">Több dolgozó kiválasztása…</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step done" aria-labelledby="s2">
+    <span class="num" aria-hidden="true">2</span>
+    <div>
+      <h2 id="s2">Milyen iratot?</h2>
+      <p class="hint">A hosszabbítási ügyhöz beállított lista már be van jelölve.</p>
+      <div class="row"><input type="search" placeholder="Sablon keresése…" aria-label="Sablon keresése"></div>
+      <p class="group">Kérelmek</p>
+      <ul class="tpl">
+        <li><label><input type="checkbox" checked> Tartózkodási engedély kérelem</label></li>
+        <li><label><input type="checkbox" checked> Munkáltatói igazolás</label></li>
+        <li><label><input type="checkbox"> Kétnyelvű nyilatkozat</label></li>
+        <li><label><input type="checkbox"> Szállásadói nyilatkozat</label></li>
+      </ul>
+      <p class="group">Nyomtatványok</p>
+      <ul class="tpl">
+        <li><label><input type="checkbox"> TAJ-megrendelő (NYT.52) <span class="tag">PDF-nyomtatvány</span></label></li>
+        <li><label><input type="checkbox"> TAJ-meghatalmazás <span class="tag">PDF-nyomtatvány</span></label></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <span class="num" aria-hidden="true">3</span>
+    <div>
+      <h2 id="s3">Hova és milyen dátummal?</h2>
+      <dl>
+        <dt>Mentés helye</dt><dd>A dolgozó mappája a 09_OIF_kerelmek › 01_Hosszabbitasok › 2026.12 alatt</dd>
+        <dt>Dátum az iraton</dt><dd>2026. december 1. (ma) <button class="link" type="button">Másik dátum</button></dd>
+      </dl>
+    </div>
+  </section>
+
+  <div class="status" role="status">3 dolgozó kiválasztva. <button class="link" type="button" style="color:inherit">Visszavonás</button></div>
+  <p class="note">Mockup A — statikus vázlat, kitalált adatokkal. A szakértő nézetben a 3. lépés alatt jelenik meg a mappa cseréje, a névminta és a PDF-készítés.</p>
+</main>
+
+<footer class="actionbar">
+  <div>
+    <span class="sum"><b>6</b> Word-irat: 3 dolgozó × 2 sablon</span>
+    <button class="btn primary" type="button">Iratok elkészítése</button>
+  </div>
+</footer>
+
+</body>
+</html>

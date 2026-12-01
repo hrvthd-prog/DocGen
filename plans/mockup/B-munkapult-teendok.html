@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B — „Munkapult”: Teendők, osztott nézet</title>
+<!--
+  STATIKUS MOCKUP (plans/TERV-ux-felulvizsgalat.md 2. fejezet, B irány).
+  Nem az app része, JS nincs benne, kitalált adatok. Rendszerbetű, file://-ról nyitható.
+-->
+<style>
+  :root {
+    --rail: #1C2326; --on-rail: #FFFFFF; --on-rail-2: #AEB8BB;
+    --page: #F3F4F4; --surface: #FFFFFF; --ink: #15191B; --ink-2: #5A6468;
+    --line: #DADFE0; --field: #7C9094;
+    --accent: #0B6B5E; --accent-hover: #08574D; --accent-tint: #E6F2EF;
+    --err-fg: #8C2020; --err-bg: #FBE9E9; --warn-fg: #7A4A0E; --warn-bg: #FDF3DD;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+    --r: 6px;
+    --text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.5 var(--text); color: var(--ink); background: var(--page);
+         height: 100vh; display: grid; grid-template-columns: 216px 1fr; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── Bal oldali sín: navigáció + a fiók és a mentés állapota */
+  .rail { background: var(--rail); color: var(--on-rail-2); display: flex; flex-direction: column; padding: var(--s4) var(--s2); }
+  .rail .brand { color: var(--on-rail); font: 600 16px var(--display); padding: 0 var(--s2) var(--s5); }
+  .rail ul { list-style: none; padding: 0; display: grid; gap: 2px; }
+  .rail a { display: flex; align-items: center; gap: var(--s3); padding: var(--s2); border-radius: var(--r);
+            color: inherit; text-decoration: none; }
+  .rail a:hover { background: color-mix(in srgb, white 8%, transparent); color: var(--on-rail); }
+  .rail a[aria-current="page"] { background: color-mix(in srgb, white 12%, transparent); color: var(--on-rail); font-weight: 600; }
+  .rail .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .rail svg { flex: none; }
+  .rail .me { margin-top: auto; padding: var(--s2); border-top: 1px solid #33404A; font-size: 13px; }
+  .rail .me b { color: var(--on-rail); font-weight: 600; display: block; }
+
+  /* ── Tartalom: fejléc + osztott lista/részletek */
+  .content { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .head { display: flex; align-items: baseline; gap: var(--s4); padding: var(--s5) var(--s6) var(--s4); flex-wrap: wrap; }
+  h1 { font: 600 22px/1.2 var(--display); }
+  .seg { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r); overflow: hidden; }
+  .seg button { font: inherit; border: 0; background: var(--surface); padding: var(--s1) var(--s3); color: var(--ink); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .head input { margin-left: auto; font: inherit; height: 32px; width: 240px; padding: 0 var(--s2);
+                border: 1px solid var(--field); border-radius: var(--r); }
+
+  .split { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; min-height: 0; border-top: 1px solid var(--line); }
+  .list { overflow: auto; background: var(--surface); border-right: 1px solid var(--line); }
+  .list h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); padding: var(--s3) var(--s4) var(--s1); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s3); padding: var(--s3) var(--s4);
+          border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover { background: color-mix(in srgb, var(--accent) 4%, white); }
+  .item[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
+  .item .who { font-weight: 600; }
+  .item .what { color: var(--ink-2); grid-column: 1; }
+  .item .due { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+  .due.late { color: var(--err-fg); font-weight: 600; }
+  .due.soon { color: var(--warn-fg); }
+
+  .detail { overflow: auto; padding: var(--s6); }
+  .detail header { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+  .detail h3 { font: 600 20px/1.25 var(--display); }
+  .badge { font-size: 13px; padding: 0 var(--s2); border-radius: var(--r); background: var(--err-bg); color: var(--err-fg); }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s5); margin: var(--s4) 0 var(--s6); }
+  .facts dt { color: var(--ink-2); } .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .todo { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s4); max-width: 640px; }
+  .todo h4 { font-size: 15px; font-weight: 600; margin-bottom: var(--s1); }
+  .todo p { color: var(--ink-2); }
+  .actions { display: flex; gap: var(--s2); margin-top: var(--s4); }
+  .btn { font: inherit; height: 32px; padding: 0 var(--s3); border-radius: var(--r); border: 1px solid var(--field);
+         background: var(--surface); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  ol.tl { list-style: none; padding: 0; margin-top: var(--s6); max-width: 640px; }
+  ol.tl li { display: grid; grid-template-columns: 96px 1fr; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+  ol.tl time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .note { font-size: 12px; color: var(--ink-2); margin-top: var(--s8); }
+  /* Keskeny ablak (1366×768 125–150%): a sín ikonokra szűkül, a felirat a képernyőolvasónak marad */
+  @media (max-width: 1200px) {
+    body { grid-template-columns: 56px 1fr; }
+    .rail .brand, .rail .me { display: none; }
+    .rail a { justify-content: center; font-size: 0; }
+    .rail .n { display: none; }
+    .split { grid-template-columns: minmax(260px, 320px) 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="rail" aria-label="Fő menü">
+  <div class="brand">DocGen</div>
+  <ul>
+    <li><a href="#" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Teendők<span class="n">7</span></a></li>
+    <li><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Iratok</a></li>
+    <li><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 19c0-3 2.5-4.8 5.5-4.8s5.5 1.8 5.5 4.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Nyilvántartás</a></li>
+    <li><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Ügyek<span class="n">25</span></a></li>
+    <li><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17" stroke="currentColor" stroke-width="1.6"/></svg>Hosszabbítások</a></li>
+    <li><a href="#"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Beállítások</a></li>
+  </ul>
+  <div class="me"><b>Szabó Éva</b>Ügyintéző<br>Mentve 14:02</div>
+</nav>
+
+<div class="content">
+  <div class="head">
+    <h1>Teendők</h1>
+    <div class="seg" role="group" aria-label="Szűrés">
+      <button type="button" aria-pressed="true">Mind 7</button>
+      <button type="button" aria-pressed="false">Ügyek 4</button>
+      <button type="button" aria-pressed="false">Hosszabbítás 2</button>
+      <button type="button" aria-pressed="false">Hiányzó adat 1</button>
+    </div>
+    <input type="search" placeholder="Keresés név vagy EH-szám szerint…" aria-label="Keresés a teendők között">
+  </div>
+
+  <div class="split">
+    <div class="list" role="listbox" aria-label="Teendők">
+      <h2>Lejárt</h2>
+      <div class="item" role="option" aria-selected="true"><span class="who">Dela Cruz Angelica</span><span class="what">Kiadás — ügyintézési határidő</span><span class="due late">4 napja</span></div>
+      <div class="item" role="option" aria-selected="false"><span class="who">Nguyễn Thị Hạnh</span><span class="what">Engedély lejárt, nincs ügy</span><span class="due late">12 napja</span></div>
+      <h2>Ezen a héten</h2>
+      <div class="item" role="option" aria-selected="false"><span class="who">Reyes Jose Miguel</span><span class="what">Kiadás — beadási határidő</span><span class="due soon">2 nap</span></div>
+      <div class="item" role="option" aria-selected="false"><span class="who">Jovanović Ana</span><span class="what">K2: nem hosszabbít — átvétel</span><span class="due soon">ma</span></div>
+      <h2>Később</h2>
+      <div class="item" role="option" aria-selected="false"><span class="who">Demir Ayşe</span><span class="what">K2 jóváhagyta — ügy indítható</span><span class="due">95 nap</span></div>
+      <div class="item" role="option" aria-selected="false"><span class="who">Çelik Emre</span><span class="what">K2 jóváhagyta — ügy indítható</span><span class="due">104 nap</span></div>
+      <div class="item" role="option" aria-selected="false"><span class="who">Lê Quốc Bảo</span><span class="what">Hiányzik: anyja neve, adóazonosító</span><span class="due">—</span></div>
+    </div>
+
+    <section class="detail" aria-labelledby="d-cim">
+      <header>
+        <h3 id="d-cim">Dela Cruz Angelica</h3>
+        <span class="badge">Határidő 4 napja lejárt</span>
+      </header>
+      <dl class="facts">
+        <dt>Ügy</dt><dd>Vendégmunkás-tartózkodási engedély kiadása</dd>
+        <dt>Állás</dt><dd>Előkészítés</dd>
+        <dt>EH-szám</dt><dd>EH 16262620</dd>
+        <dt>Határidő</dt><dd>2026. november 27.</dd>
+      </dl>
+      <div class="todo">
+        <h4>Következő lépés: a kérelem beadása</h4>
+        <p>Ha már beadtad, rögzítsd a beadás napját — onnan számoljuk a hatóság határidejét.</p>
+        <div class="actions">
+          <button class="btn primary" type="button">Beadás rögzítése…</button>
+          <button class="btn" type="button">Iratok elkészítése…</button>
+        </div>
+      </div>
+      <ol class="tl" aria-label="Előzmények">
+        <li><time>2026.12.01.</time><span>Ügy megnyitva, EH 16262620 — Kiss Anna</span></li>
+        <li><time>2026.11.27.</time><span>Ügyintézési határidő (számított)</span></li>
+      </ol>
+      <p class="note">Mockup B — statikus vázlat, kitalált adatokkal. 1200 px alatt a sín ikonokra szűkül (a felirat csak a képernyőolvasónak marad, látni nem lehet) — ez a B irány egyik ára.</p>
+    </section>
+  </div>
+</div>
+
+</body>
+</html>

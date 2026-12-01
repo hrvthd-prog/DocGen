@@ -1,5 +1,10 @@
 # Felület és kimenet — fejlesztési terv
 
+> **2026-12-01:** az A3, A5 és A6 részletes tartalmát a [TERV-ux-felulvizsgalat.md](TERV-ux-felulvizsgalat.md)
+> viszi tovább. Átveszi az 1.2 két módját, az 1.3 nyolc szabályát (mércének) és az 1.4 próbáját.
+> Módosítja az egyszerű mód körét (D1), a törlést új jogra teszi, és az A3 elé négy alapozó
+> szeletet (A2a–A2d) tesz. Mit vesz át, mit módosít: ott, a 0.1 pontban.
+
 *2026-11-14. Állapot: **jóváhagyva 2026-11-17** — A0, A1, A2, A4 kész (`v10.114`),
 A3, A5, A6 hátravan. A döntések a 7. fejezet végén.
 A szerverre költözés külön terv: `TERV-belso-szerver.md`.*
