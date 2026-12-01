@@ -1337,7 +1337,7 @@ const DocgenModule = (() => {
 
   /** Nem egyértelmű a dolgozó mappája: melyik meglévő, vagy hol legyen új?
    *  → út (szegmensek), vagy null = kihagyás (az irat nem készül el). */
-  function kerdezDolgozoMappa({ nev, hasonlo, javaslatok }) {
+  function kerdezDolgozoMappa({ nev, hasonlo, javaslatok, nincsLejarat = false }) {
     return new Promise(resolve => {
       const opciok = hasonlo.map(h => ({ ut: h.ut, felirat: '📁 ' + h.ut.join('\\'), meglevo: true }))
         .concat(javaslatok.map(u => ({ ut: u, felirat: 'Új mappa: ' + u.join('\\') })));
@@ -1346,6 +1346,12 @@ const DocgenModule = (() => {
         body: `<p>Hova kerüljön <b>${escHtml(nev)}</b> irata?</p>
                ${hasonlo.length
                  ? `<p class="muted">Hasonló nevű meglévő mappák — ha valamelyik ő, azt válaszd:</p>`
+                 : nincsLejarat
+                 ? `<p class="muted">Meghosszabbítási ügye van, de a nyilvántartásban nincs kitöltve
+                      az engedély lejárata — ebből derülne ki a hónapmappa
+                      (01_Hosszabbitasok\\ÉÉÉÉ.HH). ${javaslatok.length
+                        ? 'Válassz egy meglévő hónapot, vagy hagyd ki,'
+                        : 'Nincs választható hónapmappa: hagyd ki,'} töltsd ki a lejáratot, és generáld újra.</p>`
                  : `<p class="muted">Nincs mappája, és nincs nyitott kiadási vagy meghosszabbítási
                       ügye, amiből a helye kiderülne.</p>`}
                ${opciok.map((o, i) => `

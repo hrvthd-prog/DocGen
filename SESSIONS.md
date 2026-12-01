@@ -68,6 +68,28 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-01 — Mappa-kérdés: meghosszabbítás lejárat nélkül
+
+**Cél:** az előző bejegyzés megfigyelésének javítása. Meghosszabbítási ügynél
+lejárat (`expiration_of_rp`) nélkül a „Melyik dolgozói mappába?” kérdés azt írta,
+hogy nincs nyitott ügye, és egyedül `02_Kiadasok`-at ajánlott.
+**Változás (`v10.117`):** `celmappa.js`: új `javaslatok()` — ilyenkor a
+`01_Hosszabbitasok` meglévő, mostani vagy későbbi hónapmappái közül lehet
+választani, kiadási mappát nem ajánl; a kérdés `nincsLejarat` jelzést kap, a
+`docgen.js` párbeszéde ennek megfelelő szöveget mutat (töltsd ki a lejáratot,
+generáld újra). A munkamenetre megjegyzett válasz kulcsa `empId|lejárat`.
+**Miért / döntés:** a hónapot nem találjuk ki (pl. a mai hónap): az a lejárattól
+függ, ezért csak meglévő hónapmappát lehet választani, vagy kihagyni. A kulcsba
+került lejárat miatt egy „kihagyás” után kitöltött lejárattal az irat már a
+helyes hónapba megy, nem hagyódik ki csendben; egy menetben továbbra is egyszer
+kérdez. Ügy nélküli és kiadási esetben a javaslatok változatlanok.
+**Tesztek:** `node test/run-all.js` zöld; `celmappa.test.js` +4 eset (18).
+Headless Chrome + CDP (az előző próbaszkript, `2026.12` hónapmappával): a
+kérdés szövege és egyetlen javaslata (`01_Hosszabbitasok\2026.12\Kis Anna`)
+helyes, az iratok oda kerültek; 18/18.
+**Nyitott / következő:** az éles gépen egy lejárat nélküli meghosszabbítási
+ügy generálásakor a kérdés szövege és a felkínált hónapok.
+
 ## 2026-12-01 — Egyedi ügyek iratai az Ügyek listából
 
 **Cél:** egyedi (nem tömeges) ügyeknél ne kelljen a Dokumentumok fülön

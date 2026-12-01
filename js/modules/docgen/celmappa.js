@@ -130,7 +130,24 @@ const DocgenCelmappa = (() => {
     return out;
   }
 
-  // Munkamenetre megjegyzett válasz: gyökér → (dolgozó-azonosító → út | null)
+  /**
+   * A kérdés javaslatai (új dolgozói mappa). Meghosszabbításnál lejárat nélkül nem
+   * tudjuk a hónapot: a mostani és a későbbi meglévő hónapmappák közül lehet
+   * választani — kiadási mappát ilyenkor nem ajánlunk, az a hosszabbításnak rossz hely.
+   */
+  async function javaslatok(gyoker, { ugyTipus, lejarat, nev, ma }) {
+    if (ugyTipus === 'rp_hosszabbitas' && !honap(lejarat)) {
+      const h = await FsService.getSubDir(gyoker, HOSSZ);
+      const most = honap(ma) || '';
+      return (h ? await FsService.listSubDirs(h) : [])
+        .filter(m => /^\d{4}\.\d{2}$/.test(m) && m >= most).sort().map(m => [HOSSZ, m, nev]);
+    }
+    return [ujDolgozoUt({ ugyTipus: 'rp_hosszabbitas', lejarat, nev }),
+            ujDolgozoUt({ ugyTipus: 'rp_elso', nev })].filter(Boolean);
+  }
+
+  // Munkamenetre megjegyzett válasz: gyökér → (dolgozó-azonosító|lejárat → út | null).
+  // A lejárat a kulcs része: a „kihagyás” után kitöltött lejárattal újra dönt.
   const _valasz = new WeakMap();
 
   /**
@@ -148,7 +165,8 @@ const DocgenCelmappa = (() => {
 
     if (!_valasz.has(gyoker)) _valasz.set(gyoker, new Map());
     const emlek = _valasz.get(gyoker);
-    if (!emlek.has(empId)) {
+    const kulcs = `${empId}|${lejarat || ''}`;
+    if (!emlek.has(kulcs)) {
       const { pontos, hasonlo } = egyeztet(nev, await dolgozoMappak(gyoker));
       let ut = pontos.length === 1 ? pontos[0].ut : null;
       if (!ut && !pontos.length && !hasonlo.length) ut = ujDolgozoUt({ ugyTipus, lejarat, nev });
@@ -156,13 +174,14 @@ const DocgenCelmappa = (() => {
         ut = await kerdez({
           nev,
           hasonlo: pontos.length ? pontos : hasonlo,     // több pontos: az is kérdés
-          javaslatok: [ujDolgozoUt({ ugyTipus: 'rp_hosszabbitas', lejarat, nev }),
-                       ujDolgozoUt({ ugyTipus: 'rp_elso', nev })].filter(Boolean),
+          javaslatok: await javaslatok(gyoker, { ugyTipus, lejarat, nev, ma }),
+          // A kérdés oka: van meghosszabbítási ügy, csak a lejárat hiányzik
+          nincsLejarat: ugyTipus === 'rp_hosszabbitas' && !honap(lejarat),
         });
       }
-      emlek.set(empId, ut || null);
+      emlek.set(kulcs, ut || null);
     }
-    const ut = emlek.get(empId);
+    const ut = emlek.get(kulcs);
     if (!ut) return null;
 
     const wd = await mappa(gyoker, ut, true);

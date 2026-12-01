@@ -167,6 +167,43 @@ async function main() {
     assertEq(r, null);
     assertEq(Object.keys(root.sub['02_Kiadasok'].sub).length, 0);
   });
+  await test('hosszabbítás lejárat nélkül: a mostani és későbbi hónapmappák, kiadás nem', async () => {
+    const root = oif({ hosszabbitas: { '2026.09': [], '2026.11': [], '2027.01': [] } });
+    let kerdes = null;
+    const r = await C.cel(root, Object.assign({}, alap, {
+      empId: 'e9', nev: 'Kis Anna', ugyTipus: 'rp_hosszabbitas', lejarat: null,
+      kerdez: async q => { kerdes = q; return q.javaslatok[0]; },
+    }));
+    assert(kerdes.nincsLejarat, 'a kérdés oka: nincs lejárat');
+    assertEq(kerdes.javaslatok.map(u => u.join('/')).join(','),
+      '01_Hosszabbitasok/2026.11/Kis Anna,01_Hosszabbitasok/2027.01/Kis Anna', 'a múltbeli hónap és a kiadás kimarad');
+    assertEq(r.ut.join('/'), '01_Hosszabbitasok/2026.11/Kis Anna/01_Elokeszitett');
+    assert(!root.sub['02_Kiadasok'].sub['Kis Anna'], 'kiadási mappa keletkezett');
+  });
+  await test('hosszabbítás lejárat nélkül, nincs hónapmappa → nincs javaslat', async () => {
+    const root = oif();
+    let kerdes = null;
+    await C.cel(root, Object.assign({}, alap, { empId: 'e10', nev: 'X Y', ugyTipus: 'rp_hosszabbitas',
+      kerdez: async q => { kerdes = q; return null; } }));
+    assertEq(kerdes.javaslatok.length, 0);
+  });
+  await test('kihagyás után kitöltött lejárattal újra dönt (nem hagyja ki csendben)', async () => {
+    const root = oif();
+    const p = Object.assign({}, alap, { empId: 'e11', nev: 'Lejárat Pótló', ugyTipus: 'rp_hosszabbitas',
+      kerdez: async () => null });
+    assertEq(await C.cel(root, p), null);
+    assertEq(await C.cel(root, Object.assign({}, p, { sablon: 'Másik' })), null, 'egy menetben egyszer kérdez');
+    const r = await C.cel(root, Object.assign({}, p, { lejarat: '2027-02-10', kerdez: nemKerdez }));
+    assertEq(r.ut.join('/'), '01_Hosszabbitasok/2027.02/Lejárat Pótló/01_Elokeszitett');
+  });
+  await test('ügy nélkül a régi javaslatok (kiadás) maradnak', async () => {
+    const root = oif();
+    let kerdes = null;
+    await C.cel(root, Object.assign({}, alap, { empId: 'e12', nev: 'Ügy Nélkül',
+      kerdez: async q => { kerdes = q; return null; } }));
+    assert(!kerdes.nincsLejarat);
+    assertEq(kerdes.javaslatok.map(u => u.join('/')).join(','), '02_Kiadasok/Ügy Nélkül');
+  });
   await test('bejelentés: a hónapmappa létrejön, dolgozói mappa nem kell', async () => {
     const root = oif();
     const r = await C.cel(root, Object.assign({}, alap, { empId: 'e7', nev: 'Bárki', sablon: 'Lakcím',
