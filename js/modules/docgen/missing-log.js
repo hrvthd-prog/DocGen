@@ -145,6 +145,7 @@ const DocgenMissingLog = (() => {
     const marad = !!(opts && opts.marad === true);
     if (!marad) { oldal = 0; gorgetes = 0; }
     const isAdmin  = Settings.isAdmin();
+    const torolhet = typeof Auth === 'undefined' ? isAdmin : Auth.can('records.delete');
     const allLogs  = Settings.get(MISSING_LOG_KEY, []);
     // Admin látja az összes bejegyzést, többi felhasználó csak a sajátját
     const logs = isAdmin ? allLogs : allLogs.filter(e => e.user === currentUser());
@@ -235,7 +236,7 @@ const DocgenMissingLog = (() => {
         </div>
       `,
       footer: `
-        ${isAdmin ? `<button class="btn btn-danger btn-sm" id="dlg-clear-log">Napló törlése</button>` : ''}
+        ${torolhet ? `<button class="btn btn-danger btn-sm" id="dlg-clear-log">Napló törlése</button>` : ''}
         <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Bezárás</button>
       `,
     });
@@ -258,7 +259,7 @@ const DocgenMissingLog = (() => {
       });
     });
 
-    if (isAdmin) {
+    if (torolhet) {
       const clearBtn = document.getElementById('dlg-clear-log');
       if (clearBtn) {
         // Végleges és visszavonhatatlan: megerősítés a darabszámmal (3.3, 5.3)

@@ -608,7 +608,7 @@ const RegistryModule = (() => {
       ${vezetotIrhat() ? `<button class="btn btn-ghost btn-sm" data-bulk="leader" ${n ? '' : 'disabled'}
               title="A kijelölt dolgozók közvetlen vezetője — a vezetői fiókok közül">Közvetlen vezető…</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-bulk="export" ${n ? '' : 'disabled'}>Export xlsx-be</button>
-      ${teljes ? `<button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
+      ${Auth.can('records.delete') ? `<button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
               title="Végleges törlés – téves felvitel javítására">Törlés</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-bulk="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
   }

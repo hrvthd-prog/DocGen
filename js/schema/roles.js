@@ -51,6 +51,10 @@ const ROLE_ACTIONS = [
     hint: 'Fiók felvétele, szint adása és elvétele, PIN-csere.' },
   { key: 'log.all',            label: 'Napló minden fiókra',
     hint: 'A hiányzó-adatok napló az összes fiók bejegyzéseivel.' },
+  // „Mit szabad”, nem „mennyit lát” (TERV-ux-felulvizsgalat.md 4.1.4, D7): csak az
+  // admin seedje kapja. A saját szintek frissítéskor NEM kapják meg.
+  { key: 'records.delete',     label: 'Végleges törlés',
+    hint: 'Dolgozó, ügy, tömeges ügy, átutalási köteg és tétel, a hiányzó-adat napló végleges törlése.' },
   // Engedély-hosszabbítási döntések (plans/TERV-hosszabbitasi-dontesek.md 3.10)
   { key: 'renewals.read',       label: 'Hosszabbítások: mindenki',
     hint: 'A K2-döntések listái, a teljes napló és az adatminőség minden dolgozóra.' },
@@ -145,7 +149,11 @@ const Roles = (() => {
    * tudnánk megkülönböztetni az „új műveletet" a „tudatosan elvett jogtól".
    * -> hány szint kapott új jogot
    */
+  /** Az utolsó betöltéskor a beépített szintekhez adott új műveletek (az admin-értesítéshez). */
+  let ujMuveletek = [];
+
   function mergeNewActions() {
+    ujMuveletek = [];
     if (!data) return 0;
     const ismert = data.knownActions;
     // Első mentés előtt (nincs knownActions) nincs mit összefésülni: a seed az.
@@ -165,6 +173,7 @@ const Roles = (() => {
       }
     }
     data.knownActions = ACTION_KEYS.slice();
+    ujMuveletek = ujak.slice();
     return erintett;
   }
 
@@ -324,6 +333,6 @@ const Roles = (() => {
     useBackend, setAuditSink, loadFrom, load, save, loaded,
     all, keys, get, label, hint, actions, can,
     setAction, create, rename, remove, resetToSeed, holdersOf,
-    mergeNewActions,
+    mergeNewActions, ujMuveletek: () => ujMuveletek.slice(),
   };
 })();

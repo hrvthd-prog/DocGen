@@ -135,6 +135,11 @@ const CasesModule = (() => {
     return typeof Auth === 'undefined' || Auth.can('cases.write');
   }
 
+  /** Végleges törlés: külön jog (records.delete, D7) — az írási jog nem elég. */
+  function torolhetMost() {
+    return typeof Auth === 'undefined' || Auth.can('records.delete');
+  }
+
   /** Átutalási kötegek: külön jog (a díjat más is kezelheti, mint az ügyet). */
   function atutalhat() {
     return typeof Auth === 'undefined' || Auth.can('transfers.use');
@@ -485,7 +490,7 @@ const CasesModule = (() => {
     const van = new Set(lista.map(k => k.batchId));
     for (const id of state.kotegJelolt) if (!van.has(id)) state.kotegJelolt.delete(id);
     const jeloltDb = state.kotegJelolt.size;
-    const torolhet = irhat();
+    const torolhet = torolhetMost();
     const nevek = k => {
       const n = k.ugyek.map(c => dolgozoNeve(c.employeeId));
       return n.slice(0, 4).join(', ') + (n.length > 4 ? ` és még ${n.length - 4}` : '');
@@ -710,12 +715,12 @@ const CasesModule = (() => {
         ${atutalhat() ? '<button class="btn btn-secondary btn-sm" id="cv-fee">Díj a kötegbe</button>' : ''}
         ${kotegDb ? `<button class="btn btn-secondary btn-sm" id="cv-batch"
             title="A köteg dolgozói együtt — dokumentumok generálása">Tömeges ügy (${kotegDb} dolgozó)</button>` : ''}
-        <details class="cv-more">
+        ${torolhetMost() ? `<details class="cv-more">
           <summary class="btn btn-ghost btn-sm" aria-label="További műveletek">…</summary>
           <div class="cv-more__menu">
             <button class="btn-link cv-del" id="cv-delete" type="button">Ügy végleges törlése…</button>
           </div>
-        </details>
+        </details>` : ''}
       </div>`;
 
     return `

@@ -406,6 +406,13 @@ function openViewAs() {
 
   applyRole();
   switchTab(Settings.getUser('last_tab', 'docgen'));
+  // Új jog a kiadásban: aki a szinteket kezeli, egyszer értesül (TERV-ux-felulvizsgalat.md 4.1.4).
+  // ponytail: az értesítés annál jelenik meg, akinek a gépén a frissítés először betöltődik;
+  // ha az nem admin, a nyomát a jogosultsági napló (JOG_UJ_MUVELET) őrzi.
+  if (Auth.can('accounts.manage') && Roles.ujMuveletek().length) {
+    const nevek = Roles.ujMuveletek().map(k => (Roles.actions().find(a => a.key === k) || {}).label || k);
+    toast(`Új jog: ${nevek.join(', ')}. A beépített szintek a kiadás szerint kapták meg, a saját szintek nem — a Beállítások jográcsán adható.`, 'warn', { ms: 20000 });
+  }
   // Offline értesítés: belépéskor, ha van új tétel, megnyílik az Összesítő (3.9)
   HosszabbitasModule.indulaskor();
 })();

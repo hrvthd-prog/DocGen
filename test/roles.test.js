@@ -234,6 +234,28 @@ async function main() {
     });
   }
 
+  // TERV-ux-felulvizsgalat.md 4.1.4, D7: a törlés „mit szabad” kérdés, nem az
+  // írási jog része. Csak az admin seedje kapja; a saját szint — amely eddig az
+  // írási jog miatt törölhetett — frissítéskor NEM (viselkedésváltozás, szándékos).
+  section('Frissítés: Végleges törlés (records.delete)');
+  {
+    const AKTOK = ujRoles().R.ACTIONS.map(a => a.key).filter(a => a !== 'records.delete');
+    const { R } = ujRoles({
+      version: 1, knownActions: AKTOK,
+      roles: [
+        { key: 'admin', label: 'Legfőbb admin', builtin: true, can: AKTOK.slice() },
+        { key: 'ugyintezo', label: 'Ügyintéző', builtin: true, can: ['registry.read', 'registry.write', 'cases.write'] },
+        { key: 'sajat', label: 'Saját író szint', builtin: false, can: ['registry.read', 'registry.write', 'cases.write'] },
+      ],
+    });
+    await R.load();
+    await test('a beépített admin megkapja', async () => assertEq(R.can('admin', 'records.delete'), true));
+    await test('az ügyintéző nem (D7: csak az admin)', async () => assertEq(R.can('ugyintezo', 'records.delete'), false));
+    await test('a saját szint nem kapja meg, akkor sem, ha ír', async () => assertEq(R.can('sajat', 'records.delete'), false));
+    await test('az új művelet listája az admin-értesítéshez', async () =>
+      assert(R.ujMuveletek().includes('records.delete'), JSON.stringify(R.ujMuveletek())));
+  }
+
   section('Visszaállítás a kiadás szerinti alapra');
   {
     const { R } = ujRoles();

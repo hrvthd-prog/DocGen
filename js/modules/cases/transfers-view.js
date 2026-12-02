@@ -110,7 +110,7 @@ const TransfersView = (() => {
           ? `<button class="btn btn-ghost btn-sm" id="tv-reopen">Visszanyitás</button>`
           : `<button class="btn btn-secondary btn-sm" id="tv-paid" ${b.rows.length ? '' : 'disabled'}>Kifizetettnek jelöl</button>`}
         <button class="btn btn-ghost btn-sm" id="tv-log">Napló</button>
-        <button class="btn btn-ghost btn-sm cv-del" id="tv-del">Köteg törlése</button>
+        ${torolhet() ? '<button class="btn btn-ghost btn-sm cv-del" id="tv-del">Köteg törlése</button>' : ''}
       </div>
 
       <div id="tv-issues-slot">${hibak.length ? hibaPanelHtml(hibak) : ''}</div>
@@ -172,7 +172,7 @@ const TransfersView = (() => {
         ${mezo('handler', r.handler)}
         <td class="tv-ref ${kozl.length > TransferRepo.MAX_REF_LEN ? 'is-long' : ''}"
             title="${escHtml(kozl)}">${escHtml(kozl) || '<span class="muted">hiányos</span>'}</td>
-        <td><button class="tv-x" data-del="${escHtml(r.id)}" title="Tétel törlése">×</button></td>
+        <td>${torolhet() ? `<button class="tv-x" data-del="${escHtml(r.id)}" aria-label="Tétel törlése: ${escHtml(r.name)}">×</button>` : ''}</td>
       </tr>`;
   }
 
@@ -249,6 +249,9 @@ const TransfersView = (() => {
       slot.innerHTML = hibak.length ? hibaPanelHtml(hibak) : '';
     }
   }
+
+  /** Végleges törlés: records.delete (D7). */
+  function torolhet() { return typeof Auth === 'undefined' || Auth.can('records.delete'); }
 
   function torolTetel(b, rowId) {
     const r = TransferRepo.getRow(b.id, rowId);
