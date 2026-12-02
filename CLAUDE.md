@@ -37,11 +37,13 @@ fejezetben),
 mentés a szerveren, fázisok — **jóváhagyásra vár**),
 `TERV-felulet-es-kimenet.md` (egyszerű/szakértő felület, DOCX alapértelmezés,
 a hamis ütközés javítása — szervertől független; **A1, A2, A4 kész** v10.114-ben,
-A3, A5, A6 hátravan),
+A3, A5, A6 a `TERV-ux-felulvizsgalat.md` szerint kész),
 `TERV-ux-felulvizsgalat.md` (teljes UI/UX-felülvizsgálat: szerepkör-mátrix, képernyőképes
 audit, két vizuális irány, design-rendszer, mikroszöveg-szótár, szeletek A2a–A6 — a felület-terv
-folytatása, **döntésre vár**; mellékletei a `plans/ux-felulvizsgalat/`, mockupjai a
-`plans/mockup/` alatt).
+folytatása; a döntések rögzítve (8. fejezet), **A2a–A6 kész v10.122–v10.136-ban**,
+hátravan a céges gépen a kézi próba és a D4 felhasználói próba; mellékletei a
+`plans/ux-felulvizsgalat/`, mockupjai a `plans/mockup/` alatt). Felhasználói útmutató:
+`docs/UTMUTATO.md`; képernyőkép-próba: `node tools/ui-kepek.js`.
 A használat: `README.md`.
 
 ## Hol fut?

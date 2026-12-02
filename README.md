@@ -33,9 +33,8 @@ megszoknánk, és a jelzés semmit nem jelentene.
 
 **A felület megjegyzi magát — fiókonként.** Az utolsó fül, az Ügyek nézete és
 rendezése, a táblák oszlopai/szélességei/rendezése/szűrői, az EH-panel
-kapcsolói, a Dokumentumok kártyáinak helye (a `⠿` fogantyúval húzhatók,
-oszlopon belül és oszlopok között), magassága és az oszlopok aránya a belépett
-fiókhoz mentődik (a böngésző tárolójában). Amíg egy fióknak nincs saját
+kapcsolói a belépett fiókhoz mentődik (a Dokumentumok elrendezése v10.126 óta
+fix — D12, WCAG 2.5.7 —, a korábban mentett kártyahely figyelmen kívül marad) (a böngésző tárolójában). Amíg egy fióknak nincs saját
 beállítása, a korábbi, közös érték az induló.
 
 ### Első használat
@@ -610,7 +609,7 @@ elgépelés több száz dolgozó között is visszakereshető.
 ## Összesítő lap (dolgozói adatlap)
 
 Egy dolgozó adatai egy csak olvasható lapon: Nyilvántartás → **dupla kattintás
-a soron**, vagy egy kijelölt sor → **Összesítő**; az **Ügyek** fülön az ügy
+a soron**, vagy egy kijelölt sor → **Adatlap**; az **Ügyek** fülön az ügy
 fejlécében a **dolgozó nevére kattintva** is (az ügy a háttérben nyitva marad).
 
 - **Fejléc:** név, törzsszám, állampolgárság, születési idő, munkakör; aktív /
@@ -699,8 +698,9 @@ függetlenül), *K2-döntés — teendő* („Nem” → **Átvétel**: a „nem
 jelölés, `k2` forrással; Igenre módosítás után **Visszavétel**; futó ügynél a
 kérelem visszavonása), és *Nincs még ügye — K2 döntésre vár*.
 
-**Az Összesítő** (fejléc: csengő). Push és e-mail nincs; belépéskor, ha van új
-tétel, magától megnyílik. A tételek a naplóból, az ügyekből és a sávokból
+**Az Értesítések** (fejléc: csengő; korábban „Összesítő”). Push és e-mail nincs;
+belépéskor csak nyugtázandó vagy sürgős új tételnél nyílik meg magától (D13), a
+többi a csengő számában. A tételek a naplóból, az ügyekből és a sávokból
 számolódnak: K2-nek a sávváltás (sávonként egyszer, 90 naptól), a nevében hozott
 döntés, az átszervezéssel kapott dolgozó és a lezárt ügy („…-ig
 meghosszabbították”); HRBP-nek a döntések, a módosítás és a 90 napon belüli
@@ -718,7 +718,7 @@ látja.
 
 1. Nyisd meg a DocGen-t Chrome-ban vagy Edge-ben, válaszd a neved, add meg a
    PIN-ed.
-2. Ha van új tétel, megnyílik az **Összesítő**: mi vált sürgőssé, ki döntött a
+2. Ha van sürgős vagy nyugtázandó tétel, megnyílnak az **Értesítések**: mi vált sürgőssé, ki döntött a
    nevedben, kinek lett meg az engedélye. Egy tételre kattintva a dolgozó
    előzménye nyílik meg. Később a fejléc **csengőjén** éred el.
 3. **Hosszabbítások** fül → *Döntésre vár*. A szín a sürgősség: a **sárga**

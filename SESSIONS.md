@@ -68,6 +68,59 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-02 — UX-felülvizsgálat megvalósítva: A2a–A6 (`ux-felulvizsgalat` ág)
+
+**Cél:** a `plans/TERV-ux-felulvizsgalat.md` teljes kivitelezése, külön ágon
+(a végén merge a `main`-be). Döntések az elején: D5 = A irány, D7 = csak admin,
+D12 = húzás megszűnik, a többi a javaslat szerint; CI csak Node-tesztek;
+automatikus kilépés 15 perc.
+**Változás:** `v10.122`–`v10.136`, szeletenként egy commit (A5c és A6 több
+részben). Részletek a terv új **9. fejezetében** (eltérések). Röviden:
+- A2a jogok a felületen (EH-panel F2, Átutalások `transfers.use`, olvasó szintek
+  írógombjai, Vezető DOM-ja üres), A2b natív `<dialog>` (Esc = Mégse, mentetlen-
+  kérdés, Kilépés megvárja a mentést), A2c tokenek (axe kontraszt 925 → 0),
+  A2d állapotsor + „Hiányzik: …”.
+- A3 Dokumentumok egyszerű nézete (3 lépés + művelet-sáv; egy irat 2 kattintás),
+  A3b egy 44 px-es sáv, fiókmenü, Alt+szám a látható fülekre, gyorsabb belépés, D13.
+- A5a Teendők, A5b vezetői felület, A5c `records.delete` + Beállítások,
+  A5d Nyilvántartás, A5e szótár.
+- A6 SheetJS 0.20.3, CI (`.github/workflows/tesztek.yml`), CSP, hibajelentés,
+  15 perces kilépés, `tools/ui-kepek.js`, `docs/UTMUTATO.md`.
+**Miért / döntés:**
+- Az Esc a hívó **saját Mégse-gombját** nyomja meg — így egyik választ váró
+  ablak sem akad meg, és nem kellett 60+ hívást átírni.
+- A régi tokennevek álnevek az új értékekre.
+- A `records.delete` viselkedésváltozás: az ügyintéző és a saját szintek nem
+  törölhetnek, amíg az admin nem adja meg.
+- A CSP miatt nincs inline `onclick` (`data-zar` lett helyette).
+**Tesztek:** `node test/run-all.js` zöld. Új készletek: `login`, `tokens`,
+`docgen-egyszeru`, `keret`, `szotar`; bővült a `roles`, `eh-forms`,
+`hosszabbitas`, `cases`, `cases-dashboard`, `employee-repo`.
+
+Böngészőben igazolva a repón kívüli próbán (`_ux-audit/harness/verify-*.js`):
+- A2a jogok;
+- A2b ablakok;
+- A3 1093×479-en 2 kattintás;
+- A3b 911 px-en nincs vízszintes görgetés, Alt+1/2, PIN + Enter;
+- A5a, A5c Visszavonás;
+- CSP alatt `http`-n és `file://`-on a generálás, a PDF és az xlsx.
+
+**Nyitott / következő** (a céges gépen, kézzel — a terv 4.2.5 is):
+1. Merge a `main`-be: `git switch main && git merge --ff-only ux-felulvizsgalat`.
+2. **CSP a valódi `file://`-on**, a valódi mappaválasztóval és sablonokkal:
+   generálás, PDF-készítés (a Word-es `.vbs` lánc a szakértői nézetben), xlsx-import.
+   Ha valami nem indul: a konzolban „Content Security Policy” hiba → jelezd.
+3. Egyszerű nézet (ügyintéző): egy irat egy dolgozónak a valódi `09_OIF_kerelmek`
+   szerkezettel; az ügytípus-sablonok előjelölése valódi Ügytípus-sablonokkal.
+4. Az admin első belépése után megjelenik-e az „Új jog: Végleges törlés”
+   üzenet. Kell-e az ügyintézőnek törlési jog (D7) — a jográcson adható.
+5. Az automatikus kilépés (15 perc) és a Z:-n „mező átírása → azonnal Kilépés → megvan”.
+6. A D4 próba három felhasználóval (protokoll: terv 6. fejezet).
+7. Nem készült el (lásd 9. fejezet):
+   - „Új fiók…” ablak;
+   - kártyánkénti újrarajzolás a Beállításokban;
+   - a HRBP írási útjának tesztje — a mentés a teljes mezőkészletet viszi.
+
 ## 2026-12-01 — UI/UX-felülvizsgálat: terv (kód nélkül)
 
 **Cél:** teljes UI/UX-felülvizsgálati **terv**, alkalmazáskód nélkül. Tartalma: skill-felderítés,

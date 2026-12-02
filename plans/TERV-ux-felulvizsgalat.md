@@ -1,8 +1,8 @@
 # UX-felülvizsgálat — terv
 
-*2026-12-01. Állapot: **terv, döntésre vár** (8. fejezet: D1, D4–D13). Ebben a menetben
-alkalmazáskód nem változott: a terv a `v10.120`-as felületet vizsgálja, a javaslatok
-szeletenként, külön menetekben épülnek. Mellékletek: [`ux-felulvizsgalat/`](ux-felulvizsgalat/),
+*2026-12-01. Állapot (2026-12-02): **megvalósítva, A2a–A6, v10.122–v10.136** — a döntések a
+8. fejezetben, az eltérések a 9. fejezetben. Hátravan: a 4.2.5 kézi lépései és a D4 próba a
+céges gépen. A terv a `v10.120`-as felületet vizsgálta. Mellékletek: [`ux-felulvizsgalat/`](ux-felulvizsgalat/),
 mockupok: [`mockup/`](mockup/).*
 
 **Röviden.** A felület ma **egy szakértőnek készült, sűrű eszköz, amelyet mindenki ugyanúgy kap**.
@@ -861,6 +861,27 @@ indulhat. Minden szelet a `main`-re megy, zöld tesztekkel, SESSIONS-bejegyzéss
 | **D13** | Az Összesítő csak nyugtázandó vagy sürgős tételnél nyíljon magától (a `TERV-hosszabbitasi-dontesek.md` 3.9 módosítása)? | **Igen**; a többi tétel a csengő számában. A „Mind olvasott” nullázza a nem nyugtázandót |
 
 *Korábban döntve (`TERV-felulet-es-kimenet.md` 7.): D2 — a PDF-készítés elrejtve marad; D3 — A1 + A2 + A4 kész.*
+
+**Döntve 2026-12-02-án:** D5 = **A — Ügyirat**; D7 = **csak az admin**; D12 = **igen, a húzás
+megszűnik**; D1, D4, D8, D9, D10 (nincs telepítés), D11, D13 = a javaslat szerint. A6-hoz: a CI
+csak a Node-teszteket futtatja; az automatikus kilépés **15 perc** tétlenség után.
+
+## 9. Megvalósítás — eltérések a tervtől
+
+| Szelet | Verzió | Eltérés / megjegyzés |
+|---|---|---|
+| A2a | v10.122 | a dashboard teendő-sorai írási jog nélkül csak olvasható sorok; a „Másik adatmappa” normál állapotban `settings.schema` |
+| A2b | v10.123 | az Esc és a natív zárás a hívó **saját Mégse-gombját** nyomja meg (felirat vagy `data-megse`) — így a 60+ ablak átírás nélkül igazodott; a toast popoverként a `<dialog>` fölé kerül |
+| A2c | v10.124 | a régi tokennevek álnevek az új értékekre (a 204 használat nem változott); a csupa nagybetűs címkék is kikerültek |
+| A2d | v10.125 | a hiányzó-feltétel logikája a `js/modules/docgen/egyszeru.js`-ben él (az A3 magja) |
+| A3 | v10.126 | az egyszerű nézet **ugyanazt a `runGenerate`-et** használja, csak a felület új; a művelet-sáv `position: fixed`, mindkét módban |
+| A3b | v10.127 | „Továbbiak” popover helyett **a fülsor maga görget** keskeny ablakban (ponytail; 911 px-en mind a 6 fül kifér, oldalgörgetés nincs) |
+| A5a | v10.128 | a Teendők a meglévő blokkokat csoportosítja (Most / Később / Tájékoztató) + új „Határidő” blokk; View Transition nincs |
+| A5b | v10.129 | „Csak a döntésre várók” szűrő nincs (a lista már az); a vezető döntése: dupla kattintás a soron |
+| A5c | v10.130–131 | az új jog értesítése állapotsor-üzenet, nem Összesítő-tétel (annál jelenik meg, akinél a frissítés először betöltődik); „Új fiók…” ablak és kártyánkénti újrarajzolás **nem készült** |
+| A5d | v10.132 | a lejárat-oszlop alapból látszik, de a már mentett saját oszlopkészlet felülírja; a HRBP írási útjának tesztje nem készült (a mentés a teljes mezőkészletet viszi — külön átgondolandó) |
+| A5e | v10.133 | kilincses teszt (`szotar.test.js`); a D4 próba a céges gépen |
+| A6 | v10.134–136 | SheetJS 0.20.3, CI, CSP (az 53 inline `onclick` kiváltva), hibajelentés, 15 perces kilépés, `tools/ui-kepek.js`, `docs/UTMUTATO.md`; innerHTML-átnézés: ~164 hely, valódi hiba nincs |
 
 ## Mellékletek
 
