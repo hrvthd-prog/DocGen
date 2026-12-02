@@ -411,8 +411,7 @@ html, body { overflow: auto; }
   color: var(--c-muted);
   font-size: var(--fs-small);
   padding: var(--sp-6) var(--sp-4);
-  font-style: italic;
-  opacity: .7;
+  gap: var(--sp-3);
 }
 .empty-state-msg { display: block; max-width: 32em; line-height: 1.45; }
 .bev-ui-icon {
@@ -704,7 +703,9 @@ html, body { overflow: auto; }
   cursor: default;
 }
 .dg-onboard-step.disabled {
-  opacity: .45;
+  /* átlátszóság helyett szaggatott keret: a felirat olvasható marad (kontraszt) */
+  border-style: dashed;
+  background: transparent;
   cursor: not-allowed;
   pointer-events: none;
 }
