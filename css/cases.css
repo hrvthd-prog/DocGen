@@ -523,34 +523,12 @@
 
 /* ── Számlálók ───────────────────────────────────────────────────────────── */
 
-.dash-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 
-.dash-stat {
-  flex: 1 1 130px; min-width: 110px;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  padding: 10px 12px;
-  border: 1px solid var(--c-border); border-radius: 10px;
-  background: var(--c-bg); cursor: pointer; font: inherit; text-align: left;
-  border-left-width: 3px;
-}
-.dash-stat:hover { background: var(--c-card); border-color: var(--c-teal); }
-.dash-stat__num   { font-size: var(--fs-title); font-weight: 700; line-height: 1.1; color: var(--c-text); }
-.dash-stat__label { font-size: var(--fs-meta); color: var(--c-muted); }
 
-.dash-stat--red     { border-left-color: var(--c-red); }
-.dash-stat--amber   { border-left-color: var(--c-amber); }
-.dash-stat--neutral { border-left-color: var(--c-slate); }
-.dash-stat--red.is-zero,
-.dash-stat--amber.is-zero { border-left-color: var(--c-border); }
 /* A nulla nem hír: halványan marad, hogy a nem-nulla ugorjon ki. */
-.dash-stat.is-zero .dash-stat__num { color: var(--c-muted); font-weight: 600; }
 
 /* Az állapot-bontás csempéi: ugyanaz a forma, kisebb súllyal — ez nem a
    sürgősség, hanem a hol-tart kérdése. */
-.dash-stats--sub { margin-bottom: 0; }
-.dash-stats--sub .dash-stat { flex: 0 1 150px; padding: 8px 10px; border-left-width: 1px; }
-.dash-stats--sub .dash-stat__num { font-size: var(--fs-section); }
-.dash-stat__hint { font-size: var(--fs-meta); color: var(--c-amber); margin-top: 2px; }
 
 /* ── „Nincs teendő" ──────────────────────────────────────────────────────── */
 
@@ -619,7 +597,6 @@
 
 @media (max-width: 760px) {
   .dash-row__go { display: none; }
-  .dash-stat    { flex-basis: 100px; }
 }
 
 /* ── Új ügy: két egyforma csempe, középre igazított szöveggel ──────────── */
@@ -728,3 +705,22 @@
   background: var(--c-warn-bg); color: var(--c-warn-ink);
 }
 .cv-teendo.is-late { background: #FBE4E4; color: var(--c-red); }
+
+/* ── Teendők, „…” menü, rendezhető fejléc (TERV-ux-felulvizsgalat.md A5a) ── */
+.dash-osszeg { margin: 0 0 var(--sp-3); color: var(--c-ink-2); }
+.dash-osszeg__elem.is-zero { color: var(--c-ink-2); text-decoration: none; }
+.dash-csoport { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-section); font-weight: var(--fw-strong); }
+.cv-more { position: relative; display: inline-block; }
+.cv-more > summary { list-style: none; }
+.cv-more > summary::-webkit-details-marker { display: none; }
+.cv-more__menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: var(--z-bar);
+  min-width: 200px; padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface); border: 1px solid var(--c-line);
+  border-radius: var(--r-surface); box-shadow: var(--shadow-overlay);
+}
+.cv-more__menu .cv-del { color: var(--c-danger); }
+.cv-th__btn {
+  background: none; border: 0; padding: 0; font: inherit; color: inherit;
+  cursor: pointer; display: inline-flex; gap: 4px; align-items: center;
+}

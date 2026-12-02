@@ -440,6 +440,15 @@ function d(extra = {}) { return CasesDashboard.adatok(Object.assign({ ma: MA }, 
     assertEq(d().utkozes.length, 0);
   });
 
+  section('Teendők: sürgősségi csoportok (TERV-ux-felulvizsgalat.md A5a)');
+  await test('lejárt / ezen a héten / később / tájékoztató', () => {
+    assertEq(CasesDashboard.surgosseg(-1), 'lejart');
+    assertEq(CasesDashboard.surgosseg(0), 'het');
+    assertEq(CasesDashboard.surgosseg(7), 'het');
+    assertEq(CasesDashboard.surgosseg(8), 'kesobb');
+    assertEq(CasesDashboard.surgosseg(null), 'info');
+  });
+
   // ── Összegzés ─────────────────────────────────────────────────────────────
   console.log(`\n${'─'.repeat(60)}`);
   console.log(`${passed} sikeres, ${failed} hibás`);

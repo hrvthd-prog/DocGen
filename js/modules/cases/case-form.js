@@ -34,7 +34,8 @@ const CaseForm = (() => {
     if (szerkesztes && !c) { toast('Az ügy nem található', 'error'); return; }
 
     const emberek = dolgozok();
-    const valasztottEmber = c ? c.employeeId : (employeeId || (emberek[0] || {}).id || '');
+    // A program semmit nem tölt ki magától: új ügynél a dolgozó üresen indul
+    const valasztottEmber = c ? c.employeeId : (employeeId || '');
     const valasztottTipus = c ? c.type : (type || (CaseTypes.all()[0] || {}).key || '');
 
     showDialog({
@@ -44,8 +45,10 @@ const CaseForm = (() => {
           <label class="cf-field">
             <span>Munkavállaló</span>
             <select id="cf-emp" class="field-input" ${szerkesztes ? 'disabled' : ''}>
+              ${valasztottEmber ? '' : '<option value="" selected>— válassz dolgozót —</option>'}
               ${emberek.map(e => `<option value="${escHtml(e.id)}" ${e.id === valasztottEmber ? 'selected' : ''}>${escHtml(e.nev)}</option>`).join('')}
             </select>
+            <span class="hiany-sor" id="cf-emp-hiba" aria-live="polite"></span>
           </label>
 
           <label class="cf-field">
@@ -182,6 +185,11 @@ const CaseForm = (() => {
           CaseRepo.update(caseId, adat);
           id = caseId;
         } else {
+          if (!q('cf-emp').value) {
+            q('cf-emp-hiba').textContent = 'Válaszd ki, kinek nyitod az ügyet.';
+            q('cf-emp').focus();
+            return;
+          }
           id = CaseRepo.create(Object.assign({ employeeId: q('cf-emp').value }, adat)).id;
         }
         closeDialog();

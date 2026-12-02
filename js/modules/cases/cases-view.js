@@ -31,7 +31,7 @@ const CasesModule = (() => {
 
   /** A fül nézetei. A sorrend a belépés sorrendje: a nap az áttekintővel kezd. */
   const NEZETEK = [
-    { key: 'attekintes', label: 'Áttekintés' },
+    { key: 'attekintes', label: 'Teendők' },
     { key: 'ugyek',      label: 'Ügyek' },
     // A tömeges kötegek közvetlenül — eddig csak egy köteges ügy részletezőjéből
     { key: 'tomeges',    label: 'Tömeges ügyek' },
@@ -316,9 +316,10 @@ const CasesModule = (() => {
   function fejlecHtml(oszlop, cimke, extra = '') {
     const aktiv = state.rend === oszlop;
     return `
-      <th class="cv-th cv-th--sort ${aktiv ? 'is-sorted' : ''} ${extra}" data-sort="${oszlop}"
-          title="Rendezés: ${escHtml(cimke)}">${escHtml(cimke)}<span
-          class="cv-th__arrow">${aktiv ? (state.irany > 0 ? '▲' : '▼') : ''}</span></th>`;
+      <th class="cv-th cv-th--sort ${aktiv ? 'is-sorted' : ''} ${extra}"
+          aria-sort="${aktiv ? (state.irany > 0 ? 'ascending' : 'descending') : 'none'}"><button
+          type="button" class="cv-th__btn" data-sort="${oszlop}">${escHtml(cimke)}<span
+          class="cv-th__arrow" aria-hidden="true">${aktiv ? (state.irany > 0 ? '▲' : '▼') : ''}</span></button></th>`;
   }
 
   /**
@@ -593,9 +594,10 @@ const CasesModule = (() => {
   function dFejlecHtml(oszlop, cimke) {
     const aktiv = state.dRend === oszlop;
     return `
-      <th class="cv-th cv-th--sort ${aktiv ? 'is-sorted' : ''}" data-dsort="${oszlop}"
-          title="Rendezés: ${escHtml(cimke)}">${escHtml(cimke)}<span
-          class="cv-th__arrow">${aktiv ? (state.dIrany > 0 ? '▲' : '▼') : ''}</span></th>`;
+      <th class="cv-th cv-th--sort ${aktiv ? 'is-sorted' : ''}"
+          aria-sort="${aktiv ? (state.dIrany > 0 ? 'ascending' : 'descending') : 'none'}"><button
+          type="button" class="cv-th__btn" data-dsort="${oszlop}">${escHtml(cimke)}<span
+          class="cv-th__arrow" aria-hidden="true">${aktiv ? (state.dIrany > 0 ? '▲' : '▼') : ''}</span></button></th>`;
   }
 
   function dolgozoSorHtml(j) {
@@ -708,7 +710,12 @@ const CasesModule = (() => {
         ${atutalhat() ? '<button class="btn btn-secondary btn-sm" id="cv-fee">Díj a kötegbe</button>' : ''}
         ${kotegDb ? `<button class="btn btn-secondary btn-sm" id="cv-batch"
             title="A köteg dolgozói együtt — dokumentumok generálása">Tömeges ügy (${kotegDb} dolgozó)</button>` : ''}
-        <button class="btn btn-ghost btn-sm cv-del" id="cv-delete">Ügy törlése</button>
+        <details class="cv-more">
+          <summary class="btn btn-ghost btn-sm" aria-label="További műveletek">…</summary>
+          <div class="cv-more__menu">
+            <button class="btn-link cv-del" id="cv-delete" type="button">Ügy végleges törlése…</button>
+          </div>
+        </details>
       </div>`;
 
     return `
@@ -1028,7 +1035,7 @@ const CasesModule = (() => {
     // ami épp nem látszik.
     // Csak a valódi szűrőgombok: az EH-panel gombjai is `.cv-filter` stílusúak
     // (kézi mezők, fókusz), és a szűrő nélküli kattintás kivitt az ügyből.
-    container.querySelectorAll('.cv-filter[data-filter], .dash-stat[data-filter]').forEach(b => {
+    container.querySelectorAll('.cv-filter[data-filter], .dash-osszeg__elem[data-filter]').forEach(b => {
       b.addEventListener('click', () => {
         state.szuro = b.dataset.filter;
         if (state.nezet === 'ugyek') { state.kivalasztott = null; render(); }

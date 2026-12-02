@@ -417,7 +417,7 @@ const BulkCase = (() => {
       try { ugy = CaseRepo.docIdentifiers(emp.id); nyitott = CaseRepo.forEmployee(emp.id, { includeClosed: false }); } catch { ugy = null; }
       return DocgenEgyszeru.valasztoSor({
         id: emp.id, nev: nevOf(emp), torzsszam: sap ? sap.value : '',
-        nyitottUgy: nyitott.map(c => (CaseTypes.byKey(c.type) || {}).label || c.type).join(', '),
+        nyitottUgy: nyitott.map(c => CaseTypes.label(c.type)).join(', '),
         lejarat: (emp.fields || {}).expiration_of_rp || '',
         ertekek: SchemaStore.resolveValues(emp.fields, 'hu'), mezok,
         extra: { 'EH szám': ugy ? ugy.ehNumber : '', 'Iktatószám': ugy ? ugy.fileNumber : '' },

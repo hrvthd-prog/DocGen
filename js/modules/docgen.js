@@ -359,7 +359,7 @@ const DocgenModule = (() => {
     const n = nyitottUgyek(empId);
     if (!n.length) return 'Nincs — a mappát a készítéskor kérdezzük';
     const c = n[0];
-    return [(CaseTypes.byKey(c.type) || {}).label || c.type, c.ehNumber ? 'EH ' + c.ehNumber : '']
+    return [CaseTypes.label(c.type), c.ehNumber ? 'EH ' + c.ehNumber : '']
       .filter(Boolean).join(', ') + (n.length > 1 ? ` (+${n.length - 1})` : '');
   }
 

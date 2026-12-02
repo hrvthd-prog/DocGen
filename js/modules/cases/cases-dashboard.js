@@ -188,8 +188,15 @@ const CasesDashboard = (() => {
     let szamok = { lejart: 0, surgos: 0, nyitott: 0 };
     try { szamok = CaseRepo.summary(ma); } catch { /* marad a nulla */ }
 
+    // A „Most” csoport: lejárt vagy ezen a héten lejáró nyitott ügyek
+    const surgosUgyek = ugyek
+      .map(c => ({ c, napok: CaseRepo.daysLeft(c, ma) }))
+      .filter(x => ['lejart', 'het'].includes(surgosseg(x.napok)))
+      .sort((a, b) => a.napok - b.napok);
+
     return {
       szamok,
+      surgosUgyek,
       allapotok: allapotBontas(ugyek),
       hianyzo,
       ablak,
@@ -241,22 +248,51 @@ const CasesDashboard = (() => {
   function render(opts = {}) {
     irhatMost = opts.irhat !== false;
     const d = adatok();
+    // Teendők (TERV-ux-felulvizsgalat.md A5a): a nagy számok egy összefoglaló
+    // sorban, utána sürgősség szerint — a legsürgősebb az első sor.
+    const most = [utkozesHtml(d), surgosUgyekHtml(d), k2TeendoHtml(d)].join('');
+    const kesobb = [indithatoHtml(d), hianyzoHtml(d), csuszasHtml(d), ablakHtml(d)].join('');
+    const info = [azonositoHtml(d), hataridoNelkulHtml(d), vezetoNelkulHtml(d)].join('');
+    const csoport = (cim, tartalom) => tartalom.trim()
+      ? `<h2 class="dash-csoport">${cim}</h2>${tartalom}` : '';
 
     return `
       <div class="dash">
         ${szamlalokHtml(d)}
-        ${allapotHtml(d)}
         ${d.vanTeendo ? '' : rendbenHtml(d)}
-        ${utkozesHtml(d)}
-        ${k2TeendoHtml(d)}
-        ${indithatoHtml(d)}
-        ${hianyzoHtml(d)}
-        ${csuszasHtml(d)}
-        ${ablakHtml(d)}
-        ${azonositoHtml(d)}
-        ${hataridoNelkulHtml(d)}
-        ${vezetoNelkulHtml(d)}
+        ${csoport('Most — lejárt vagy ezen a héten', most)}
+        ${csoport('Később', kesobb)}
+        ${csoport('Tájékoztató', info)}
       </div>`;
+  }
+
+  /**
+   * Sürgősségi csoport a hátralévő napok szerint (A5a). `null` = nincs
+   * határidő → tájékoztató.
+   * @returns {'lejart'|'het'|'kesobb'|'info'}
+   */
+  function surgosseg(napok) {
+    if (napok == null || Number.isNaN(napok)) return 'info';
+    if (napok < 0) return 'lejart';
+    if (napok <= 7) return 'het';
+    return 'kesobb';
+  }
+
+  /** A lejárt és az ezen a héten lejáró nyitott ügyek, a legsürgősebb elöl. */
+  function surgosUgyekHtml(d) {
+    const l = d.surgosUgyek || [];
+    if (!l.length) return '';
+    return blokk(
+      `Határidő — ${l.length}`,
+      'A lejárt és a hét napon belül lejáró nyitott ügyek. A sorra kattintva megnyílik az ügy.',
+      `<div class="dash-list">${l.map(({ c, napok }) => `
+        <button class="dash-row" data-open-case="${escHtml(c.id)}" type="button">
+          <span class="dash-row__main">${escHtml(nev(c.employeeId))}</span>
+          <span class="dash-row__meta ${napok < 0 ? 'is-late' : ''}">${escHtml(
+            [(typeof CaseTypes !== 'undefined' ? CaseTypes.label(c.type) : ''), napSzoveg(napok)]
+              .filter(Boolean).join(' · '))}</span>
+          <span class="dash-row__go">Megnyitás</span>
+        </button>`).join('')}</div>`);
   }
 
   function rendbenHtml(d) {
@@ -273,46 +309,16 @@ const CasesDashboard = (() => {
   }
 
   /** A három szám a lista szűrőjét állítja — enélkül csak dísz lenne. */
+  /** Összefoglaló sor (a korábbi nagy számok helyett); mindegyik a listát szűri. */
   function szamlalokHtml(d) {
-    const csempe = (kulcs, cimke, ertek, stilus) => `
-      <button class="dash-stat dash-stat--${stilus} ${ertek ? '' : 'is-zero'}"
-              data-filter="${kulcs}" type="button"
-              title="Szűrés a listán: ${escHtml(cimke)}">
-        <span class="dash-stat__num">${ertek}</span>
-        <span class="dash-stat__label">${escHtml(cimke)}</span>
-      </button>`;
-
+    const link = (kulcs, cimke, ertek) => `<button class="btn-link dash-osszeg__elem${ertek ? '' : ' is-zero'}"
+        data-filter="${kulcs}" type="button">${ertek} ${escHtml(cimke)}</button>`;
     return `
-      <div class="dash-stats">
-        ${csempe('lejart',  'lejárt határidő', d.szamok.lejart,  'red')}
-        ${csempe('surgos',  'sürgős (14 nap)', d.szamok.surgos,  'amber')}
-        ${csempe('nyitott', 'nyitott ügy',     d.szamok.nyitott, 'neutral')}
-      </div>`;
-  }
-
-  /**
-   * Nyitott ügyek állapot szerint. A csempe a listát szűri (`st:<kulcs>`),
-   * az alatta álló sor pedig azt mondja meg, mi hiányzik még ahhoz, hogy az
-   * ügy azonosítható legyen a hatóságnál.
-   */
-  function allapotHtml(d) {
-    if (!d.allapotok.length) return '';
-
-    const csempe = a => `
-      <button class="dash-stat dash-stat--slim" data-filter="st:${escHtml(a.key)}" type="button"
-              title="Szűrés a listán: ${escHtml(a.label)}">
-        <span class="dash-stat__num">${a.db}</span>
-        <span class="dash-stat__label">${escHtml(a.label)}</span>
-        ${a.iktatoNelkul || a.ehNelkul ? `<span class="dash-stat__hint">${
-          [a.ehNelkul ? `${a.ehNelkul} EH szám nélkül` : '',
-           a.iktatoNelkul ? `${a.iktatoNelkul} iktatószám nélkül` : ''
-          ].filter(Boolean).join(' · ')}</span>` : ''}
-      </button>`;
-
-    return blokk(
-      'Nyitott ügyek állapota',
-      'Hol tart az ügy, és megjött-e már hozzá az azonosító.',
-      `<div class="dash-stats dash-stats--sub">${d.allapotok.map(csempe).join('')}</div>`);
+      <p class="dash-osszeg">
+        ${link('nyitott', 'nyitott ügy', d.szamok.nyitott)},
+        ${link('lejart', 'lejárt határidejű', d.szamok.lejart)},
+        ${link('surgos', 'sürgős (14 napon belül)', d.szamok.surgos)}.
+      </p>`;
   }
 
   function blokk(cim, leiras, tartalom, stilus = '') {
@@ -533,5 +539,5 @@ const CasesDashboard = (() => {
       </div>`);
   }
 
-  return { init, render, adatok, allapotBontas, HORIZONT };
+  return { init, render, adatok, allapotBontas, surgosseg, HORIZONT };
 })();
