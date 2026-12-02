@@ -307,7 +307,7 @@ const CaseDocs = (() => {
 
     if (!DocgenModule.templatesReady()) {
       body.innerHTML = `<div class="bk-hint">A sablonmappához nincs hozzáférés (a böngésző indulásonként elveszi).</div>
-        <button type="button" class="btn btn-secondary btn-sm" id="cd-tpl-dir">Sablonmappa engedélyezése</button>`;
+        <button type="button" class="btn btn-secondary btn-sm" id="cd-tpl-dir">A sablonok mappájának megnyitása</button>`;
       document.getElementById('cd-tpl-dir').addEventListener('click', async () => {
         try { await DocgenModule.requestTemplatesDir(); } catch (e) { toast(e.message, 'error'); }
         rajzol();

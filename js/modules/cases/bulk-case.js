@@ -290,7 +290,7 @@ const BulkCase = (() => {
     if (!jog('docgen.generate')) return '<div class="bk-hint">Dokumentumot generálni a mostani szinttel nem lehet.</div>';
     if (!DocgenModule.templatesReady()) {
       return `<div class="bk-hint">A sablonmappához nincs hozzáférés (a böngésző indulásonként elveszi).</div>
-              <button type="button" class="btn btn-secondary btn-sm" id="bk-tpl-dir">Sablonmappa engedélyezése</button>`;
+              <button type="button" class="btn btn-secondary btn-sm" id="bk-tpl-dir">A sablonok mappájának megnyitása</button>`;
     }
     const elerheto = DocgenModule.templateNames().slice().sort((a, b) => a.localeCompare(b, 'hu'));
     if (!st.sablonok) st.sablonok = new Set(elovalasztott(t.caseType, elerheto));
@@ -578,7 +578,7 @@ const BulkCase = (() => {
       if (!DocgenModule.templatesReady()) {
         info.innerHTML = '';
         body.innerHTML = `<div class="bk-hint">A sablonmappához nincs hozzáférés.</div>
-          <button type="button" class="btn btn-secondary btn-sm" id="ct-dir">Sablonmappa engedélyezése</button>`;
+          <button type="button" class="btn btn-secondary btn-sm" id="ct-dir">A sablonok mappájának megnyitása</button>`;
         document.getElementById('ct-dir').addEventListener('click', async () => {
           try { await DocgenModule.requestTemplatesDir(); } catch (e) { toast(e.message, 'error'); }
           lista();

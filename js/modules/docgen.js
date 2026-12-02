@@ -195,7 +195,7 @@ const DocgenModule = (() => {
         const dirInfo = q('#dg-dir-info');
         if (dirInfo) { dirInfo.title = h.name; dirInfo.innerHTML = _folderSVG + escHtml(h.name); }
         const setBtn = q('#dg-set-dir');
-        if (setBtn) setBtn.innerHTML = '🔒 Sablonmappa (hozzáférés szükséges)';
+        if (setBtn) setBtn.innerHTML = 'A sablonok mappájának megnyitása (engedély kell)';
       }
     } catch {}
 
@@ -236,8 +236,8 @@ const DocgenModule = (() => {
       'padding:8px 10px;border-radius:6px;margin:6px 0;cursor:pointer;text-align:center';
     const dirName = knownHandle?.name;
     banner.textContent = dirName
-      ? `Kattints ide a sablonmappa-hozzáférés visszaállításához (${dirName})`
-      : 'Kattints ide a sablonmappa-hozzáférés visszaállításához';
+      ? `A sablonok mappájának megnyitása (${dirName}) — a böngésző minden indításkor újra kéri`
+      : 'A sablonok mappájának megnyitása — a böngésző minden indításkor újra kéri';
     banner.addEventListener('click', async () => {
       banner.remove();
       if (knownHandle) {
@@ -247,7 +247,7 @@ const DocgenModule = (() => {
           if (granted) {
             state.templatesDir = knownHandle;
             _rerenderTemplatesDirUI();
-            toast(`✓ Sablonmappa: ${knownHandle.name}`, 'success');
+            toast(`A sablonok mappája: ${knownHandle.name}`, 'success');
             await refreshTemplates();
             _refreshOnboardSteps();
           } else {
@@ -275,14 +275,14 @@ const DocgenModule = (() => {
     banner.style.cssText = 'background:var(--c-amber);color:#fff;font-size:12px;' +
       'padding:8px 10px;border-radius:6px;margin:6px 0;cursor:pointer;text-align:center';
     const dirName = state.outputDir?.name || 'kimenet';
-    banner.textContent = `Kattints ide a kimenet mappa (${dirName}) hozzáférés visszaállításához`;
+    banner.textContent = `A mentés helyének megnyitása (${dirName}) — a böngésző minden indításkor újra kéri`;
     banner.addEventListener('click', async () => {
       try {
         if (state.outputDir && await FsService.verifyPermission(state.outputDir, true)) {
           state.outputWritable = true;
           banner.remove();
           rerenderSidebarSettings();
-          toast(`✓ Kimenet mappa-hozzáférés visszaállítva: ${state.outputDir.name}`, 'success');
+          toast(`A mentés helye megnyitva: ${state.outputDir.name}`, 'success');
           BevLogger.info('OUTPUT_DIR_RESTORE', 'Output mappa-engedély visszaállítva', '', state.outputDir.name);
         } else {
           toast('Hozzáférés megtagadva', 'error');
@@ -536,7 +536,7 @@ const DocgenModule = (() => {
       <div class="sidebar-section ${pendingStep === 2 ? 'sidebar-section--pending' : ''}">
         <div class="sidebar-section-title"><span class="sidebar-step-badge ${step2done ? 'done' : ''}" id="dg-step-2">2</span>Sablonok</div>
         <button class="sidebar-btn" id="dg-set-dir">
-          ${state.templatesDir ? '🔄 Másik sablonmappa választása' : 'Sablonmappa beállítása'}
+          ${state.templatesDir ? 'A sablonok mappájának cseréje…' : 'A sablonok mappájának megnyitása…'}
         </button>
         <div class="info-row" id="dg-dir-info" title="${escHtml(dirName)}">${_folderSVG}${escHtml(dirName)}</div>
         <button class="sidebar-btn" id="dg-manage-groups">Csoportok kezelése</button>
@@ -545,7 +545,7 @@ const DocgenModule = (() => {
       <div class="sidebar-section ${pendingStep === 3 ? 'sidebar-section--pending' : ''}">
         <div class="sidebar-section-title"><span class="sidebar-step-badge ${step3done ? 'done' : ''}" id="dg-step-3">3</span>Kimenet</div>
         <button class="sidebar-btn" id="dg-set-output">
-          ${state.outputDir ? '🔄 Másik kimenet mappa választása' : 'Kimenet mappa beállítása'}
+          ${state.outputDir ? 'A mentés helyének cseréje…' : 'A mentés helyének megnyitása…'}
         </button>
         <div class="info-row" id="dg-output-info">
           ${_folderSVG}${escHtml(state.outputDir ? state.outputDir.name : 'Nincs beállítva')}
@@ -641,7 +641,7 @@ const DocgenModule = (() => {
             <div class="dg-onboard-step ${step2Cls}" id="dg-ob-dir">
               <div class="dg-onboard-num">2</div>
               <div>
-                <div class="dg-onboard-label">Sablonmappa beállítása</div>
+                <div class="dg-onboard-label">A sablonok mappájának megnyitása</div>
                 <div class="dg-onboard-sub">${step2Sub}</div>
               </div>
               <span class="dg-onboard-arrow">›</span>
@@ -767,7 +767,7 @@ const DocgenModule = (() => {
           </div>
           <div class="ws-card-body">
             <div id="dg-gen-summary" class="dg-summary">
-              <span class="dg-summary-empty">Nincs kijelölve ügyfél vagy sablon</span>
+              <span class="dg-summary-empty">Nincs kijelölve dolgozó vagy sablon</span>
             </div>
             <div class="dg-result-card" id="dg-result-card">
               <div class="dg-result-title" id="dg-result-title"></div>
@@ -1097,7 +1097,7 @@ const DocgenModule = (() => {
     if (!h) return;
     state.templatesDir = h;
     _rerenderTemplatesDirUI();
-    toast(`✓ Sablonmappa: ${h.name}`, 'success');
+    toast(`A sablonok mappája: ${h.name}`, 'success');
     await refreshTemplates();
     _refreshOnboardSteps(); // ha onboardon vagyunk: aktiválja step 2 done állapotát / kilép onboardból
   }
@@ -1107,10 +1107,10 @@ const DocgenModule = (() => {
     const chosenCount = state.chosenTemplates.size;
     const oldName = state.templatesDir?.name || '?';
     showDialog({
-      title: 'Másik sablonmappa választása',
+      title: 'A sablonok mappájának cseréje',
       body: `
         <p style="margin:0 0 12px;font-size:13px">
-          Jelenlegi sablonmappa: <strong>${escHtml(oldName)}</strong>
+          A sablonok mappája most: <strong>${escHtml(oldName)}</strong>
         </p>
         <p style="margin:0 0 12px;font-size:13px">
           Új sablonmappára váltva a jelenleg kiválasztott
@@ -1195,7 +1195,7 @@ const DocgenModule = (() => {
         'Sablonmappa olvasási hiba — kiválasztás megőrizve',
         `scanError=${scanResult.error || 'ismeretlen'}`,
         `user=${currentUser}, templatesDir=${state.templatesDir?.name || 'null'}`);
-      if (!silent) toast('Sablonmappa nem olvasható — kiválasztás megőrizve', 'warn');
+      if (!silent) toast('A sablonok mappája nem olvasható — a kijelölés megmaradt', 'warn');
       // Az allTemplates-et újratöltjük a régiből, hogy a UI ne ürítse ki
       state.allTemplates = prevNames.map(name => ({ name, subdir: '' }));
     }
@@ -1522,10 +1522,10 @@ const DocgenModule = (() => {
   async function onSwitchOutputDir() {
     const oldName = state.outputDir?.name || '?';
     showDialog({
-      title: 'Másik kimenet mappa választása',
+      title: 'A mentés helyének cseréje',
       body: `
         <p style="margin:0 0 12px;font-size:13px">
-          Jelenlegi kimenet mappa: <strong>${escHtml(oldName)}</strong>
+          A mentés helye most: <strong>${escHtml(oldName)}</strong>
         </p>
         <p style="margin:0;font-size:12px;color:var(--c-muted)">
           Új mappát választva a generált dokumentumok a továbbiakban oda kerülnek. Folytatod?
@@ -1552,11 +1552,11 @@ const DocgenModule = (() => {
 
     if (state.templatesDir) {
       if (dirInfo) { dirInfo.title = state.templatesDir.name; dirInfo.innerHTML = _folderSVG + escHtml(state.templatesDir.name); }
-      if (setBtn)  setBtn.textContent = '🔄 Másik sablonmappa választása';
+      if (setBtn)  setBtn.textContent = 'A sablonok mappájának cseréje…';
       if (badge)   badge.classList.add('done');
     } else {
       if (dirInfo) { dirInfo.title = ''; dirInfo.innerHTML = _folderSVG + 'Nincs beállítva'; }
-      if (setBtn)  setBtn.textContent = 'Sablonmappa beállítása';
+      if (setBtn)  setBtn.textContent = 'A sablonok mappájának megnyitása…';
       if (badge)   badge.classList.remove('done');
     }
   }
@@ -1573,13 +1573,13 @@ const DocgenModule = (() => {
     const badge  = q('#dg-step-3');
     if (state.outputDir && state.outputWritable) {
       if (badge)  badge.classList.add('done');
-      if (setBtn) setBtn.textContent = '🔄 Másik kimenet mappa választása';
+      if (setBtn) setBtn.textContent = 'A mentés helyének cseréje…';
     } else if (state.outputDir) {
       if (badge)  badge.classList.remove('done');
       if (setBtn) setBtn.textContent = '🔒 Kimeneti mappa (hozzáférés szükséges)';
     } else {
       if (badge)  badge.classList.remove('done');
-      if (setBtn) setBtn.textContent = 'Kimenet mappa beállítása';
+      if (setBtn) setBtn.textContent = 'A mentés helyének megnyitása…';
     }
   }
 
@@ -1683,7 +1683,7 @@ const DocgenModule = (() => {
       const clients = state.selectedClients.map(clientLabel);
       const tpls    = [...state.chosenTemplates];
       if (!clients.length && !tpls.length) {
-        el.innerHTML = '<span class="dg-summary-empty">Nincs kijelölve ügyfél vagy sablon</span>';
+        el.innerHTML = '<span class="dg-summary-empty">Nincs kijelölve dolgozó vagy sablon</span>';
       } else {
         const MAX_C = 3, MAX_T = 2;
         const cChips = clients.slice(0, MAX_C).map(n =>
@@ -1745,7 +1745,7 @@ const DocgenModule = (() => {
     if (fill) fill.style.width = (pct ?? 0) + '%';
     if (label) {
       if (pct != null && pct >= 0 && pct < 100) {
-        label.textContent = pct > 0 ? 'Generálás… ' + pct + '%' : 'Generálás…';
+        label.textContent = pct > 0 ? 'Készül… ' + pct + '%' : 'Készül…';
       } else if (pct === 100) {
         label.textContent = '✓ Kész';
       }
@@ -1778,7 +1778,7 @@ const DocgenModule = (() => {
   // a progress-nézetre (_openProgressDialog hívja).
   function showGenConfirmDialog(clients, templates, docx, pdf) {
     return new Promise(resolve => {
-      const typeLabel = docx && pdf ? 'DOCX + PDF' : docx ? 'Csak DOCX' : 'Csak PDF';
+      const typeLabel = docx && pdf ? 'Word + PDF' : docx ? 'Word-irat' : 'PDF';
       const typeBg    = docx && pdf ? 'var(--c-green)' : docx ? 'var(--c-slate)' : 'var(--c-purple)';
       const total     = clients.length * templates.length;
       const outLabel  = state.outputDir
@@ -1812,7 +1812,7 @@ const DocgenModule = (() => {
               <span style="background:${typeBg};color:#fff;font-size:11px;font-weight:600;
                   padding:2px 9px;border-radius:4px;flex-shrink:0">${typeLabel}</span>
               <span style="font-size:13px">
-                <strong>${clients.length}</strong> ügyfél
+                <strong>${clients.length}</strong> dolgozó
                 <span style="color:var(--c-muted);margin:0 4px">×</span>
                 <strong>${templates.length}</strong> sablon
                 <span style="color:var(--c-muted);margin:0 6px">=</span>
@@ -1829,7 +1829,7 @@ const DocgenModule = (() => {
         footer: `
           <button class="btn btn-ghost btn-sm" id="dg-confirm-cancel">Mégse</button>
           <button class="btn btn-primary btn-sm" id="dg-confirm-start">
-            ▶&nbsp;Generálás indítása&nbsp;&nbsp;(${total} fájl)
+            Iratok elkészítése (${total} irat)
           </button>`,
       });
 
@@ -2208,7 +2208,7 @@ const DocgenModule = (() => {
    */
   async function generateFor({ employeeIds, templates, outputDir = null,
                                docx = true, pdf = false, ui = {}, sablonokDolgozonkent = null }) {
-    if (!state.templatesDir) throw new Error('Nincs sablonmappa — előbb engedélyezd vagy állítsd be.');
+    if (!state.templatesDir) throw new Error('A sablonok mappája nincs megnyitva — előbb nyisd meg.');
     // Dolgozónként más lista ({ employeeId: [sablon…] }): a dolgozók és a
     // sablonok ebből jönnek, a `renderDocs` csak a párokat készíti el.
     let csak = null;
@@ -2266,7 +2266,7 @@ const DocgenModule = (() => {
         templatesDir: state.templatesDir?.name || null }),
       `user=${currentUser}, clients=[${clients.slice(0,5).map(employeeName).join('|')}${clients.length>5?'…':''}], templates=[${templates.slice(0,5).join('|')}${templates.length>5?'…':''}]`);
 
-    setStatus('Generálás…', 0);
+    setStatus('Készül…', 0);
     setGenButtons(false);
 
     try {
@@ -2280,7 +2280,7 @@ const DocgenModule = (() => {
       // A 09_OIF_kerelmek szerkezetébe (celFor): kérelem irata a dolgozó
       // 01_Elokeszitett mappájába, TAJ a 04_TAJ-ba, bejelentés a 03_Bejelentesek
       // alá. Ha a dolgozó mappája nem egyértelmű, kérdez; „kihagyás” → nem készül.
-      progress.setPhase('DOCX fájlok mentése…');
+      progress.setPhase('Word-iratok mentése…');
       errors.push(...await saveDocs(generated, {
         docx, root: state.outputDir, ui: { progress, status: setStatus },
       }));

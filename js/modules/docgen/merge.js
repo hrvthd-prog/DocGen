@@ -191,7 +191,7 @@ const DocgenMerge = (() => {
         <label class="template-radio-item" style="font-size:12px;min-height:26px">
           <input type="radio" name="dg-merge-mode" value="per_client"
             ${mode === 'per_client' ? 'checked' : ''}>
-          <span>Ügyfelenként — 1 csomag / ügyfél</span>
+          <span>Dolgozónként — 1 csomag / dolgozó</span>
         </label>
         <label class="template-radio-item" style="font-size:12px;min-height:26px">
           <input type="radio" name="dg-merge-mode" value="per_template"
@@ -266,7 +266,7 @@ const DocgenMerge = (() => {
         'dokumentumtípus neve': tpl,
         'adatlap neve': excelBase,
       }) + '.pdf');
-      subNote = `${ctx.state.selectedClients.length} ügyfél / fájl, ABC sorrendben`;
+      subNote = `${ctx.state.selectedClients.length} dolgozó / fájl, ábécérendben`;
     }
 
     const pdfIcon = `<svg width="10" height="11" viewBox="0 0 14 16" fill="none"

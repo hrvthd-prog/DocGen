@@ -298,7 +298,7 @@ const CasesModule = (() => {
             n.key === 'atutalasok' && atDb ? `<span class="cv-viewbtn__badge">${atDb}</span>` : ''}${
             szam[n.key] ? `<span class="cv-viewbtn__db">${szam[n.key]}</span>` : ''}</button>`).join('')}
         ${exportalhat() ? `<button class="cv-export" id="cv-export" type="button"
-                title="Ügyszámok, iktatószámok és a dolgozói adatok mentése xlsx-be">Mentés xlsx-be</button>` : ''}
+                title="Ügyszámok, iktatószámok és a dolgozói adatok egy Excel-táblázatban">Táblázat letöltése (Excel)</button>` : ''}
       </div>`;
   }
 

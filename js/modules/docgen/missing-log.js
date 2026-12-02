@@ -224,7 +224,7 @@ const DocgenMissingLog = (() => {
               <tr>
                 <th style="min-width:110px">Dátum</th>
                 ${colFiok}
-                <th style="min-width:120px">Ügyfél</th>
+                <th style="min-width:120px">Dolgozó</th>
                 <th style="min-width:140px">Sablon</th>
                 <th>Hiányzó mezők</th>
                 <th>Fordítatlan</th>

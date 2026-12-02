@@ -597,7 +597,7 @@ const RegistryModule = (() => {
       <span class="rg-bulk-count">${
         n ? `<b>${n}</b> kijelölve` : 'Jelölj ki sorokat a művelethez'}</span>
       <button class="btn btn-ghost btn-sm" data-bulk="summary" ${egy ? '' : 'disabled'}
-              title="Egy kijelölt dolgozó adatai egy lapon (dupla kattintás a soron)">Összesítő</button>
+              title="Egy kijelölt dolgozó adatai egy lapon (dupla kattintás a soron)">Adatlap</button>
       <button class="btn btn-ghost btn-sm" data-bulk="history" ${egy ? '' : 'disabled'}
               title="Egy kijelölt rekord előzményei">Előzmények</button>
       <button class="btn btn-ghost btn-sm" data-bulk="edit" ${egy ? '' : 'disabled'}

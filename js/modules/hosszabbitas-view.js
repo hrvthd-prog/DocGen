@@ -361,7 +361,7 @@ const HosszabbitasModule = (() => {
     const buf = await wb.xlsx.writeBuffer();
     saveAs(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       `Hosszabbitas_${cim.replace(/\s+/g, '_')}_${Auth.today()}.xlsx`);
-    toast(`✓ ${rows.length} sor xlsx-be mentve`, 'success');
+    toast(`${rows.length} sor letöltve (Excel)`, 'success');
   }
 
   function nyomtat(cim, { columns, rows }) {
@@ -598,7 +598,7 @@ const HosszabbitasModule = (() => {
     const szam = document.getElementById('header-bell-n');
     if (szam) { szam.textContent = n ? String(n) : ''; szam.hidden = !n; }
     b.classList.toggle('is-eros', eros);
-    b.title = n ? `Összesítő — ${n} olvasatlan tétel` : 'Összesítő — nincs új tétel';
+    b.title = n ? `Értesítések — ${n} olvasatlan` : 'Értesítések — nincs új';
   }
 
   const CSOPORT_SOR = ['Nyugtázandó', 'Teendők', 'Döntésre vár', 'Döntések', 'Ügyek'];
@@ -615,7 +615,7 @@ const HosszabbitasModule = (() => {
     const sorrend = [...csop.keys()].sort((a, b) => rang(a) - rang(b));
     const hrbp = Auth.can('renewals.decide');
     showDialog({
-      title: 'Összesítő',
+      title: 'Értesítések',
       body: `
         ${hrbp ? `<label class="check-row"><input type="checkbox" id="hs-o-mind" ${mindenHrbp() ? 'checked' : ''}>
           <span>HRBP: mindenki dolgozóiról (alapból csak akiknek te vagy a HRBP-je)</span></label>` : ''}

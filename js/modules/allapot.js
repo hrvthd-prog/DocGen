@@ -255,7 +255,7 @@ const AllapotModule = (() => {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     saveAs(blob, `Ugyallas_${nap}.xlsx`);
-    toast(`✓ ${rows.length} sor xlsx-be mentve`, 'success');
+    toast(`${rows.length} sor letöltve (Excel)`, 'success');
   }
 
   /** Nyomtatás egy rejtett keretből: nem nyit új ablakot, a felugró-tiltó sem zavar. */
