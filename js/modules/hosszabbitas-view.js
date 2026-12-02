@@ -285,18 +285,34 @@ const HosszabbitasModule = (() => {
     if (!bar) return;
     const n = kijelolt[kulcs].length;
     const emp = egyEmp(kulcs);
-    const dont = emp && kulcs !== 'naplo' && Hosszabbitas.minoseg(fiok(), emp);
+    // Letiltás indoklással (3.3): jog nélkül nincs gomb; nézet módban letiltva,
+    // kiírt okkal; hiányzó kijelölésnél kattintható, és megmondja, mi kell.
+    const dontJog = Auth.can('renewals.decide') || Auth.can('renewals.decide.own');
+    const nezet = !!(Auth.viewingAs && Auth.viewingAs());
     bar.innerHTML = `
       <span class="rg-bulk-count">${n ? `<b>${n}</b> kijelölve`
         : 'Kijelölés nélkül a lista (szűrt) egésze megy ki'}</span>
-      ${kulcs !== 'naplo' ? `
-        <button class="btn btn-primary btn-sm" data-hs="dont" ${dont ? '' : 'disabled'}
-          title="${dont ? 'Döntés rögzítése vagy módosítása' : 'Jelölj ki egy dolgozót, akiről dönthetsz'}">Döntés…</button>
-        <button class="btn btn-ghost btn-sm" data-hs="jegyzet" ${dont ? '' : 'disabled'}>Jegyzet…</button>` : ''}
+      ${kulcs !== 'naplo' && dontJog ? `
+        <button class="btn btn-primary btn-sm" data-hs="dont" ${nezet ? 'disabled' : ''}
+          aria-describedby="hs-${kulcs}-hiany">Döntés…</button>
+        <button class="btn btn-ghost btn-sm" data-hs="jegyzet" ${nezet ? 'disabled' : ''}
+          aria-describedby="hs-${kulcs}-hiany">Jegyzet…</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-hs="elozmeny" ${emp ? '' : 'disabled'}>Előzmény</button>
       <button class="btn btn-ghost btn-sm" data-hs="xlsx">Xlsx</button>
       <button class="btn btn-ghost btn-sm" data-hs="print">Nyomtatás</button>
-      <button class="btn btn-ghost btn-sm" data-hs="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
+      <button class="btn btn-ghost btn-sm" data-hs="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>
+      <span class="hiany-sor" id="hs-${kulcs}-hiany" aria-live="polite">${nezet && dontJog && kulcs !== 'naplo'
+        ? 'Nézet módban döntést nem rögzíthetsz — a saját nézetedben igen.' : ''}</span>`;
+  }
+
+  /** Miért nem dönthet most? Üres szöveg = dönthet. */
+  function dontesHiany(kulcs) {
+    const emp = egyEmp(kulcs);
+    if (!emp) return kijelolt[kulcs].length > 1
+      ? 'Egyszerre egy dolgozóról dönthetsz: jelölj ki egyet.'
+      : 'Hiányzik: egy kijelölt dolgozó (kattints a sorára).';
+    if (!Hosszabbitas.minoseg(fiok(), emp)) return 'Erről a dolgozóról nem te döntesz: a K2-je vagy a helyettese dönt.';
+    return '';
   }
 
   function kimenet(kulcs) {
@@ -311,6 +327,12 @@ const HosszabbitasModule = (() => {
     const b = ev.target.closest('[data-hs]:not([disabled])');
     if (!b) return;
     const emp = egyEmp(kulcs);
+    if (b.dataset.hs === 'dont' || b.dataset.hs === 'jegyzet') {
+      const ok = dontesHiany(kulcs);
+      const h = document.getElementById(`hs-${kulcs}-hiany`);
+      if (h) h.textContent = ok;
+      if (ok) return;
+    }
     switch (b.dataset.hs) {
       case 'dont':     if (emp) dontesAblak(emp.id); break;
       case 'jegyzet':  if (emp) jegyzetAblak(emp.id); break;

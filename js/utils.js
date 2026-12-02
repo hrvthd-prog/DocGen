@@ -23,8 +23,17 @@ function sanitizeFilename(s) {
 }
 
 // ── Üres állapot ─────────────────────────────────────────────────────────
-function bevEmptyState(message) {
-  return '<div class="empty-state"><span class="empty-state-msg">' + message + '</span></div>';
+/**
+ * Üres állapot (TERV-ux-felulvizsgalat.md 3.2, 5.3): mi ez + miért üres + mit
+ * tegyél. Ha a lépés másnak a dolga, a szöveg mondja meg, kihez fordulj.
+ * @param {string} message  HTML (a hívó escape-eli a változó részt)
+ * @param {{gomb?: {id: string, label: string}}} [opts]  a teendő gombja
+ */
+function bevEmptyState(message, opts) {
+  const g = opts && typeof opts === 'object' && opts.gomb;
+  return '<div class="empty-state"><span class="empty-state-msg">' + message + '</span>'
+    + (g ? `<button type="button" class="btn btn-secondary btn-sm" id="${escHtml(g.id)}">${escHtml(g.label)}</button>` : '')
+    + '</div>';
 }
 
 // ── Dátummező ─────────────────────────────────────────────────────────────

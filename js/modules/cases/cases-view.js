@@ -450,15 +450,28 @@ const CasesModule = (() => {
               </tr></thead>
               <tbody>${lista.map(sorHtml).join('')}</tbody>
             </table>`
-          : '<div class="cv-empty">Nincs a szűrésnek megfelelő ügy.</div>'}
+          : uresListaHtml()}
         </div>
         <div class="cv-foot">
           ${irhat() ? '<button class="btn btn-primary btn-sm" id="cv-new">Új ügy</button>' : ''}
-          ${generalhat() ? `<button class="btn btn-secondary btn-sm" id="cv-case-docs" ${jeloltDb ? '' : 'disabled'}
-              title="A kijelölt ügyek iratai az ügytípus listája szerint">Iratok a kijelöltekhez${jeloltDb ? ` (${jeloltDb})` : ''}</button>` : ''}
+          ${generalhat() ? `<button class="btn btn-secondary btn-sm${jeloltDb ? '' : ' is-hianyos'}" id="cv-case-docs"
+              aria-describedby="cv-case-docs-hiany"
+              title="A kijelölt ügyek iratai az ügytípus listája szerint">Iratok a kijelöltekhez${jeloltDb ? ` (${jeloltDb})` : ''}</button>
+              <span class="hiany-sor" id="cv-case-docs-hiany" aria-live="polite"></span>` : ''}
           <span class="cv-count">${lista.length} ügy</span>
         </div>
       </div>`;
+  }
+
+  /** Üres ügylista: szűrés miatt (→ Szűrők törlése) vagy mert még nincs ügy. */
+  function uresListaHtml() {
+    if (state.kereses || state.szuro !== 'nyitott') {
+      return bevEmptyState('Nincs a szűrésnek megfelelő ügy.',
+        { gomb: { id: 'cv-empty-reset', label: 'Szűrők törlése' } });
+    }
+    return bevEmptyState(irhat()
+      ? 'Még nincs nyitott ügy. Új ügyet a dolgozó soráról (Dolgozók nézet) vagy az <b>Új ügy</b> gombbal nyithatsz.'
+      : 'Még nincs nyitott ügy. Ügyet az ügyintéző nyit.');
   }
 
   // ── Tömeges ügyek ──────────────────────────────────────────────────────────
@@ -1091,7 +1104,21 @@ const CasesModule = (() => {
       render();
     });
     const ugyIratok = q('#cv-case-docs');
-    if (ugyIratok) ugyIratok.addEventListener('click', () => CaseDocs.open([...state.ugyJelolt]));
+    if (ugyIratok) ugyIratok.addEventListener('click', () => {
+      // Hiányzó feltétel: a gomb nem néma — megmondja, mi kell, és odaviszi a fókuszt
+      if (!state.ugyJelolt.size) {
+        const h = q('#cv-case-docs-hiany');
+        if (h) h.textContent = 'Hiányzik: legalább egy kijelölt ügy (a sor elején).';
+        const cb = q('[data-case-cb]'); if (cb) cb.focus();
+        return;
+      }
+      CaseDocs.open([...state.ugyJelolt]);
+    });
+    const uresReset = q('#cv-empty-reset');
+    if (uresReset) uresReset.addEventListener('click', () => {
+      state.szuro = 'nyitott'; state.kereses = '';
+      render();
+    });
     const egyIrat = q('#cv-docs');
     if (egyIrat) egyIrat.addEventListener('click', () => CaseDocs.open([state.kivalasztott]));
     // A „típus?” jelvény és a gomb a pótló ablakot nyitja (a jelvénynél nem a sort)

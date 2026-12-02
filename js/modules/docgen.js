@@ -619,11 +619,13 @@ const DocgenModule = (() => {
               <span class="dg-summary-empty">Nincs kijelölve ügyfél vagy sablon</span>
             </div>
             <div class="gen-btn-group">
-              <button id="dg-gen-both" class="btn btn-primary btn-full btn-lg dg-primary-btn">
+              <button id="dg-gen-both" class="btn btn-primary btn-full btn-lg dg-primary-btn"
+                      aria-describedby="dg-gen-hiany">
                 <span class="dg-btn-fill" id="dg-btn-fill"></span>
                 <span class="dg-btn-label" id="dg-btn-label">Iratok elkészítése</span>
               </button>
             </div>
+            <div class="hiany-sor" id="dg-gen-hiany" aria-live="polite"></div>
             <div class="dg-result-card" id="dg-result-card">
               <div class="dg-result-title" id="dg-result-title"></div>
               <div class="dg-result-actions" id="dg-result-actions"></div>
@@ -1617,8 +1619,11 @@ const DocgenModule = (() => {
   }
 
   function updateGenButtons() {
-    const ready = state.selectedClients.length > 0 && state.chosenTemplates.size > 0 && !!state.templatesDir;
-    const gen = q('#dg-gen-both'); if (gen) gen.disabled = !ready;
+    // A gomb nem letiltott: kattintásra a hiányzó lépésre ugrik (3.3)
+    const hiany = DocgenEgyszeru.hianyzik(state);
+    const gen = q('#dg-gen-both');
+    if (gen) { gen.disabled = false; gen.classList.toggle('is-hianyos', hiany.length > 0); }
+    const hs = q('#dg-gen-hiany'); if (hs) hs.textContent = DocgenEgyszeru.hianySzoveg(hiany);
     // Primer gomb visszaállítása alapállapotra
     const fill  = q('#dg-btn-fill');
     const label = q('#dg-btn-label');
@@ -1656,6 +1661,21 @@ const DocgenModule = (() => {
         label.textContent = '✓ Kész';
       }
     }
+  }
+
+  /** Ha hiányzik valami, a fókusz a hiányzó lépésre kerül; igazzal tér vissza. */
+  function ugrasHianyzora() {
+    const h = DocgenEgyszeru.hianyzik(state);
+    if (!h.length) return false;
+    const cel = q(h[0].hova);
+    if (cel) {
+      cel.scrollIntoView({ block: 'center' });
+      cel.focus();
+      cel.classList.add('ef-focus');
+      setTimeout(() => cel.classList.remove('ef-focus'), 1600);
+    }
+    const hs = q('#dg-gen-hiany'); if (hs) hs.textContent = DocgenEgyszeru.hianySzoveg(h);
+    return true;
   }
 
   function setGenButtons(enabled) {
@@ -2139,9 +2159,8 @@ const DocgenModule = (() => {
   }
 
   async function runGenerate({ docx, pdf }) {
-    if (!state.selectedClients.length)   { toast('Nincs kiválasztott ügyfél', 'warn'); return; }
-    if (!state.chosenTemplates.size)     { toast('Nincs kiválasztott sablon', 'warn'); return; }
-    if (!state.templatesDir)             { toast('Nincs sablonmappa beállítva', 'warn'); return; }
+    // Hiányzó feltétel: a hiányzó lépés vezérlőjére ugrunk, nem toastolunk
+    if (ugrasHianyzora()) return;
 
     const clients   = state.clientRows.filter(r => state.selectedClients.includes(r.id));
     const templates = [...state.chosenTemplates];

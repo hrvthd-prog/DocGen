@@ -283,9 +283,9 @@ dialog.dialog-overlay::backdrop { background: rgba(22,38,42,.45); }
 /* ── Toast ────────────────────────────────────────────── */
 #toast-container {
   position: fixed;
-  bottom: 20px; right: 20px;
+  bottom: 20px; left: 20px;
   /* popover (top layer, a nyitott ablak fölött): a böngésző alapstílusa nélkül */
-  inset: auto 20px 20px auto; margin: 0; padding: 0; border: 0;
+  inset: auto auto 20px 20px; margin: 0; padding: 0; border: 0;
   background: transparent; overflow: visible;
   display: flex; flex-direction: column; gap: var(--sp-2);
   z-index: 9999;
@@ -298,8 +298,23 @@ dialog.dialog-overlay::backdrop { background: rgba(22,38,42,.45); }
   font-size: var(--fs-small);
   box-shadow: var(--shadow-overlay);
   animation: toast-in .2s ease;
-  max-width: 340px;
+  max-width: 420px;
+  display: flex; align-items: flex-start; gap: var(--sp-2);
 }
+.toast__msg { flex: 1; }
+.toast__act {
+  background: none; color: #fff; font-weight: var(--fw-strong);
+  text-decoration: underline; padding: 0 var(--sp-1);
+}
+.toast__close {
+  background: none; color: #fff; font-size: var(--fs-section); line-height: 1;
+  padding: 0 2px; opacity: .85;
+}
+.toast__close:hover { opacity: 1; }
+/* „Hiányzik: …” a letiltás helyett (3.3) */
+.hiany-sor { margin-top: var(--sp-2); font-size: var(--fs-small); color: var(--c-warn-ink); }
+.hiany-sor:empty { display: none; }
+.btn.is-hianyos { opacity: .7; }
 .toast.success { background: var(--c-green); }
 .toast.error   { background: var(--c-red); }
 .toast.warn    { background: var(--c-warn-ink); }

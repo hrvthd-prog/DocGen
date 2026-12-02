@@ -62,15 +62,49 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Toast ─────────────────────────────────────────────────────────────────
-window.toast = function(msg, type = '') {
+// Állapotsor (TERV-ux-felulvizsgalat.md 3.2, A2d). A hívás a régi —
+// toast(msg, type) — plusz opcionálisan: toast(msg, type, { action: { label, fn }, ms }).
+// - siker/info: 6 s, egérre vagy fókuszra megáll;
+// - hiba: role="alert", megmarad, amíg be nem zárják;
+// - legfeljebb 3 egyszerre; a ✓/⚠ előtag nem kell (a szín és a felirat mondja).
+window.toast = function(msg, type = '', opts = {}) {
   const c = document.getElementById('toast-container');
+  const hiba = type === 'error';
   const t = document.createElement('div');
   t.className = 'toast' + (type ? ' ' + type : '');
-  t.textContent = msg;
+  t.setAttribute('role', hiba ? 'alert' : 'status');
+  const szoveg = document.createElement('span');
+  szoveg.className = 'toast__msg';
+  szoveg.textContent = String(msg).replace(/^\s*[✓✔⚠]\uFE0F?\s*/u, '');
+  t.appendChild(szoveg);
+  if (opts.action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'toast__act';
+    b.textContent = opts.action.label;
+    b.addEventListener('click', () => { t.remove(); opts.action.fn(); });
+    t.appendChild(b);
+  }
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'toast__close';
+  x.setAttribute('aria-label', 'Bezárás');
+  x.textContent = '×';
+  x.addEventListener('click', () => t.remove());
+  t.appendChild(x);
   c.appendChild(t);
+  while (c.children.length > 3) c.firstElementChild.remove();
   // A nyitott <dialog> a top layerben van: a toast csak popoverként látszik fölötte
   if (c.showPopover) { try { if (c.matches(':popover-open')) c.hidePopover(); c.showPopover(); } catch {} }
-  setTimeout(() => t.remove(), type === 'error' ? 4000 : 2800);
+  if (hiba) return;
+  let ido = null;
+  const indit = () => { clearTimeout(ido); ido = setTimeout(() => t.remove(), opts.ms || 6000); };
+  const all = () => clearTimeout(ido);
+  t.addEventListener('mouseenter', all);
+  t.addEventListener('mouseleave', indit);
+  t.addEventListener('focusin', all);
+  t.addEventListener('focusout', indit);
+  indit();
 };
 
 // ── Dialógus (TERV-ux-felulvizsgalat.md 3.3, A2b) ──────────────────────────
