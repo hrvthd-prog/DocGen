@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup C — „Munkalap”: lista + akta, egy sáv, helyzetfüggő eszköztár</title>
+<!--
+  INTERAKTÍV MOCKUP, nem az app része. Kitalált adatok (a seed nevei).
+  Irány: a képernyő a munkasoré (lista), a kijelölt tétel aktája mellette nyílik;
+  egy felső sáv, képernyőnként egy eszköztár-sor, a tömeges műveletek csak kijelöléskor.
+  Billentyű: / = ugrás, ↑↓ = lista, Space = kijelölés, Esc = kijelölés/akta bezárása,
+  Ctrl+Enter = az akta fő művelete, Alt+1…5 = fülek.
+  Rendszerbetű, nincs build, file://-ról nyitható. Chromium 120+.
+-->
+<style>
+  :root {
+    --page: #F5F7F7; --surface: #FFFFFF; --chrome: #1E3F45; --chrome-2: #2A4F56;
+    --ink: #16262A; --ink-2: #4A5E63; --on-chrome: #FFFFFF; --on-chrome-2: #C9D8DA;
+    --line: #D4DDDE; --line-2: #E6ECEC; --field: #7C9094;
+    --accent: #0B6B5E; --accent-hover: #08574D; --accent-tint: #E6F2EF;
+    --ok-fg: #1F6B36; --ok-bg: #E3F3E7; --warn-fg: #7A4A0E; --warn-bg: #FDF3DD;
+    --err-fg: #8C2020; --err-bg: #FBE9E9;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+    --r-control: 4px; --r-surface: 6px;
+    --row: 32px; --bar: 40px; --tool: 44px;
+    --shadow-overlay: 0 8px 24px rgb(22 38 42 / .16), 0 2px 6px rgb(22 38 42 / .08);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font: 14px/1.43 var(--font); color: var(--ink); background: var(--page);
+         display: grid; grid-template-rows: var(--bar) 1fr; overflow: hidden;
+         font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--accent-tint); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, input, select { font: inherit; color: inherit; }
+  svg.i { width: 16px; height: 16px; flex: none; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* ── Felső sáv: név, fülek, ugrás-mező, mentés, csengő, fiók — egy sor, 40 px */
+  .bar { background: var(--chrome); color: var(--on-chrome-2); display: flex; align-items: stretch;
+         padding: 0 var(--s3) 0 var(--s4); gap: var(--s2); min-width: 0; }
+  .brand { display: flex; align-items: center; color: var(--on-chrome); font-weight: 600;
+           letter-spacing: -.01em; margin-right: var(--s3); }
+  .tabs { display: flex; list-style: none; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { height: 100%; padding: 0 var(--s3); background: none; border: 0; color: inherit;
+                 border-bottom: 2px solid transparent; border-top: 2px solid transparent;
+                 display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+  .tabs button:hover { color: var(--on-chrome); }
+  .tabs button[aria-current="page"] { color: var(--on-chrome); border-bottom-color: var(--on-chrome); font-weight: 600; }
+  .tabs .n { font-size: 12px; font-weight: 600; min-width: 18px; padding: 0 5px; border-radius: 9px;
+             background: rgb(255 255 255 / .16); color: var(--on-chrome); text-align: center; line-height: 18px; }
+  .jump { margin-left: auto; align-self: center; position: relative; width: clamp(160px, 22vw, 300px); }
+  .jump input { width: 100%; height: 28px; border-radius: var(--r-control); border: 1px solid transparent;
+                background: var(--chrome-2); color: var(--on-chrome); padding: 0 28px 0 30px; }
+  .jump input::placeholder { color: var(--on-chrome-2); }
+  .jump input:focus { background: var(--surface); color: var(--ink); outline: none; border-color: var(--surface); }
+  .jump input:focus::placeholder { color: var(--ink-2); }
+  .jump .i { position: absolute; left: 8px; top: 6px; pointer-events: none; }
+  .jump kbd { position: absolute; right: 6px; top: 5px; font: 12px/16px var(--font); padding: 0 5px;
+              border: 1px solid rgb(255 255 255 / .25); border-radius: 3px; }
+  .jump input:focus ~ kbd { display: none; }
+  .bar-end { display: flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+  .saved { font-size: 12px; padding: 0 var(--s2); }
+  .ib { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-control);
+        background: none; color: inherit; position: relative; cursor: pointer; }
+  .ib:hover { background: var(--chrome-2); color: var(--on-chrome); }
+  .ib .dot { position: absolute; top: 3px; right: 2px; font-size: 11px; font-weight: 600; line-height: 16px;
+             min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--surface); color: var(--chrome); }
+  .acct { height: 28px; padding: 0 var(--s2); border: 0; background: none; color: var(--on-chrome);
+          border-radius: var(--r-control); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .acct:hover { background: var(--chrome-2); }
+
+  /* ── Képernyő: eszköztár-sor + tartalom */
+  .screen { display: none; grid-template-rows: var(--tool) 1fr; min-height: 0; }
+  .screen.on { display: grid; }
+  .tool { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s4); background: var(--surface);
+          border-bottom: 1px solid var(--line); min-width: 0; container-type: inline-size; }
+  .tool .grow { flex: 1; }
+  .tool .count { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+
+  /* Vezérlők: négy gombszerep, egy magasság */
+  .btn { height: 30px; padding: 0 var(--s3); border-radius: var(--r-control); border: 1px solid var(--field);
+         background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px;
+         white-space: nowrap; cursor: pointer; transition: background-color 80ms; }
+  .btn:hover { background: var(--page); }
+  .btn:active { background: var(--line-2); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.pri:hover { background: var(--accent-hover); }
+  .btn.txt { border-color: transparent; background: none; color: var(--accent); padding: 0 var(--s2); }
+  .btn.txt:hover { background: var(--accent-tint); }
+  .btn.danger-txt { border-color: transparent; background: none; color: var(--err-fg); }
+  .field { height: 30px; border: 1px solid var(--field); border-radius: var(--r-control); background: var(--surface);
+           padding: 0 var(--s2); min-width: 0; }
+  .search { position: relative; }
+  .search .i { position: absolute; left: 8px; top: 7px; color: var(--ink-2); pointer-events: none; }
+  .search .field { padding-left: 30px; width: 100%; }
+  select.field { padding-right: 24px; flex: none; max-width: 240px; }
+  .seg { display: inline-flex; border: 1px solid var(--field); border-radius: var(--r-control); overflow: hidden; flex: none; }
+  .seg button { height: 28px; padding: 0 var(--s3); border: 0; background: var(--surface); cursor: pointer; white-space: nowrap; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+  .seg .n { color: var(--ink-2); font-weight: 400; margin-left: 4px; }
+  .sep { width: 1px; height: 20px; background: var(--line); flex: none; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  @container (max-width: 1180px) { .wide-only { display: none !important; } }
+
+  /* Kijelölési eszköztár: a normál sor helyére lép, ugyanabban a magasságban */
+  .tool.sel { background: var(--accent-tint); border-bottom-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+  .tool .when-idle { display: contents; }
+  .tool .when-sel { display: none; }
+  .tool.sel .when-sel { display: contents; }
+  .tool.sel .when-idle { display: none; }
+  .sel-n { font-weight: 600; white-space: nowrap; }
+
+  /* ── Lista + akta (Ügyek, Hosszabbítások) */
+  .split { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; min-height: 0; }
+  .list { overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); overscroll-behavior: contain; }
+  .grp { position: sticky; top: 0; z-index: 1; height: 28px; padding: 0 var(--s4) 0 44px; background: var(--page);
+         border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: var(--s2);
+         font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .grp .n { font-weight: 400; }
+  .grp .note { font-weight: 400; margin-left: auto; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item { display: grid; grid-template-columns: 28px 1fr auto; column-gap: var(--s2); align-items: center;
+          padding: 6px var(--s4) 6px var(--s3); border-bottom: 1px solid var(--line-2); cursor: default;
+          min-height: 48px; outline-offset: -2px; }
+  .item:hover { background: #F9FBFB; }
+  .item[aria-selected="true"] { background: var(--accent-tint); }
+  .item:has(input:checked) { background: color-mix(in srgb, var(--accent-tint) 60%, var(--surface)); }
+  .item .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .sub { grid-column: 2; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .r { text-align: right; white-space: nowrap; }
+  .item .r2 { grid-column: 3; text-align: right; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  .item input { grid-row: span 2; justify-self: center; }
+  .days { font-weight: 600; }
+  .days.late { color: var(--err-fg); }
+  .days.soon { color: var(--warn-fg); }
+  .days.none { color: var(--ink-2); font-weight: 400; }
+  .tag { display: inline-block; font-size: 12px; line-height: 18px; padding: 0 6px; border-radius: 3px;
+         background: var(--page); color: var(--ink-2); border: 1px solid var(--line); margin-left: 4px; vertical-align: 1px; }
+
+  /* Akta */
+  .rec { overflow-y: auto; min-width: 0; background: var(--page); }
+  .rec-in { max-width: 880px; padding: var(--s4) var(--s6) var(--s8); }
+  .crumb { font-size: 13px; color: var(--ink-2); display: flex; gap: var(--s2); align-items: center; }
+  .crumb .grow { flex: 1; }
+  h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px; }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s6); margin-top: var(--s1); font-size: 13px; }
+  .facts dt { color: var(--ink-2); display: inline; }
+  .facts dd { display: inline; margin-left: 6px; font-weight: 600; }
+  .facts dd.miss { font-weight: 400; color: var(--warn-fg); }
+
+  /* A jellegzetes mozdulat: az ügymenet sínje — hol tart, mi a következő lépés, hol a határidő */
+  .track { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); margin: var(--s4) 0 var(--s3); }
+  .track li { position: relative; padding-top: 18px; font-size: 13px; color: var(--ink-2); }
+  .track li::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px; background: var(--line); }
+  .track li::after { content: ""; position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%;
+                     background: var(--surface); border: 2px solid var(--field); box-sizing: border-box; }
+  .track li:last-child::before { display: none; }
+  .track li.done::before, .track li.done::after { background: var(--accent); border-color: var(--accent); }
+  .track li.now { color: var(--ink); font-weight: 600; }
+  .track li.now::after { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .track li.opt { font-style: normal; }
+  .track li .d { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); }
+  .due { display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; font-size: 13px; }
+  .badge { font-size: 12px; font-weight: 600; line-height: 20px; padding: 0 8px; border-radius: 3px; }
+  .badge.err { background: var(--err-bg); color: var(--err-fg); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .badge.neu { background: var(--line-2); color: var(--ink-2); }
+  .acts { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; margin: var(--s4) 0 var(--s5);
+          padding-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+  .acts .hint { font-size: 12px; color: var(--ink-2); margin-left: var(--s1); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s8); }
+  @media (max-width: 1250px) { .cols { grid-template-columns: 1fr; gap: var(--s5); } }
+  h2 { font-size: 14px; font-weight: 600; margin-bottom: var(--s2); display: flex; align-items: baseline; gap: var(--s2); }
+  h2 .grow { flex: 1; }
+  .docs { list-style: none; border-top: 1px solid var(--line); }
+  .docs li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--s2);
+             min-height: var(--row); border-bottom: 1px solid var(--line-2); font-size: 13px; }
+  .docs .st { color: var(--ink-2); font-size: 12px; }
+  .docs .st.miss { color: var(--warn-fg); }
+  .hist { list-style: none; font-size: 13px; }
+  .hist li { display: grid; grid-template-columns: 84px 1fr; gap: var(--s2); padding: 5px 0; border-bottom: 1px solid var(--line-2); }
+  .hist time { color: var(--ink-2); }
+  .hist .who { color: var(--ink-2); }
+  .empty { padding: var(--s8) var(--s6); color: var(--ink-2); max-width: 46ch; }
+  .empty b { color: var(--ink); display: block; margin-bottom: var(--s1); }
+
+  /* Döntés az aktában (Hosszabbítások) */
+  .decide { display: grid; gap: var(--s3); max-width: 560px; }
+  .decide fieldset { border: 0; display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .decide legend { font-weight: 600; margin-bottom: var(--s2); }
+  .opt-card { display: flex; align-items: center; gap: var(--s2); height: 36px; padding: 0 var(--s3);
+              border: 1px solid var(--field); border-radius: var(--r-control); background: var(--surface); cursor: pointer; }
+  .opt-card:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+  .decide textarea { width: 100%; font: inherit; border: 1px solid var(--field); border-radius: var(--r-control); padding: var(--s2);
+                     min-height: 64px; resize: vertical; background: var(--surface); }
+  .decide label.lbl { font-weight: 600; display: block; margin-bottom: var(--s1); }
+  .decide .help { font-size: 12px; color: var(--ink-2); margin-top: var(--s1); }
+
+  /* ── Táblázat (Nyilvántartás) */
+  .tablewrap { overflow: auto; background: var(--surface); min-height: 0; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+  th, td { height: var(--row); padding: 0 var(--s3); border-bottom: 1px solid var(--line-2); white-space: nowrap; text-align: left; }
+  th { position: sticky; top: 0; background: var(--surface); font-weight: 600; color: var(--ink-2);
+       border-bottom: 1px solid var(--line); z-index: 1; }
+  th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button:focus-visible { outline: 2px solid var(--accent); }
+  td.num, th.num { text-align: right; }
+  td:first-child, th:first-child { width: 40px; padding-right: 0; }
+  tbody tr:hover td { background: #F9FBFB; }
+  tbody tr:has(input:checked) td { background: var(--accent-tint); }
+  td .nm { font-weight: 600; }
+  td .muted { color: var(--ink-2); }
+
+  /* ── Iratok: kinek × mit, egy képernyőn, rögzített összegző sáv */
+  .compose { display: grid; grid-template-rows: 1fr auto; min-height: 0; }
+  .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .pane { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: var(--surface); }
+  .pane + .pane { border-left: 1px solid var(--line); }
+  .pane-h { padding: var(--s3) var(--s4) var(--s2); display: flex; align-items: baseline; gap: var(--s2); }
+  .pane-h h2 { margin: 0; font-size: 16px; }
+  .pane-h .count { color: var(--ink-2); font-size: 13px; }
+  .pane-f { padding: 0 var(--s4) var(--s2); display: flex; gap: var(--s2); }
+  .pane-f .search { flex: 1; }
+  .pane ul { list-style: none; overflow-y: auto; border-top: 1px solid var(--line); }
+  .pane li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: var(--s2);
+             min-height: var(--row); padding: 0 var(--s4) 0 var(--s3); border-bottom: 1px solid var(--line-2); font-size: 13px; }
+  .pane li.g { display: flex; background: var(--page); font-weight: 600; color: var(--ink-2); min-height: 28px; padding-left: 44px; }
+  .pane li.g .grow { flex: 1; }
+  .pane li:has(input:checked):not(.g) { background: var(--accent-tint); }
+  .pane li .muted { color: var(--ink-2); }
+  .pane li .x { border: 0; background: none; color: var(--ink-2); width: 24px; height: 24px; border-radius: var(--r-control); cursor: pointer; display: grid; place-items: center; }
+  .pane li .x:hover { background: var(--line-2); color: var(--ink); }
+  .sum { display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s4); height: 52px; background: var(--surface);
+         border-top: 1px solid var(--line); white-space: nowrap; container-type: inline-size; }
+  .sum .what { font-weight: 600; }
+  .sum .where { color: var(--ink-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .sum .grow { flex: 1; }
+  .sum .btn.pri { height: 36px; padding: 0 var(--s4); }
+  .sum label { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .sum input[type=date] { height: 30px; }
+
+  /* Popover-menü a „…” gombhoz (natív popover API) */
+  [popover] { margin: 0; border: 1px solid var(--line); border-radius: var(--r-surface); background: var(--surface);
+              box-shadow: var(--shadow-overlay); padding: var(--s1); min-width: 240px; inset: auto; position: fixed;
+              opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right;
+              transition: opacity 120ms var(--ease), transform 120ms var(--ease), display 120ms allow-discrete, overlay 120ms allow-discrete; }
+  [popover]:popover-open { opacity: 1; transform: none; }
+  @starting-style { [popover]:popover-open { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  [popover] button { display: flex; width: 100%; height: 32px; align-items: center; padding: 0 var(--s3); border: 0;
+                     background: none; border-radius: var(--r-control); text-align: left; cursor: pointer; }
+  [popover] button:hover, [popover] button:focus-visible { background: var(--accent-tint); outline: none; }
+  [popover] hr { border: 0; border-top: 1px solid var(--line); margin: var(--s1) 0; }
+  [popover] .danger { color: var(--err-fg); }
+
+  /* Állapotsor (bal alsó), visszavonással */
+  .status { position: fixed; left: var(--s4); bottom: var(--s4); display: flex; align-items: center; gap: var(--s3);
+            background: var(--ink); color: #fff; padding: 0 var(--s2) 0 var(--s4); height: 40px; border-radius: var(--r-surface);
+            box-shadow: var(--shadow-overlay); font-size: 13px; opacity: 0; translate: 0 8px; pointer-events: none;
+            transition: opacity 160ms var(--ease), translate 160ms var(--ease); }
+  .status.on { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .status button { background: none; border: 0; color: #9FE0D2; font-weight: 600; height: 28px; padding: 0 var(--s2); cursor: pointer; border-radius: var(--r-control); }
+  .status button:hover { background: rgb(255 255 255 / .1); }
+
+  /* Keskeny ablak: az akta a lista helyére lép (Esc / Vissza a listához) */
+  @media (max-width: 999px) {
+    .split { grid-template-columns: 1fr; }
+    .split .rec { display: none; }
+    .split.open .list { display: none; }
+    .split.open .rec { display: block; }
+    .cols2 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 1000px) { .back { display: none; } }
+  @media (prefers-reduced-motion: reduce) { *, [popover] { transition-duration: 1ms !important; } .status { translate: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.3a4 4 0 0 1 8 0V11l1 1.4H3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 14a1.5 1.5 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="m5 6 3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M9.5 4 5.5 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="m4.5 9.5 3.5-3.5 3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="bar">
+  <span class="brand">DocGen</span>
+  <ul class="tabs" role="list">
+    <li><button data-go="ugyek" aria-current="page">Ügyek <span class="n" aria-label="6 lejárt">6</span></button></li>
+    <li><button data-go="iratok">Iratok</button></li>
+    <li><button data-go="nyilv">Nyilvántartás</button></li>
+    <li><button data-go="hossz">Hosszabbítások <span class="n" aria-label="2 lejárt">2</span></button></li>
+    <li><button data-go="beall">Beállítások</button></li>
+  </ul>
+  <div class="jump">
+    <svg class="i"><use href="#i-search"/></svg>
+    <input id="jump" placeholder="Ugrás: név, törzsszám, EH szám" aria-label="Ugrás dolgozóra vagy ügyre">
+    <kbd>/</kbd>
+  </div>
+  <div class="bar-end">
+    <span class="saved" title="Az utolsó mentés ideje">Mentve 14:02</span>
+    <button class="ib" aria-label="Értesítések, 5 új"><svg class="i"><use href="#i-bell"/></svg><span class="dot">5</span></button>
+    <button class="acct" popovertarget="m-acct">Kiss Anna <svg class="i"><use href="#i-down"/></svg></button>
+  </div>
+</header>
+<div popover id="m-acct">
+  <button>Megnézem úgy, mint…</button>
+  <button>Egyszerű nézet</button>
+  <hr><button>Verzió: v10.137</button><button>Kilépés</button>
+</div>
+
+<!-- ═════════ ÜGYEK: munkasor + akta ═════════ -->
+<section class="screen on" id="s-ugyek" aria-label="Ügyek">
+  <div class="tool" id="t-ugyek">
+    <span class="when-idle">
+      <div class="seg" role="group" aria-label="Nézet">
+        <button aria-pressed="true">Ügyek <span class="n">21</span></button>
+        <button aria-pressed="false">Átutalások <span class="n">4</span></button>
+      </div>
+      <div class="search" style="width:220px"><svg class="i"><use href="#i-search"/></svg>
+        <input class="field" id="q-ugyek" placeholder="Szűrés a listában" aria-label="Szűrés a listában"></div>
+      <select class="field" aria-label="Kör"><option>Nyitott</option><option>Lezárt</option><option>Mind</option></select>
+      <select class="field wide-only" aria-label="Állapot"><option>Minden állapot</option><option>Előkészítés</option><option>Beadva</option><option>Hiánypótlás</option><option>Elbírálás alatt</option></select>
+      <select class="field wide-only" aria-label="Ügytípus"><option>Minden ügytípus</option><option>Tartózkodási engedély meghosszabbítása</option><option>Munkaviszony megkezdésének bejelentése</option></select>
+      <span class="grow"></span>
+      <button class="btn pri">Új ügy</button>
+      <button class="ib" style="color:var(--ink-2)" aria-label="További műveletek" popovertarget="m-ugyek"><svg class="i"><use href="#i-more"/></svg></button>
+    </span>
+    <span class="when-sel">
+      <span class="sel-n" id="sel-ugyek">0 kijelölve</span>
+      <span class="sep"></span>
+      <button class="btn pri">Iratok…</button>
+      <button class="btn">Státusz rögzítése…</button>
+      <button class="btn wide-only">Díj a kötegbe</button>
+      <button class="btn">Excel</button>
+      <span class="grow"></span>
+      <button class="btn txt" data-clear="ugyek">Kijelölés megszüntetése <kbd style="font:12px var(--font);color:var(--ink-2)">Esc</kbd></button>
+    </span>
+  </div>
+  <div class="split" id="sp-ugyek">
+    <div class="list" role="listbox" aria-label="Ügyek határidő szerint" aria-multiselectable="true" tabindex="0" id="l-ugyek"></div>
+    <div class="rec" id="r-ugyek"></div>
+  </div>
+</section>
+<div popover id="m-ugyek">
+  <button>Táblázat letöltése (Excel)</button><button>Ügytípus-sablonok…</button>
+</div>
+
+<!-- ═════════ IRATOK: kinek × mit ═════════ -->
+<section class="screen" id="s-iratok" aria-label="Iratok">
+  <div class="tool">
+    <div class="seg" role="group" aria-label="Kimenet"><button aria-pressed="true">Word</button><button aria-pressed="false">Word + PDF</button></div>
+    <span class="grow"></span>
+    <span class="count">Sablonok: <b style="color:var(--ink);font-weight:600">sablonok\</b></span>
+    <span class="count">Mentés: <b style="color:var(--ink);font-weight:600">09_OIF_kerelmek\&lt;dolgozó&gt;\</b></span>
+    <button class="btn txt">Mappák…</button>
+  </div>
+  <div class="compose">
+    <div class="cols2">
+      <div class="pane">
+        <div class="pane-h"><h2>Kinek</h2><span class="count" id="c-kinek">3 dolgozó</span></div>
+        <div class="pane-f"><div class="search"><svg class="i"><use href="#i-search"/></svg><input class="field" placeholder="Név vagy törzsszám, majd Enter" aria-label="Dolgozó hozzáadása"></div><button class="btn">Több…</button></div>
+        <ul id="kinek"></ul>
+      </div>
+      <div class="pane">
+        <div class="pane-h"><h2>Milyen iratot</h2><span class="count" id="c-mit">2 sablon</span></div>
+        <div class="pane-f"><div class="search"><svg class="i"><use href="#i-search"/></svg><input class="field" placeholder="Sablon keresése" aria-label="Sablon keresése"></div></div>
+        <ul id="mit"></ul>
+      </div>
+    </div>
+    <div class="sum">
+      <span class="what" id="sum-what">6 irat</span>
+      <span class="where" id="sum-where">3 dolgozó × 2 sablon, a dolgozók ügymappájába</span>
+      <span class="grow"></span>
+      <label class="wide-only">Dátum az iratokon <input type="date" class="field" value="2026-12-02"></label>
+      <button class="btn pri" id="gen">Iratok elkészítése</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ NYILVÁNTARTÁS: táblázat, helyzetfüggő eszköztár ═════════ -->
+<section class="screen" id="s-nyilv" aria-label="Nyilvántartás">
+  <div class="tool" id="t-nyilv">
+    <span class="when-idle">
+      <div class="search" style="flex:1;max-width:420px"><svg class="i"><use href="#i-search"/></svg>
+        <input class="field" id="q-nyilv" placeholder="Keresés: név, törzsszám, cím, azonosító" aria-label="Keresés a nyilvántartásban"></div>
+      <select class="field" aria-label="Kör"><option>Aktív dolgozók</option><option>Kilépettek is</option><option>Engedély lejár 90 napon belül</option></select>
+      <span class="count" id="n-nyilv">60 dolgozó</span>
+      <span class="grow"></span>
+      <button class="btn wide-only">Oszlopok</button>
+      <button class="btn wide-only">Nézet: alap <svg class="i"><use href="#i-down"/></svg></button>
+      <button class="btn pri">Új munkavállaló</button>
+      <button class="ib" style="color:var(--ink-2)" aria-label="További műveletek" popovertarget="m-nyilv"><svg class="i"><use href="#i-more"/></svg></button>
+    </span>
+    <span class="when-sel">
+      <span class="sel-n" id="sel-nyilv">0 kijelölve</span>
+      <span class="sep"></span>
+      <button class="btn pri">Iratok…</button>
+      <button class="btn">Új ügy…</button>
+      <button class="btn">Szerkesztés</button>
+      <button class="btn wide-only">Kilépettnek jelölés</button>
+      <button class="ib" style="color:var(--ink-2)" aria-label="További műveletek a kijelöltekkel" popovertarget="m-nyilv-sel"><svg class="i"><use href="#i-more"/></svg></button>
+      <span class="grow"></span>
+      <button class="btn txt" data-clear="nyilv">Kijelölés megszüntetése <kbd style="font:12px var(--font);color:var(--ink-2)">Esc</kbd></button>
+    </span>
+  </div>
+  <div class="tablewrap"><table id="tb-nyilv"></table></div>
+</section>
+<div popover id="m-nyilv">
+  <button>Import adatbekérőből…</button><button>Frissítés törzsszám alapján…</button>
+  <hr><button>A lista letöltése (Excel)</button><button>Üres adatbekérő letöltése</button>
+  <hr><button>Legutóbbi változások</button>
+</div>
+<div popover id="m-nyilv-sel">
+  <button>Előzmények</button><button>Tömeges szerkesztés…</button><button>Közvetlen vezető…</button><button>Nem hosszabbítjuk</button>
+  <button>A kijelöltek letöltése (Excel)</button><hr><button class="danger">Végleges törlés…</button>
+</div>
+
+<!-- ═════════ HOSSZABBÍTÁSOK: döntési sor + akta ═════════ -->
+<section class="screen" id="s-hossz" aria-label="Hosszabbítások">
+  <div class="tool">
+    <div class="seg" role="group" aria-label="Kör"><button aria-pressed="true">Döntésre vár <span class="n">39</span></button><button aria-pressed="false">Döntött <span class="n">12</span></button></div>
+    <div class="search" style="width:220px"><svg class="i"><use href="#i-search"/></svg><input class="field" placeholder="Szűrés a listában" aria-label="Szűrés a listában"></div>
+    <select class="field wide-only" aria-label="Közvetlen vezető"><option>Minden vezető</option><option>Varga Péter</option><option>Molnár Zsófia</option></select>
+    <span class="grow"></span>
+    <button class="btn wide-only">Excel</button>
+  </div>
+  <div class="split" id="sp-hossz">
+    <div class="list" role="listbox" aria-label="Lejáró engedélyek" tabindex="0" id="l-hossz"></div>
+    <div class="rec" id="r-hossz"></div>
+  </div>
+</section>
+
+<section class="screen" id="s-beall" aria-label="Beállítások">
+  <div class="tool"><span class="count">Nem része a mockupnak: bal oldali szakaszlista (Szintek és jogok, Fiókok, Vezetők, Mappák, Mezők, Szótár, Sávhatárok, Napló), jobb oldalt egy szakasz.</span></div>
+  <div></div>
+</section>
+
+<div class="status" role="status" id="status"><span id="status-t"></span><button id="status-undo">Visszavonás</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ── Adatok (a próba-seed nevei, kitalált értékek) */
+const LEP = ['Előkészítés', 'Beadva', 'Hiánypótlás', 'Elbírálás alatt', 'Lezárva'];
+const T = { vm: 'Vendégmunkás-tartózkodási engedély kiadása', sz: 'Szálláshelyváltozás bejelentése', nk: 'Nemzeti Kártya kiadása',
+            mv: 'Munkaviszony megkezdésének bejelentése', th: 'Tartózkodási engedély meghosszabbítása' };
+const UGYEK = [
+  ['Dela Cruz Angelica', 'vm', 0, 'EH16262620', '', -5, false, '40401', '2026-11-27'],
+  ['Szálláshelyváltozás, 5 dolgozó', 'sz', 0, '', '', -4, ['Saputra Agus', 'Hidayat Rina', 'Rahman Mohammad Abdur', 'Akter Shirin', 'Gurung Bishnu'], '', '2026-11-28'],
+  ['Sharma Priya', 'nk', 1, '', '', 1, false, '40420', '2026-12-03'],
+  ['Al-Hassan Omar', 'mv', 0, 'EH16262640', '', 1, false, '40380', '2026-12-03'],
+  ['Haddad Lina', 'mv', 0, 'EH16262641', '', 2, false, '40387', '2026-12-04'],
+  ['Mendoza Carlos', 'mv', 0, '', '', 3, false, '40394', '2026-12-05'],
+  ['Hoàng Đức Anh', 'th', 2, 'EH16262605', 'IK-2026/1188', 9, false, '40128', '2026-12-11'],
+  ['Vũ Ngọc Lan', 'th', 3, 'EH16262606', 'IK-2026/1102', 38, false, '40135', '2027-01-09'],
+  ['Kovalenko Oleksandr', 'th', 1, 'EH16262607', 'IK-2026/1240', 52, false, '40142', '2027-01-23'],
+  ['Lê Quốc Bảo', 'th', 0, 'EH16262602', '', null, false, '40114', ''],
+  ['Phạm Thu Trang', 'th', 1, 'EH16262604', '', null, false, '40121', ''],
+  ['Shevchenko Iryna', 'th', 0, 'EH16262608', '', null, false, '40149', ''],
+  ['Bondarenko Dmytro', 'th', 0, 'EH16262609', '', null, false, '40156', ''],
+].map(([n, t, s, eh, ik, d, tom, tsz, hat], i) => ({ id: i, n, t: T[t], tk: t, s, eh, ik, d, tom, tsz, hat }));
+
+const csoport = u => u.d == null ? 3 : u.d < 0 ? 0 : u.d <= 7 ? 1 : 2;
+const CSOP = [['Lejárt határidő', ''], ['7 napon belül', ''], ['Később', ''], ['Még nincs határidő', 'a hatósági átvétellel indul']];
+const napTxt = d => d == null ? '—' : d < 0 ? `${-d} napja lejárt` : d === 0 ? 'ma' : `${d} nap`;
+const napCls = d => d == null ? 'none' : d < 0 ? 'late' : d <= 7 ? 'soon' : '';
+
+/* ── Lista + akta: közös viselkedés (kijelölés ↑↓, pipa Space, Esc) */
+function listaVezerles(nev, sorok, rajzSor, rajzAkta, csopFn, csopok) {
+  const list = $('#l-' + nev), rec = $('#r-' + nev), split = $('#sp-' + nev), tool = $('#t-' + nev);
+  let aktiv = sorok[0].id;
+  function rajz() {
+    let html = '', utolso = -1;
+    const rend = [...sorok].sort((a, b) => csopFn(a) - csopFn(b) || (a.d ?? 1e9) - (b.d ?? 1e9));
+    for (const u of rend) {
+      const g = csopFn(u);
+      if (g !== utolso) {
+        const db = sorok.filter(x => csopFn(x) === g).length;
+        html += `<div class="grp" role="presentation">${csopok[g][0]} <span class="n">${db}</span>${csopok[g][1] ? `<span class="note">${csopok[g][1]}</span>` : ''}</div>`;
+        utolso = g;
+      }
+      html += rajzSor(u, u.id === aktiv);
+    }
+    list.innerHTML = html;
+    rec.innerHTML = rajzAkta(sorok.find(x => x.id === aktiv));
+  }
+  function valaszt(id, fokusz) {
+    aktiv = id; rajz(); split.classList.add('open');
+    const el = list.querySelector(`[data-id="${id}"]`);
+    el?.scrollIntoView({ block: 'nearest' }); if (fokusz) el?.focus();
+  }
+  function selFrissit() {
+    if (!tool) return;
+    const n = $$('input:checked', list).length;
+    tool.classList.toggle('sel', n > 0);
+    $('#sel-' + nev).textContent = `${n} kijelölve`;
+  }
+  list.addEventListener('pointerdown', e => {           // válasz lenyomáskor, nem felengedéskor
+    const it = e.target.closest('.item'); if (!it || e.target.matches('input')) return;
+    valaszt(+it.dataset.id, true);
+  });
+  list.addEventListener('change', selFrissit);
+  list.addEventListener('keydown', e => {
+    const ids = $$('.item', list).map(x => +x.dataset.id), i = ids.indexOf(aktiv);
+    if (e.key === 'ArrowDown' && i < ids.length - 1) { e.preventDefault(); valaszt(ids[i + 1], true); }
+    if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); valaszt(ids[i - 1], true); }
+    if (e.key === ' ') { e.preventDefault(); const cb = list.querySelector(`[data-id="${aktiv}"] input`); if (cb) { cb.checked = !cb.checked; selFrissit(); } }
+  });
+  rec.addEventListener('click', e => { if (e.target.closest('.back')) { split.classList.remove('open'); list.querySelector(`[data-id="${aktiv}"]`)?.focus(); } });
+  rajz();
+  return { torol() { $$('input:checked', list).forEach(c => c.checked = false); selFrissit(); }, split, rajz, aktiv: () => sorok.find(x => x.id === aktiv) };
+}
+
+const ugySor = (u, on) => `
+  <div class="item" role="option" data-id="${u.id}" aria-selected="${on}" tabindex="${on ? 0 : -1}">
+    <input type="checkbox" aria-label="${esc(u.n)} kijelölése" tabindex="-1">
+    <span class="nm">${esc(u.n)}</span>
+    <span class="r days ${napCls(u.d)}">${u.d == null ? '' : napTxt(u.d)}</span>
+    <span class="sub">${u.tom ? '<span class="tag" style="margin:0 4px 0 0">tömeges</span>' + esc(u.tom.join(', ')) : esc(u.t)}</span>
+    <span class="r2">${LEP[u.s]}</span>
+  </div>`;
+
+function ugyAkta(u) {
+  const kov = LEP[u.s === 2 ? 1 : u.s + 1];
+  const track = LEP.map((l, i) => `<li class="${i < u.s ? 'done' : i === u.s ? 'now' : ''}">${l}${i === u.s ? '<span class="d">most</span>' : i < u.s ? '<span class="d">kész</span>' : ''}</li>`).join('');
+  const hat = u.d == null
+    ? `<span class="badge neu">Nincs még határidő</span><span>A hatósági átvétel napjával indul.</span>`
+    : `<span class="badge ${u.d < 0 ? 'err' : u.d <= 7 ? 'warn' : 'ok'}">${u.d < 0 ? `${-u.d} napja lejárt` : `${u.d} nap van hátra`}</span><span>Ügyintézési határidő: ${u.hat.replaceAll('-', '. ')}.</span>`;
+  const iratok = u.tom ? u.tom.map((n, i) => [n + ' — szálláshely-bejelentő', i % 2 ? '12. 01.' : ''])
+    : u.tk === 'th'
+    ? [['06-tartozkodasi-engedely-kerelem', '12. 01.'], ['01-alap-adatlap', ''], ['TAJ-meghatalmazás', '', 'PDF']]
+    : u.tk === 'mv' ? [['Bejelentő lap', '12. 01.'], ['01-alap-adatlap', '']]
+    : [['01-alap-adatlap', ''], ['06-tartozkodasi-engedely-kerelem', ''], ['02-ketnyelvu-nyilatkozat', '']];
+  const hiany = iratok.filter(x => !x[1]).length;
+  return `<div class="rec-in">
+    <div class="crumb"><button class="btn txt back"><svg class="i"><use href="#i-left"/></svg>Lista</button>
+      <span class="grow">${esc(u.t)}</span>
+      <span>${UGYEK.indexOf(u) + 1} / ${UGYEK.length}</span>
+      <button class="ib" aria-label="Előző (↑)"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="ib" aria-label="Következő (↓)" style="rotate:180deg"><svg class="i"><use href="#i-up"/></svg></button></div>
+    <h1>${esc(u.n)}</h1>
+    <dl class="facts">${u.tom ? `<div><dt>Dolgozók</dt><dd>${u.tom.length}</dd></div>` : `<div><dt>Törzsszám</dt><dd>${u.tsz}</dd></div>`}
+      <div><dt>EH szám</dt>${u.eh ? `<dd>${u.eh}</dd>` : '<dd class="miss">hiányzik</dd>'}</div>
+      <div><dt>Iktatószám</dt>${u.ik ? `<dd>${u.ik}</dd>` : '<dd class="miss">a beadás után</dd>'}</div></dl>
+    <ol class="track" aria-label="Ügymenet">${track}</ol>
+    <div class="due">${hat}</div>
+    <div class="acts">
+      <button class="btn pri" data-lep>${kov} rögzítése</button>
+      <button class="btn">Iratok…</button>
+      <button class="btn">Adatok szerkesztése</button>
+      <button class="btn">Enter Hungary</button>
+      <button class="ib" style="color:var(--ink-2)" aria-label="További műveletek" popovertarget="m-akta"><svg class="i"><use href="#i-more"/></svg></button>
+      <span class="hint">Ctrl+Enter</span>
+    </div>
+    <div class="cols">
+      <section><h2>Az ügy iratai <span class="grow"></span>${hiany ? `<button class="btn txt">A ${hiany} hiányzó elkészítése</button>` : ''}</h2>
+        <ul class="docs">${iratok.map(([n, k, pdf]) => `<li><input type="checkbox" ${k ? '' : 'checked'} aria-label="${n}"><span>${n}${pdf ? '<span class="tag">PDF</span>' : ''}</span><span class="st ${k ? '' : 'miss'}">${k ? 'elkészült ' + k : 'még nincs'}</span></li>`).join('')}</ul></section>
+      <section><h2>Előzmények</h2>
+        <ol class="hist">
+          <li><time>12. 01.</time><span>Ügy megnyitva <span class="who">— Kiss Anna</span></span></li>
+          ${u.s >= 1 ? '<li><time>11. 20.</time><span>Beadva, EH szám rögzítve <span class="who">— Szabó Éva</span></span></li>' : ''}
+          ${u.s >= 2 ? '<li><time>11. 26.</time><span>Hiánypótlási felhívás, 15 nap <span class="who">— Szabó Éva</span></span></li>' : ''}
+          <li><time>10. 14.</time><span>Adatbekérő importálva <span class="who">— Kiss Anna</span></span></li>
+        </ol></section>
+    </div></div>`;
+}
+const ugyek = listaVezerles('ugyek', UGYEK, ugySor, ugyAkta, csoport, CSOP);
+document.body.insertAdjacentHTML('beforeend', `<div popover id="m-akta"><button>Díj a kötegbe</button><button>Másolat új ügyként</button><hr><button class="danger">Ügy törlése…</button></div>`);
+
+/* ── Hosszabbítások: sávok csoportfejlécként, a döntés az aktában */
+const SAV = [['Lejárt', '< 0 nap'], ['Már nem adható be', '14–0 nap'], ['Csak vis maior', '44–15 nap'], ['Utolsó lehetőség', '59–45 nap'], ['Késésben', '89–60 nap'], ['Döntés esedékes', '119–90 nap']];
+const HOSSZ = [
+  ['Nguyễn Thị Hạnh', '40100', 'Varga Péter', 'Molnár Zsófia', '2026-11-19', -13],
+  ['Trần Văn Minh', '40107', 'Molnár Zsófia', 'Varga Péter', '2026-11-28', -4],
+  ['Lê Quốc Bảo', '40114', '—', 'Varga Péter', '2026-12-06', 4],
+  ['Al-Hassan Omar', '40380', 'Molnár Zsófia', 'Molnár Zsófia', '2026-12-06', 4],
+  ['Phạm Thu Trang', '40121', 'Varga Péter', 'Varga Péter', '2026-12-12', 10],
+  ['Haddad Lina', '40387', 'Varga Péter', '—', '2026-12-12', 10],
+  ['Hoàng Đức Anh', '40128', 'Molnár Zsófia', 'Molnár Zsófia', '2026-12-19', 17],
+  ['Mendoza Carlos', '40394', 'Varga Péter', 'Varga Péter', '2026-12-19', 17],
+  ['Vũ Ngọc Lan', '40135', 'Varga Péter', '—', '2026-12-27', 25],
+  ['Kovalenko Oleksandr', '40142', 'Varga Péter', 'Varga Péter', '2027-01-03', 32],
+  ['Ivanova Svetlana', '40408', '—', 'Molnár Zsófia', '2027-01-03', 32],
+  ['Shevchenko Iryna', '40149', 'Molnár Zsófia', 'Varga Péter', '2027-01-11', 40],
+  ['Bondarenko Dmytro', '40156', 'Varga Péter', 'Varga Péter', '2027-01-24', 53],
+  ['Kowalczyk Anna', '40163', 'Molnár Zsófia', 'Molnár Zsófia', '2027-02-14', 74],
+  ['Popescu Ion', '40170', 'Varga Péter', 'Varga Péter', '2027-03-20', 108],
+].map(([n, tsz, kv, k2, lej, d], i) => ({ id: i, n, tsz, kv, k2, lej, d }));
+const sav = h => h.d < 0 ? 0 : h.d <= 14 ? 1 : h.d <= 44 ? 2 : h.d <= 59 ? 3 : h.d <= 89 ? 4 : 5;
+const hosszSor = (h, on) => `
+  <div class="item" role="option" data-id="${h.id}" aria-selected="${on}" tabindex="${on ? 0 : -1}">
+    <input type="checkbox" aria-label="${esc(h.n)} kijelölése" tabindex="-1">
+    <span class="nm">${esc(h.n)}</span>
+    <span class="r days ${h.d < 0 ? 'late' : h.d <= 44 ? 'soon' : ''}">${h.d < 0 ? `${-h.d} napja lejárt` : `${h.d} nap`}</span>
+    <span class="sub">K2: ${esc(h.k2)}</span>
+    <span class="r2">lejár ${h.lej.slice(5).replace('-', '. ')}.</span>
+  </div>`;
+const hosszAkta = h => `<div class="rec-in">
+    <div class="crumb"><button class="btn txt back"><svg class="i"><use href="#i-left"/></svg>Lista</button><span class="grow">Engedély-hosszabbítás</span></div>
+    <h1>${esc(h.n)}</h1>
+    <dl class="facts"><div><dt>Törzsszám</dt><dd>${h.tsz}</dd></div><div><dt>Közvetlen vezető</dt><dd>${esc(h.kv)}</dd></div>
+      <div><dt>K2</dt><dd>${esc(h.k2)}</dd></div><div><dt>HRBP</dt><dd>Tóth Gábor</dd></div></dl>
+    <div class="due" style="margin-top:var(--s3)"><span class="badge ${h.d < 0 ? 'err' : h.d <= 44 ? 'warn' : 'neu'}">${SAV[sav(h)][0]}</span>
+      <span>Az engedély ${h.lej.replaceAll('-', '. ')}. napon ${h.d < 0 ? `lejárt, ${-h.d} napja` : `jár le, ${h.d} nap múlva`}.</span></div>
+    <form class="decide" style="margin-top:var(--s5)" onsubmit="event.preventDefault()">
+      <fieldset><legend>K2-döntés</legend>
+        <label class="opt-card"><input type="radio" name="d" checked> Hosszabbítjuk</label>
+        <label class="opt-card"><input type="radio" name="d"> Nem hosszabbítjuk</label>
+        <label class="opt-card"><input type="radio" name="d"> Később döntünk</label></fieldset>
+      <div><label class="lbl" for="ind">Indoklás <span style="font-weight:400;color:var(--ink-2)">(nem kötelező)</span></label>
+        <textarea id="ind" placeholder="Pl. a műszakvezető javaslatára"></textarea>
+        <p class="help">A döntés a döntésnaplóba kerül, a nevedben. 10 másodpercig visszavonható.</p></div>
+      <div><button class="btn pri" data-dont>Döntés rögzítése, tovább a következőre</button></div>
+    </form></div>`;
+const hossz = listaVezerles('hossz', HOSSZ, hosszSor, hosszAkta, sav, SAV);
+
+/* ── Nyilvántartás */
+const NEMZ = ['vietnámi', 'ukrán', 'filippínó', 'indonéz', 'nepáli', 'indiai'], MUNK = ['gépkezelő', 'operátor', 'raktári dolgozó', 'minőségellenőr', 'targoncavezető', 'karbantartó'];
+const NEVEK = ['Nguyễn Thị Hạnh', 'Trần Văn Minh', 'Lê Quốc Bảo', 'Phạm Thu Trang', 'Hoàng Đức Anh', 'Vũ Ngọc Lan', 'Kovalenko Oleksandr', 'Shevchenko Iryna', 'Bondarenko Dmytro', 'Ковальчук Олександр', 'Мельник Наталія', 'Dela Cruz Angelica', 'Santos Mark', 'Saputra Agus', 'Hidayat Rina', 'Gurung Bishnu', 'Tamang Sita', 'Sharma Priya', 'Chowdhury Tanvir', 'Nyambura Grace', 'Al-Hassan Omar', 'Haddad Lina', 'Mendoza Carlos', 'Ivanova Svetlana', 'Kowalczyk Anna', 'Popescu Ion'];
+const NY = NEVEK.map((n, i) => ({ n, tsz: 40100 + i * 7, szul: `${1980 + (i % 12)}. ${String(1 + i % 12).padStart(2, '0')}. ${String(10 + i % 18)}.`,
+  nemz: NEMZ[i % 6], munk: MUNK[i % 6], lej: (i * 37) % 400 - 15, ugy: i % 3 === 0 ? 'Előkészítés' : i % 5 === 0 ? 'Beadva' : '' }));
+$('#tb-nyilv').innerHTML = `<thead><tr><th><input type="checkbox" aria-label="Mind kijelölése" id="mind"></th>
+  ${['Név', 'Törzsszám', 'Születési idő', 'Állampolgárság', 'Munkakör', 'Engedély lejár', 'Nyitott ügy'].map((h, i) => `<th class="${i === 5 ? 'num' : ''}"><button>${h}<svg class="i" style="width:12px;color:var(--field)"><use href="#i-sort"/></svg></button></th>`).join('')}</tr></thead>
+  <tbody>${NY.map(p => `<tr><td><input type="checkbox" aria-label="${esc(p.n)} kijelölése"></td><td class="nm">${esc(p.n)}</td><td>${p.tsz}</td><td>${p.szul}</td>
+  <td>${p.nemz}</td><td>${p.munk}</td><td class="num"><span class="days ${p.lej < 0 ? 'late' : p.lej <= 90 ? 'soon' : 'none'}">${p.lej < 0 ? `${-p.lej} napja lejárt` : `${p.lej} nap`}</span></td>
+  <td>${p.ugy || '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody>`;
+function nyilvSel() { const n = $$('#tb-nyilv tbody input:checked').length; $('#t-nyilv').classList.toggle('sel', n > 0); $('#sel-nyilv').textContent = `${n} kijelölve`; }
+$('#tb-nyilv').addEventListener('change', e => { if (e.target.id === 'mind') $$('#tb-nyilv tbody input').forEach(c => c.checked = e.target.checked); nyilvSel(); });
+
+/* ── Iratok */
+const KINEK = [['Lê Quốc Bảo', 'Tartózkodási engedély meghosszabbítása'], ['Nyambura Grace', 'nincs nyitott ügy — a mappát készítéskor kérdezzük'], ['Chowdhury Tanvir', 'nincs nyitott ügy — a mappát készítéskor kérdezzük']];
+const MIT = [['Az ügytípushoz: Tartózkodási engedély meghosszabbítása', [['06-tartozkodasi-engedely-kerelem', 1], ['01-alap-adatlap', 1], ['TAJ-meghatalmazás', 0, 'PDF']]],
+             ['Minden sablon', [['02-ketnyelvu-nyilatkozat'], ['03-jelolonegyzetek'], ['04-tordelt-jelolok'], ['05-datum-reszek'], ['TAJ-igénylőlap (NYT.53)', 0, 'PDF'], ['TAJ-megrendelő (NYT.52)', 0, 'PDF'], ['Munkáltatói igazolás'], ['Szálláshely-bejelentő']]]];
+$('#kinek').innerHTML = KINEK.map(([n, u]) => `<li><span></span><span><span style="font-weight:600">${esc(n)}</span><br><span class="muted">${esc(u)}</span></span><button class="x" aria-label="${esc(n)} kivétele"><svg class="i"><use href="#i-x"/></svg></button></li>`).join('');
+$('#mit').innerHTML = MIT.map(([g, l]) => `<li class="g">${esc(g)}<span class="grow"></span></li>` + l.map(([n, c, pdf]) => `<li><input type="checkbox" ${c ? 'checked' : ''} aria-label="${esc(n)}"><span>${esc(n)}${pdf ? '<span class="tag">PDF</span>' : ''}</span><span></span></li>`).join('')).join('');
+function osszeg() {
+  const d = $$('#kinek li').length, s = $$('#mit input:checked').length;
+  $('#c-kinek').textContent = `${d} dolgozó`; $('#c-mit').textContent = `${s} sablon`;
+  $('#sum-what').textContent = `${d * s} irat`; $('#sum-where').textContent = `${d} dolgozó × ${s} sablon, a dolgozók ügymappájába`;
+  $('#gen').textContent = d * s ? `${d * s} irat elkészítése` : 'Iratok elkészítése';
+}
+$('#mit').addEventListener('change', osszeg);
+$('#kinek').addEventListener('click', e => { const x = e.target.closest('.x'); if (x) { x.closest('li').remove(); osszeg(); allapot('Kivetted a listából.'); } });
+osszeg();
+
+/* ── Navigáció, billentyűk, állapotsor */
+function menj(id) {
+  $$('.tabs button').forEach(b => b.dataset.go === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  history.replaceState(null, '', '#' + id);
+}
+$('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) menj(b.dataset.go); });
+let tid;
+function allapot(t) { $('#status-t').textContent = t; $('#status').classList.add('on'); clearTimeout(tid); tid = setTimeout(() => $('#status').classList.remove('on'), 6000); }
+$('#status-undo').onclick = () => { $('#status').classList.remove('on'); };
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-lep]')) allapot(`Rögzítve: ${e.target.textContent.replace(' rögzítése', '')}. ${ugyek.aktiv().n}`);
+  if (e.target.closest('[data-dont]')) { allapot(`Döntés rögzítve: ${hossz.aktiv().n}`); const l = $('#l-hossz'); l.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' })); }
+  if (e.target.closest('#gen')) allapot(`${$('#sum-what').textContent} elkészült — 09_OIF_kerelmek`);
+  const c = e.target.closest('[data-clear]'); if (c) (c.dataset.clear === 'ugyek' ? ugyek.torol() : ($$('#tb-nyilv input').forEach(x => x.checked = false), nyilvSel()));
+});
+document.addEventListener('keydown', e => {
+  const ir = e.target.matches('input:not([type=checkbox]):not([type=radio]), textarea, select');
+  if (e.key === '/' && !ir) { e.preventDefault(); $('#jump').focus(); }
+  if (e.altKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); menj($$('.tabs button')[e.key - 1].dataset.go); }
+  if (e.key === 'Escape' && !ir) { ugyek.torol(); $$('#tb-nyilv input').forEach(x => x.checked = false); nyilvSel(); $$('.split').forEach(s => s.classList.remove('open')); }
+  if (e.key === 'Enter' && e.ctrlKey) { const s = $('.screen.on'); s.querySelector('[data-lep], [data-dont], #gen')?.click(); }
+});
+// A menü a nyitó gombjából nő ki (transform-origin a gomb sarka)
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[popovertarget]'); if (!b) return;
+  const p = document.getElementById(b.getAttribute('popovertarget')), r = b.getBoundingClientRect();
+  p.style.top = r.bottom + 4 + 'px'; p.style.right = Math.max(8, innerWidth - r.right) + 'px'; p.style.left = 'auto';
+}, true);
+if (location.hash) menj(location.hash.slice(1));
+addEventListener('hashchange', () => menj(location.hash.slice(1)));
+</script>
+</body>
+</html>
