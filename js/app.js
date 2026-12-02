@@ -43,22 +43,23 @@ function switchTab(id) {
   // mindig a látható listához igazítjuk.
   const vis = visibleTabs();
   if (!vis.includes(id)) id = vis[0] || TABS[0];
-  tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  tabBtns.forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === id);
+    b.setAttribute('aria-selected', String(b.dataset.tab === id));
+  });
   tabContents.forEach(c => c.classList.toggle('active', c.id === 'tab-' + id));
-  // A morzsamenü a Dokumentumok állapota: máshol félrevezet, és a Vezetőnek a
-  // létszámot is elárulná (TERV-ux-felulvizsgalat.md 4.1.3)
-  const bc = document.getElementById('header-breadcrumb');
-  if (bc) bc.hidden = id !== 'docgen';
   Settings.setUser('last_tab', id);
   window.dispatchEvent(new CustomEvent('docgenTabActivated', { detail: id }));
 }
 
 tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
+// Alt+1…9: a LÁTHATÓ fülsor n-edik füle. AltGr (= Ctrl+Alt a Windowson) mellett
+// nem reagál: a magyar billentyűzeten az AltGr+1…4 jelet ír a mezőbe.
 document.addEventListener('keydown', e => {
-  if (!e.altKey) return;
-  const idx = ['1', '2', '3', '4'].indexOf(e.key);
-  if (idx !== -1) { e.preventDefault(); switchTab(TABS[idx]); }
+  if (!e.altKey || e.ctrlKey || e.metaKey) return;
+  const cel = DocgenKeret.altFul(e.key, visibleTabs());
+  if (cel) { e.preventDefault(); switchTab(cel); }
 });
 
 // ── Toast ─────────────────────────────────────────────────────────────────
@@ -214,26 +215,8 @@ function escHtml(s) {
 }
 window.escHtml = escHtml;
 
-// ── Fejléc morzsamenü ─────────────────────────────────────────────────────
-window.updateHeaderBreadcrumb = function({ sourceName, clientCount, onSourceClick, onClientClick } = {}) {
-  const bc = document.getElementById('header-breadcrumb');
-  if (!bc) return;
-  let html = '';
-  if (sourceName) {
-    html += `<button class="header-bc-item" id="hbc-source-btn" title="${escHtml(sourceName)}">${escHtml(sourceName)}</button>`;
-    if (clientCount != null) {
-      html += `<span class="header-bc-sep">›</span>`;
-      html += `<button class="header-bc-item" id="hbc-clients-btn">${clientCount} személy kijelölve</button>`;
-    }
-  } else {
-    html += `<span class="header-bc-item muted">Nincs adat betöltve</span>`;
-  }
-  bc.innerHTML = html;
-  const srcBtn = document.getElementById('hbc-source-btn');
-  if (srcBtn && onSourceClick) srcBtn.addEventListener('click', onSourceClick);
-  const clientBtn = document.getElementById('hbc-clients-btn');
-  if (clientBtn && onClientClick) clientBtn.addEventListener('click', onClientClick);
-};
+// A morzsamenü megszűnt (A3b): a Dokumentumok összegzése a művelet-sávon van.
+window.updateHeaderBreadcrumb = () => {};
 
 // ── Verzió a fejlécben ────────────────────────────────────────────────────
 // Szöveg, nem link: az app a használat helyén hálózat nélküli gépen fut, ott
@@ -331,11 +314,18 @@ function applyRole() {
   // A Nyilvántartás a belépés előtt indul: a jogfüggő részei most rajzolódnak
   if (typeof RegistryModule !== 'undefined' && RegistryModule.applyRole) RegistryModule.applyRole();
 
+  // Fiókmenü: a név a sávon, a többi a popoverben
+  const fb = document.getElementById('fiok-btn');
+  if (fb) {
+    fb.hidden = !Auth.currentRole() && !Auth.isProba();
+    document.getElementById('fiok-nev').textContent = nev;
+  }
+
   // Kilépés gomb: csak belépett fióknál van értelme
   const lo = document.getElementById('logout-btn');
   if (lo) {
     lo.hidden = !Auth.currentRole();
-    lo.onclick = () => LoginModule.logout();
+    lo.onclick = () => { document.getElementById('fiok-menu')?.hidePopover?.(); LoginModule.logout(); };
   }
 }
 
@@ -354,6 +344,7 @@ function valtNezet(v) {
 }
 
 function openViewAs() {
+  document.getElementById('fiok-menu')?.hidePopover?.();
   const szintek = Roles.all();
   let fiokok = [];
   try { fiokok = Auth.accounts(); } catch {}

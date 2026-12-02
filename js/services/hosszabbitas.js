@@ -469,6 +469,15 @@ const Hosszabbitas = (() => {
   }
 
   /** Erős, nyugtázandó: a K2 egy már futó ügynél módosított (3.5). */
+  /**
+   * Nyíljon-e magától az Összesítő belépéskor? Csak nyugtázandó vagy sürgős
+   * olvasatlan tételnél (TERV-ux-felulvizsgalat.md D13) — a 10–50, ritkán belépő
+   * vezetőnek a „normál” tétel a csengő számában elég.
+   */
+  function indulaskorNyit(olvasatlanTetelek) {
+    return olvasatlanTetelek.some(t => t.nyugtazando || t.erosseg === 'surgos' || t.erosseg === 'eros');
+  }
+
   function nyugtazando(e) { return e.tipus === TIPUS.MODOSITAS && !!e.ugyFutott; }
 
   // ── Listák (3.3, 3.7) ───────────────────────────────────────────────────────
@@ -684,7 +693,7 @@ const Hosszabbitas = (() => {
     ablak, hatarok, sav, savLabel, napokIg,
     useBackend, createFileBackend, load, loaded, serult, onChange, osszes, esemenyei,
     korok, allapot, minoseg, lathato, k2Kapcsolat, vezetoKapcsolat,
-    dont, jegyzet, nyugtaz, nyugtazva, nyugtazando,
+    dont, jegyzet, nyugtaz, nyugtazva, nyugtazando, indulaskorNyit,
     dontesreVar, dontesek, ugyAllasa, adatminoseg, teendok, ertesitesek,
     nev, torzsszam, k2Of, vezetoOf, lejaratOf,
   };

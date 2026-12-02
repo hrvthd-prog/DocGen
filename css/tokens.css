@@ -96,8 +96,8 @@
   --row-h:     32px;
 
   --sidebar-w: 228px;
-  --header-h:  52px;
-  --tabnav-h:  48px;
+  --header-h:  44px;   /* egyetlen sáv: logó, fülek, mentés, csengő, fiók (A3b) */
+  --tabnav-h:  0px;
 
   /* Csak rendszerbetűk – az app hálózat nélkül, céges gépen is helyesen jelenik meg */
   --font-sans:  "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;

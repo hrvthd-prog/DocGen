@@ -76,7 +76,8 @@ const HosszabbitasModule = (() => {
   /** Belépés után: ha van olvasatlan tétel, magától megnyílik az Összesítő. */
   function indulaskor() {
     frissitCsengo();
-    if (lathat() && olvasatlan().length) osszesito();
+    // D13: csak nyugtázandó vagy sürgős tételnél; a többi a csengő számában
+    if (lathat() && Hosszabbitas.indulaskorNyit(olvasatlan())) osszesito();
   }
 
   // ── Fül ────────────────────────────────────────────────────────────────────

@@ -13,6 +13,8 @@
  * ELSŐ admin, mert azt valahonnan létre kell hozni (3.).
  */
 const LoginModule = (() => {
+  /** Gépenként: melyik fiók lépett be utoljára (nem titok — a lista amúgy is látszik). */
+  const UTOLSO_KULCS = 'docgen-utolso-fiok';
 
   let el = null;
   let resolveGate = null;
@@ -285,15 +287,19 @@ const LoginModule = (() => {
 
   // ── Fiókválasztás + PIN ───────────────────────────────────────────────────
   function renderAccounts() {
-    const list = Auth.accounts()
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name, 'hu'));
+    // Az ezen a gépen utoljára használt fiók elöl és kijelölve: a napi belépés PIN + Enter
+    let utolso = '';
+    try { utolso = localStorage.getItem(UTOLSO_KULCS) || ''; } catch { utolso = ''; }
+    const list = DocgenKeret.rendezettFiokok(Auth.accounts(), utolso);
+    if (list.some(a => a.name === utolso)) selected = utolso;
 
     el.innerHTML = shell(`
       <div class="login-card-heading">Válassz fiókot a belépéshez</div>
+      ${list.length > 10 ? `<input type="search" class="field-input login-kereso" id="lg-kereso"
+          placeholder="Név keresése…" aria-label="Fiók keresése név szerint" autocomplete="off">` : ''}
       <div class="user-list" id="lg-list">
         ${list.map(a => `
-          <button type="button" class="user-card" data-name="${escHtml(a.name)}">
+          <button type="button" class="user-card${a.name === selected ? ' is-active' : ''}" data-name="${escHtml(a.name)}">
             <span class="user-avatar">${escHtml(initials(a.name))}</span>
             <span class="user-meta">
               <span class="user-name">${escHtml(a.name)}</span>
@@ -303,8 +309,8 @@ const LoginModule = (() => {
       </div>
       <div class="login-pin-row">
         <input id="lg-pin" class="field-input" type="password" inputmode="numeric"
-               maxlength="${Auth.PIN_MAX}" placeholder="PIN" disabled>
-        <button class="btn btn-primary" id="lg-in" disabled>Belépés</button>
+               maxlength="${Auth.PIN_MAX}" placeholder="PIN" aria-label="PIN">
+        <button class="btn btn-primary" id="lg-in">Belépés</button>
       </div>
       <div class="login-error" id="lg-err"></div>`);
 
@@ -315,8 +321,6 @@ const LoginModule = (() => {
         selected = btn.dataset.name;
         el.querySelectorAll('.user-card').forEach(b =>
           b.classList.toggle('is-active', b === btn));
-        q('#lg-pin').disabled = false;
-        q('#lg-in').disabled  = false;
         q('#lg-pin').value = '';
         q('#lg-pin').focus();
         err('');
@@ -337,11 +341,18 @@ const LoginModule = (() => {
         return err('Hibás PIN.');
       }
       BevLogger.info('AUTH', 'Belépés', `${ok.name} (${ok.role})`, ok.name);
+      try { localStorage.setItem(UTOLSO_KULCS, ok.name); } catch {}
       done('login');
     };
 
     q('#lg-in').addEventListener('click', belep);
     q('#lg-pin').addEventListener('keydown', e => { if (e.key === 'Enter') belep(); });
+    const kereso = q('#lg-kereso');
+    if (kereso) kereso.addEventListener('input', () => {
+      const f = Auth.fold(kereso.value);
+      el.querySelectorAll('.user-card').forEach(b => { b.hidden = !!f && !Auth.fold(b.dataset.name).includes(f); });
+    });
+    (selected ? q('#lg-pin') : (kereso || el.querySelector('.user-card')))?.focus();
   }
 
   /** Kilépés: a munkamenet törlődik, és újratöltjük a lapot — így egyetlen

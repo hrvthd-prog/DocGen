@@ -91,11 +91,10 @@
 
 /* PIN */
 .login-pin-row { display: flex; gap: 8px; margin-top: 12px; }
-.login-pin-row input {
-  flex: 1;
-  font-size: var(--fs-section);
-  text-align: center;
-}
+.login-pin-row input { flex: 1; font-size: var(--fs-section); }
+/* Csak a PIN középre zárt; a névmező normál szövegmező (A3b) */
+.login-pin-row input[type="password"] { text-align: center; }
+.login-kereso { margin-bottom: var(--sp-2); }
 .login-empty {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 16px 8px;

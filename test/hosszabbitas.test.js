@@ -401,6 +401,18 @@ async function kornyezet() {
     });
   }
 
+  section('Az Összesítő belépéskor (TERV-ux-felulvizsgalat.md D13)');
+  {
+    const { Hosszabbitas: H } = await kornyezet();
+    await test('csak normál olvasatlan tételnél nem nyílik magától', async () =>
+      assert(!H.indulaskorNyit([{ erosseg: 'normal' }, { erosseg: 'normal' }])));
+    await test('sürgős vagy nyugtázandó tételnél megnyílik', async () => {
+      assert(H.indulaskorNyit([{ erosseg: 'normal' }, { erosseg: 'surgos' }]));
+      assert(H.indulaskorNyit([{ erosseg: 'eros', nyugtazando: true }]));
+    });
+    await test('üres listánál nem nyílik', async () => assert(!H.indulaskorNyit([])));
+  }
+
   console.log(`\nEredmény: ${passed} sikeres / ${failed} hibás (összesen ${passed + failed})`);
   if (failed) process.exit(1);
   console.log('Mind sikeres ✓');
