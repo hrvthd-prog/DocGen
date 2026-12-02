@@ -83,6 +83,8 @@ const DocgenModule = (() => {
 
   /** Oldalsáv és munkaterület újrarajzolása a jelenlegi állapotból. */
   function renderAll() {
+    // Az egyszerű nézet egy lapon van; módváltáskor (Megnézem úgy…) is teljes rajz
+    if (rajzoltMod === 'egyszeru' || rajzoltMod !== (egyszeruMod() ? 'egyszeru' : 'szakerto')) { render(); return; }
     const sb = q('#dg-sidebar');
     if (sb) { sb.innerHTML = renderSidebar(); bindSidebar(); }
     const ws = q('#dg-workspace');
@@ -302,58 +304,213 @@ const DocgenModule = (() => {
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
+  /** Egyszerű mód: `ui.expert` nélkül (TERV-felulet-es-kimenet.md 1.2, TERV-ux-felulvizsgalat.md 4.1.5). */
+  function egyszeruMod() { return typeof Auth !== 'undefined' && !Auth.can('ui.expert'); }
+  let rajzoltMod = null;
+
   function render() {
-    container.innerHTML = `
+    rajzoltMod = egyszeruMod() ? 'egyszeru' : 'szakerto';
+    container.innerHTML = rajzoltMod === 'egyszeru' ? renderEgyszeru() : `
       <div class="sidebar" id="dg-sidebar">${renderSidebar()}</div>
       <div class="workspace" id="dg-workspace">${renderWorkspace()}</div>
+      ${actionbarHtml()}
     `;
     bindSidebar();
     bindWorkspace();
+    if (rajzoltMod === 'egyszeru') bindEgyszeru();
+    bindActionbar();
     refreshTemplateList();
     const srch = q('#dg-tpl-search');
     if (srch) srch.value = '';
     updateGenButtons();
     updateGenSummary();
-    elrendezesVisszaallit();
   }
 
-  // ── A munkaterület elrendezése (felhasználónként mentve) ─────────────────
-  // Az oszlopok aránya, a kártyák helye és a kézzel állított magasságuk. Az
-  // arány százalékban áll vissza: a fül rajzolásakor gyakran még rejtett, a
-  // szélessége 0 — a pixeles visszaállítás eddig ezért maradt el.
-  const ELRENDEZES_KEY = 'docgen_layout';
-
-  function elrendezesVisszaallit() {
-    let arany = Settings.getUser('docgen_ws_split', null);
-    if (arany == null) { try { arany = parseFloat(localStorage.getItem('docgen-ws-split')); } catch {} }
-    const bal = q('#dg-col-templates');
-    if (bal && arany > 0.1 && arany < 0.9) {
-      bal.style.flex  = 'none';
-      bal.style.width = (arany * 100).toFixed(2) + '%';
-    }
-    const e = Settings.getUser(ELRENDEZES_KEY, null);
-    if (!e) return;
-    for (const [oszlopId, kartyak] of Object.entries(e.oszlopok || {})) {
-      const oszlop = q('#' + oszlopId);
-      if (!oszlop) continue;
-      for (const id of kartyak) { const k = q('#' + id); if (k) oszlop.appendChild(k); }
-    }
-    for (const [id, h] of Object.entries(e.magassag || {})) {
-      const k = q('#' + id);
-      if (k && h) k.style.height = h;
-    }
+  // ── Művelet-sáv: a fő gomb mindig látszik (A3, 2.2) ──────────────────────
+  function actionbarHtml() {
+    return `
+      <div class="dg-actionbar" role="region" aria-label="Iratok elkészítése">
+        <span class="dg-actionbar__sum" id="dg-e-osszeg"></span>
+        <span class="hiany-sor" id="dg-gen-hiany" aria-live="polite"></span>
+        <button id="dg-gen-both" class="btn btn-primary dg-primary-btn" aria-describedby="dg-gen-hiany">
+          <span class="dg-btn-fill" id="dg-btn-fill"></span>
+          <span class="dg-btn-label" id="dg-btn-label">Iratok elkészítése</span>
+        </button>
+      </div>`;
   }
 
-  function elrendezesMent() {
-    const oszlopok = {}, magassag = {};
-    container.querySelectorAll('.workspace-col').forEach(o => {
-      oszlopok[o.id] = [...o.querySelectorAll(':scope > .ws-card')].map(k => k.id);
+  function bindActionbar() {
+    const genBoth = q('#dg-gen-both');
+    // Word-irat; a PDF a Szakértő mód kézi lépése (TERV-felulet-es-kimenet.md 2.)
+    if (genBoth) genBoth.addEventListener('click', () => runGenerate({ docx: true,  pdf: false }));
+  }
+
+  // ── Egyszerű nézet: három lépés + művelet-sáv (A3, mockup A) ────────────
+  function torzsszam(emp) {
+    const sap = emp && EmployeeRepo.currentIdentifier(emp, 'sap');
+    return sap ? sap.value : '';
+  }
+
+  function nyitottUgyek(empId) {
+    try { return CaseRepo.forEmployee(empId, { includeClosed: false }); } catch { return []; }
+  }
+
+  function nyitottUgySzoveg(empId) {
+    const n = nyitottUgyek(empId);
+    if (!n.length) return 'Nincs — a mappát a készítéskor kérdezzük';
+    const c = n[0];
+    return [(CaseTypes.byKey(c.type) || {}).label || c.type, c.ehNumber ? 'EH ' + c.ehNumber : '']
+      .filter(Boolean).join(', ') + (n.length > 1 ? ` (+${n.length - 1})` : '');
+  }
+
+  function renderEgyszeru() {
+    const vanSzemely = state.clientRows.length > 0;
+    const kivalasztott = state.selectedClients
+      .map(id => state.clientRows.find(e => e.id === id)).filter(Boolean);
+    const kinek = kivalasztott.length ? `
+      <table class="data-table dg-e-kinek">
+        <thead><tr><th>Dolgozó</th><th>Törzsszám</th><th>Nyitott ügy</th><th><span class="sr-only">Művelet</span></th></tr></thead>
+        <tbody>${kivalasztott.map(e => `
+          <tr><td>${escHtml(employeeName(e))}</td><td>${escHtml(torzsszam(e))}</td>
+              <td>${escHtml(nyitottUgySzoveg(e.id))}</td>
+              <td class="dg-e-act"><button type="button" class="btn-link" data-kivesz="${escHtml(e.id)}"
+                  aria-label="Kivétel: ${escHtml(employeeName(e))}">Kivétel</button></td></tr>`).join('')}
+        </tbody>
+      </table>` : `<p class="dg-e-ures">${vanSzemely
+        ? 'Még nincs kiválasztott dolgozó. Írd be a nevét vagy a törzsszámát, és nyomj Entert.'
+        : 'A nyilvántartás üres. A dolgozókat a <b>Nyilvántartás</b> fülön lehet felvinni.'}</p>`;
+
+    const sablonok = state.templatesDir ? `
+        <p class="dg-e-hint" id="dg-elojeloles"></p>
+        <input type="search" class="field-input dg-tpl-search" id="dg-tpl-search"
+               placeholder="Sablon keresése…" aria-label="Sablon keresése" autocomplete="off">
+        <div class="template-radio-list" id="dg-template-list"></div>` : `
+        <p class="dg-e-ures">A sablonok mappája nincs beállítva ezen a gépen.</p>
+        <button type="button" class="btn btn-secondary" id="dg-set-dir">A sablonok mappájának megnyitása…</button>`;
+
+    const ma = _todayDot();
+    const datum = state.maiNap && state.maiNap !== ma ? state.maiNap : `${ma} (ma)`;
+    return `
+      <div class="dg-egyszeru">
+        <div class="sidebar-section dg-slot"></div>
+        <p class="dg-e-lead">Válaszd ki, kinek és milyen iratot készítünk. Word-irat készül, a dolgozó mappájába.</p>
+
+        <section class="dg-step${kivalasztott.length ? ' is-kesz' : ''}" aria-labelledby="dg-s1">
+          <span class="dg-step__num" aria-hidden="true">1</span>
+          <div class="dg-step__body">
+            <h2 id="dg-s1">Kinek?</h2>
+            ${kinek}
+            <div class="dg-e-row">
+              <input type="search" class="field-input" id="dg-kinek" list="dg-kinek-lista" autocomplete="off"
+                     placeholder="Név vagy törzsszám, majd Enter…" aria-label="Dolgozó hozzáadása név vagy törzsszám alapján"
+                     aria-describedby="dg-kinek-hiba">
+              <datalist id="dg-kinek-lista">${state.clientRows.map(e =>
+                `<option value="${escHtml(employeeName(e) + (torzsszam(e) ? ` (${torzsszam(e)})` : ''))}"></option>`).join('')}</datalist>
+              <button type="button" class="btn btn-secondary" id="dg-choose-clients">Több dolgozó kiválasztása…</button>
+            </div>
+            <div class="hiany-sor" id="dg-kinek-hiba" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="dg-step${state.chosenTemplates.size ? ' is-kesz' : ''}" aria-labelledby="dg-s2">
+          <span class="dg-step__num" aria-hidden="true">2</span>
+          <div class="dg-step__body">
+            <h2 id="dg-s2">Milyen iratot?</h2>
+            ${sablonok}
+          </div>
+        </section>
+
+        <section class="dg-step" aria-labelledby="dg-s3">
+          <span class="dg-step__num" aria-hidden="true">3</span>
+          <div class="dg-step__body">
+            <h2 id="dg-s3">Hova és milyen dátummal?</h2>
+            <dl class="dg-e-dl">
+              <dt>Mentés helye</dt>
+              <dd>${state.outputDir
+                ? `A dolgozó mappája a <b>${escHtml(state.outputDir.name)}</b> mappán belül`
+                : `Nincs beállítva <button type="button" class="btn btn-secondary btn-sm" id="dg-set-output">A mentés helyének megnyitása…</button>`}</dd>
+              <dt>Dátum az iraton</dt>
+              <dd><span id="dg-e-datum">${escHtml(datum)}</span>
+                <button type="button" class="btn-link" id="dg-datum-mas" aria-expanded="false">Másik dátum</button>
+                <span class="dg-e-datummezo" id="dg-e-datummezo" hidden>
+                  ${dateFieldHtml({ id: 'dg-mai-nap-input', value: _dotToInput(state.maiNap), attrs: 'aria-label="Dátum az iraton"' })}
+                </span></dd>
+            </dl>
+            <details class="dg-e-mi" id="dg-sum-wrap">
+              <summary>Mi készül? <span id="dg-sum-count"></span></summary>
+              <div id="dg-sum-body"></div>
+            </details>
+            <button type="button" class="btn-link" id="dg-show-missing-log">Hiányzó adatok naplója</button>
+          </div>
+        </section>
+
+        <div class="dg-result-card" id="dg-result-card">
+          <div class="dg-result-title" id="dg-result-title"></div>
+          <div class="dg-result-actions" id="dg-result-actions"></div>
+          <div id="dg-missing-panel"></div>
+        </div>
+        <div class="status-section dg-e-status">
+          <div class="progress-wrap"><div class="progress-bar" id="dg-progress"></div></div>
+          <div class="dg-e-status__row">
+            <div class="status-text" id="dg-status" role="status"></div>
+            <div class="progress-pct" id="dg-pct"></div>
+          </div>
+        </div>
+      </div>
+      ${actionbarHtml()}`;
+  }
+
+  /** Nyitott ügyek típusa szerint előjelöl, ha még nincs kijelölt sablon. */
+  function elojelol() {
+    if (state.chosenTemplates.size) return;
+    const tipusok = state.selectedClients.flatMap(id => nyitottUgyek(id).map(c => c.type));
+    const nevek = DocgenEgyszeru.elojelolendo(tipusok,
+      t => (CaseTypes.byKey(t) || {}).templates || [], state.allTemplates.map(t => t.name));
+    if (!nevek.length) return;
+    nevek.forEach(n => state.chosenTemplates.add(n));
+    state.elojelolesSzoveg = 'Az ügytípushoz beállított iratok be vannak jelölve.';
+  }
+
+  function bindEgyszeru() {
+    const kinek = q('#dg-kinek');
+    const hiba = q('#dg-kinek-hiba');
+    if (kinek) kinek.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const sorok = state.clientRows.map(emp => ({ id: emp.id, nev: employeeName(emp), torzsszam: torzsszam(emp) }));
+      const talalat = DocgenEgyszeru.keres(sorok, kinek.value);
+      if (!kinek.value.trim()) return;
+      if (!talalat.length) { hiba.textContent = `Nincs ilyen dolgozó: „${kinek.value.trim()}”. Próbáld a törzsszámmal.`; return; }
+      if (talalat.length > 1 && !talalat.some(t => t.nev === kinek.value.trim())) {
+        hiba.textContent = `${talalat.length} dolgozó illik rá — írj többet a nevéből, vagy válassz a listából.`;
+        return;
+      }
+      const id = (talalat.find(t => t.nev === kinek.value.trim()) || talalat[0]).id;
+      if (!state.selectedClients.includes(id)) state.selectedClients = [...state.selectedClients, id];
+      elojelol();
+      saveSettings();
+      render();
+      q('#dg-kinek')?.focus();
     });
-    container.querySelectorAll('.workspace-col > .ws-card').forEach(k => {
-      if (k.style.height) magassag[k.id] = k.style.height;
+    container.querySelectorAll('[data-kivesz]').forEach(b => b.addEventListener('click', () => {
+      state.selectedClients = state.selectedClients.filter(id => id !== b.dataset.kivesz);
+      saveSettings();
+      render();
+      q('#dg-kinek')?.focus();
+    }));
+    const mas = q('#dg-datum-mas');
+    if (mas) mas.addEventListener('click', () => {
+      const m = q('#dg-e-datummezo');
+      m.hidden = !m.hidden;
+      mas.setAttribute('aria-expanded', String(!m.hidden));
+      if (!m.hidden) q('#dg-mai-nap-input')?.focus();
     });
-    Settings.setUser(ELRENDEZES_KEY, { oszlopok, magassag });
+    const elo = q('#dg-elojeloles');
+    if (elo) elo.textContent = state.elojelolesSzoveg || '';
   }
+
+  // A munkaterület elrendezése fix (D12, WCAG 2.5.7): a korábban mentett
+  // kártya-sorrend és oszlop-arány figyelmen kívül marad.
 
   function renderSidebar() {
     const cnt      = state.selectedClients.length;
@@ -523,8 +680,7 @@ const DocgenModule = (() => {
       <div class="workspace-col" id="dg-col-templates">
         <div class="ws-card" id="dg-card-templates">
           <div class="ws-card-header">
-            <span class="ws-card-drag-handle" title="Húzd át a pozíció megváltoztatásához">⠿</span>
-            <div class="ws-card-title">Sablonok</div>
+                        <div class="ws-card-title">Sablonok</div>
             <span class="ws-card-warning" id="dg-tpl-warn">
               <svg width="11" height="11" viewBox="0 0 16 16" fill="none">
                 <path d="M8 2L1.5 14h13L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
@@ -533,8 +689,8 @@ const DocgenModule = (() => {
               Nincs kiválasztva
             </span>
             <div style="display:flex;align-items:center;gap:10px">
-              <span class="checklist-action-link" id="dg-tpl-all" style="font-size:11px;cursor:pointer">Mind</span>
-              <span class="checklist-action-link" id="dg-tpl-none" style="font-size:11px;cursor:pointer">Egyik sem</span>
+              <button type="button" class="btn-link checklist-action-link" id="dg-tpl-all">Mind</button>
+              <button type="button" class="btn-link checklist-action-link" id="dg-tpl-none">Egyik sem</button>
               <span style="font-size:11px;color:var(--c-muted)" id="dg-template-state">
                 ${tplCnt ? tplCnt + ' kiválasztva' : '— nincs —'}
               </span>
@@ -556,13 +712,11 @@ const DocgenModule = (() => {
 
       </div>
 
-      <div class="ws-resize-divider" id="dg-col-divider" title="Húzd az oszlopok átméretezéséhez"></div>
 
       <div class="workspace-col" id="dg-col-gen">
         <div class="ws-card" id="dg-card-mai-nap">
           <div class="ws-card-header">
-            <span class="ws-card-drag-handle" title="Húzd át a pozíció megváltoztatásához">⠿</span>
-            <div class="ws-card-title">Mai nap</div>
+                        <div class="ws-card-title">Mai nap</div>
             <button id="dg-mai-nap-today" style="font-size:11px;padding:2px 8px;background:none;border:1px solid var(--c-border);border-radius:4px;cursor:pointer;color:var(--c-muted)" title="Visszaállítás mai dátumra">Ma</button>
           </div>
           <div class="ws-card-body" style="padding:10px 12px">
@@ -573,8 +727,7 @@ const DocgenModule = (() => {
 
         <div class="ws-card" id="dg-card-summary">
           <div class="ws-card-header">
-            <span class="ws-card-drag-handle" title="Húzd át a pozíció megváltoztatásához">⠿</span>
-            <div class="ws-card-title">Összesítő</div>
+                        <div class="ws-card-title">Összesítő</div>
             <span id="dg-sum-count" style="font-size:11px;color:var(--c-muted)"></span>
           </div>
           <div class="ws-card-body" id="dg-sum-body"
@@ -586,8 +739,7 @@ const DocgenModule = (() => {
 
         <div class="ws-card expert-only" id="dg-card-merge">
           <div class="ws-card-header">
-            <span class="ws-card-drag-handle" title="Húzd át a pozíció megváltoztatásához">⠿</span>
-            <div class="ws-card-title">PDF összefűzés</div>
+                        <div class="ws-card-title">PDF összefűzés</div>
             <label style="display:flex;align-items:center;gap:5px;margin-left:auto;cursor:pointer;user-select:none" title="PDF összefűzés be/ki">
               <input type="checkbox" id="dg-merge-enabled" ${state.mergeEnabled ? 'checked' : ''}
                 style="display:none">
@@ -611,21 +763,12 @@ const DocgenModule = (() => {
 
         <div class="ws-card" id="dg-card-gen">
           <div class="ws-card-header">
-            <span class="ws-card-drag-handle" title="Húzd át a pozíció megváltoztatásához">⠿</span>
-            <div class="ws-card-title">Generálás</div>
+                        <div class="ws-card-title">Generálás</div>
           </div>
           <div class="ws-card-body">
             <div id="dg-gen-summary" class="dg-summary">
               <span class="dg-summary-empty">Nincs kijelölve ügyfél vagy sablon</span>
             </div>
-            <div class="gen-btn-group">
-              <button id="dg-gen-both" class="btn btn-primary btn-full btn-lg dg-primary-btn"
-                      aria-describedby="dg-gen-hiany">
-                <span class="dg-btn-fill" id="dg-btn-fill"></span>
-                <span class="dg-btn-label" id="dg-btn-label">Iratok elkészítése</span>
-              </button>
-            </div>
-            <div class="hiany-sor" id="dg-gen-hiany" aria-live="polite"></div>
             <div class="dg-result-card" id="dg-result-card">
               <div class="dg-result-title" id="dg-result-title"></div>
               <div class="dg-result-actions" id="dg-result-actions"></div>
@@ -649,10 +792,10 @@ const DocgenModule = (() => {
     const missingLogBtn = q('#dg-show-missing-log');
     if (missingLogBtn) missingLogBtn.addEventListener('click', DocgenMissingLog.showDialog);
     // Az 1. lépés gombja: enélkül a „Személyek kiválasztása" néma volt
-    q('#dg-choose-clients').addEventListener('click', openClientDialog);
-    q('#dg-set-dir').addEventListener('click', onTemplatesDirBtn);
-    q('#dg-manage-groups').addEventListener('click', DocgenGroups.openGroupsDialog);
-    q('#dg-set-output').addEventListener('click', onSetOutput);
+    q('#dg-choose-clients')?.addEventListener('click', openClientDialog);
+    q('#dg-set-dir')?.addEventListener('click', onTemplatesDirBtn);
+    q('#dg-manage-groups')?.addEventListener('click', DocgenGroups.openGroupsDialog);
+    q('#dg-set-output')?.addEventListener('click', onSetOutput);
   }
 
   function bindWorkspace() {
@@ -711,19 +854,18 @@ const DocgenModule = (() => {
     });
     const applyTplSelect = () => { refreshTemplateList(); updateTemplateState(); saveSettings(); updateGenButtons(); updateGenSummary(); };
     const tplAll = q('#dg-tpl-all');
+    // A „Mind” és az „Egyik sem” a LÁTHATÓ sablonokra hat: a csoport- és a szöveges szűrés után
+    const lathatok = () => [...(q('#dg-template-list')?.querySelectorAll('.template-radio-item') || [])]
+      .filter(i => i.style.display !== 'none').map(i => i.dataset.tplName).filter(Boolean);
     if (tplAll) tplAll.addEventListener('click', () => {
-      filteredTemplates().forEach(t => state.chosenTemplates.add(t.name));
+      lathatok().forEach(n => state.chosenTemplates.add(n));
       applyTplSelect();
     });
     const tplNone = q('#dg-tpl-none');
     if (tplNone) tplNone.addEventListener('click', () => {
-      filteredTemplates().forEach(t => state.chosenTemplates.delete(t.name));
+      lathatok().forEach(n => state.chosenTemplates.delete(n));
       applyTplSelect();
     });
-    const genBoth = q('#dg-gen-both');
-    // A fő gomb Word-iratot ad; a PDF utólagos, kézi lépés a Szakértő módban
-    // (plans/TERV-felulet-es-kimenet.md 2.). A PDF-sablon irata így is PDF.
-    if (genBoth) genBoth.addEventListener('click', () => runGenerate({ docx: true,  pdf: false }));
     // ── Mai nap kártya ────────────────────────────────────────────────────────
     const maiNapInput = q('#dg-mai-nap-input');
     if (maiNapInput) {
@@ -757,79 +899,6 @@ const DocgenModule = (() => {
       });
     }
     DocgenMerge.bindCardBody();
-
-    // ── Oszlop-szélességű resize divider ─────────────────────────────────────
-    const divider   = q('#dg-col-divider');
-    const colLeft   = q('#dg-col-templates');
-    const colRight  = q('#dg-col-gen');
-    const workspace = container.querySelector('.workspace');
-    if (divider && colLeft && colRight && workspace) {
-      divider.addEventListener('mousedown', e => {
-        e.preventDefault();
-        divider.classList.add('resizing');
-        const startX   = e.clientX;
-        const startW   = colLeft.offsetWidth;
-        const totalW   = workspace.offsetWidth - divider.offsetWidth;
-        function onMove(ev) {
-          const delta = ev.clientX - startX;
-          const newW  = Math.max(180, Math.min(startW + delta, totalW - 180));
-          colLeft.style.flex  = 'none';
-          colLeft.style.width = newW + 'px';
-          colRight.style.flex = '1';
-        }
-        function onUp() {
-          divider.classList.remove('resizing');
-          const ratio = colLeft.offsetWidth / workspace.offsetWidth;
-          Settings.setUser('docgen_ws_split', Number(ratio.toFixed(4)));
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', onUp);
-        }
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', onUp);
-      });
-    }
-
-    // ── Workspace kártyák áthelyezése ─────────────────────────────────────────
-    // Mind az öt kártya, oszlopon belül és oszlopok között is; a kártya élőben
-    // a helyére csúszik, és az elrendezés mentődik. Eddig csak három kártya
-    // mozdult, csak oszlopok közt cserélve, és semmi nem mentődött. A kártya
-    // csak a fogantyútól húzható — különben a mezőkben kijelölni és a kártya
-    // alsó sarkán a magasságot állítani sem lehetett.
-    let huzott = null;
-    container.querySelectorAll('.workspace-col > .ws-card').forEach(card => {
-      const handle = card.querySelector('.ws-card-drag-handle');
-      if (handle) {
-        handle.addEventListener('mousedown', () => { card.draggable = true; });
-        handle.addEventListener('mouseup',   () => { card.draggable = false; });
-      }
-      card.addEventListener('dragstart', e => {
-        if (!card.draggable) return;
-        huzott = card;
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', card.id);
-        setTimeout(() => card.classList.add('ws-dragging'), 0);
-      });
-      card.addEventListener('dragend', () => {
-        card.classList.remove('ws-dragging');
-        card.draggable = false;
-        huzott = null;
-        elrendezesMent();
-      });
-      // A kártya alsó sarkával állított magasság is megmarad
-      card.addEventListener('mouseup', () => { if (card.style.height) elrendezesMent(); });
-    });
-    container.querySelectorAll('.workspace-col').forEach(oszlop => {
-      oszlop.addEventListener('dragover', e => {
-        if (!huzott) return;
-        e.preventDefault();
-        const ele = [...oszlop.querySelectorAll(':scope > .ws-card:not(.ws-dragging)')]
-          .find(k => { const r = k.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
-        if (huzott.parentElement !== oszlop || ele !== huzott.nextElementSibling) {
-          oszlop.insertBefore(huzott, ele || null);
-        }
-      });
-      oszlop.addEventListener('drop', e => { if (huzott) e.preventDefault(); });
-    });
   }
 
   function q(sel) { return container.querySelector(sel); }
@@ -1245,16 +1314,33 @@ const DocgenModule = (() => {
           ${t.pdf ? `<span style="font-size:10px;color:var(--c-muted);border:1px solid var(--c-border);border-radius:4px;padding:0 4px"
               title="Kitölthető PDF-sablon${pdfKesz(t.name) ? ' — aláírás nélkül kész, a 02_Feltoltheto-ba kerül' : ''}">PDF${pdfKesz(t.name) ? ' → 02' : ''}</span>` : ''}
           ${t.subdir ? `<span style="font-size:10px;color:var(--c-blue);margin-left:auto" title="${escHtml(t.subdir)}">${escHtml(t.subdir.split('/').pop())}</span>` : ''}
+          ${rajzoltMod === 'szakerto' ? `<button type="button" class="dg-tpl-more" data-tpl-more="${escHtml(t.name)}"
+              aria-label="További beállítások: ${escHtml(t.name)}" title="Elnevezés, PDF-beállítás">…</button>` : ''}
         </label>
       `).join('');
 
+    // A lista eleme megmarad, csak a tartalma cserélődik: a figyelő egyszer kerül rá
+    if (el.dataset.menuKotve) return;
+    el.dataset.menuKotve = '1';
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-tpl-more]');
+      if (!b) return;
+      e.preventDefault();
+      const r = b.getBoundingClientRect();
+      sablonMenu(b.closest('[data-tpl-name]'), r.left, r.bottom);
+    });
     el.addEventListener('contextmenu', e => {
       const lbl = e.target.closest('[data-tpl-name]');
-      if (!lbl) return;
+      if (!lbl || rajzoltMod !== 'szakerto') return;
       e.preventDefault();
+      sablonMenu(lbl, e.clientX, e.clientY);
+    }, { passive: false });
+  }
+
+  function sablonMenu(lbl, x, y) {
       const nev = lbl.dataset.tplName;
       const pdfSablon = state.allTemplates.find(t => t.name === nev)?.pdf;
-      _showCtxMenu(e.clientX, e.clientY, [
+      _showCtxMenu(x, y, [
         {
           icon: '🏷️',
           label: 'Generált dokumentum elnevezése',
@@ -1266,7 +1352,6 @@ const DocgenModule = (() => {
           action: () => { setPdfKesz(nev, !pdfKesz(nev)); refreshTemplateList(); },
         }] : []),
       ]);
-    }, { passive: false });
   }
 
   // ── Kitölthető PDF-sablon: aláírás nélkül kész-e ───────────────────────────
@@ -1512,26 +1597,28 @@ const DocgenModule = (() => {
     // szűrni: egy ügyszámra rákeresve kijelölhető mindenki, aki abban érintett.
     // (Alapból nem látszik – a választó az első hat oszlopot mutatja –, de az
     // oszlopválasztóból bekapcsolható.)
+    const mezok = SchemaStore.fields();
     const megjelenites = state.clientRows.map(emp => {
-      const v = SchemaStore.resolveValues(emp.fields, 'hu');
-      const sap = EmployeeRepo.currentIdentifier(emp, 'sap');
       const ugy = ugyAzonositok(emp.id);
-      return Object.assign({}, v, {
-        __id: emp.id,
-        'Azonosító': sap ? sap.value : '',
-        'EH szám':    ugy ? ugy.ehNumber   : '',
-        'Iktatószám': ugy ? ugy.fileNumber : '',
+      return DocgenEgyszeru.valasztoSor({
+        id: emp.id, nev: employeeName(emp), torzsszam: torzsszam(emp),
+        nyitottUgy: nyitottUgyek(emp.id).length ? nyitottUgySzoveg(emp.id) : '',
+        lejarat: (emp.fields || {}).expiration_of_rp || '',
+        ertekek: SchemaStore.resolveValues(emp.fields, 'hu'), mezok,
+        extra: { 'EH szám': ugy ? ugy.ehNumber : '', 'Iktatószám': ugy ? ugy.fileNumber : '' },
       });
     });
 
     ClientPicker.open({
-      title:      'Személyek kiválasztása',
+      title:      'Dolgozók kiválasztása',
       rows:       megjelenites,
-      storageKey: 'docgen-clients',
+      visibleColumns: DocgenEgyszeru.VALASZTO_ELSO,
+      storageKey: 'docgen-dolgozok',   // új kulcs: a régi mentett oszlopok nyers kulcsok voltak
       selected:   state.selectedClients,
       rowKey:     r => r.__id,
       onSave: (rows, keys) => {
         state.selectedClients = keys;
+        if (rajzoltMod === 'egyszeru') { elojelol(); saveSettings(); render(); return; }
         updateClientCount();
         saveSettings();
         updateGenButtons();
@@ -1624,6 +1711,8 @@ const DocgenModule = (() => {
     const gen = q('#dg-gen-both');
     if (gen) { gen.disabled = false; gen.classList.toggle('is-hianyos', hiany.length > 0); }
     const hs = q('#dg-gen-hiany'); if (hs) hs.textContent = DocgenEgyszeru.hianySzoveg(hiany);
+    const osz = q('#dg-e-osszeg');
+    if (osz) osz.textContent = DocgenEgyszeru.osszegzes(state.selectedClients.length, state.chosenTemplates.size);
     // Primer gomb visszaállítása alapállapotra
     const fill  = q('#dg-btn-fill');
     const label = q('#dg-btn-label');
@@ -1680,6 +1769,7 @@ const DocgenModule = (() => {
 
   function setGenButtons(enabled) {
     const gen = q('#dg-gen-both'); if (gen) gen.disabled = !enabled;
+    if (!enabled) q('#dg-sum-wrap')?.setAttribute('open', '');
   }
 
   // ── Generálás előnézet dialog ─────────────────────────────────────────────

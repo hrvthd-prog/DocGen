@@ -34,7 +34,59 @@ const DocgenEgyszeru = (() => {
     return `Hiányzik: ${osszefuzve}.`;
   }
 
-  return { hianyzik, hianySzoveg };
+  /** A művelet-sáv összegzése: „6 irat: 3 dolgozó × 2 sablon”. Üres, ha nincs mit készíteni. */
+  function osszegzes(dolgozoDb, sablonDb) {
+    if (!dolgozoDb || !sablonDb) return '';
+    return `${dolgozoDb * sablonDb} irat: ${dolgozoDb} dolgozó × ${sablonDb} sablon`;
+  }
+
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+  /**
+   * „Kinek?” kereső: név vagy törzsszám. A datalist-ből választott „Név (12345)”
+   * alakot is érti. Pontos törzsszám-egyezés elöl, utána a név minden szava.
+   * @param {{id, nev, torzsszam}[]} sorok
+   */
+  function keres(sorok, q) {
+    const zarojel = /\(([^()]+)\)\s*$/.exec(String(q || ''));
+    const szam = zarojel ? zarojel[1].trim() : String(q || '').trim();
+    const pontos = sorok.filter(s => s.torzsszam && String(s.torzsszam) === szam);
+    if (pontos.length) return pontos;
+    const szavak = fold(zarojel ? String(q).slice(0, zarojel.index) : q).split(/\s+/).filter(Boolean);
+    if (!szavak.length) return [];
+    return sorok.filter(s => { const n = fold(s.nev); return szavak.every(w => n.includes(w)); });
+  }
+
+  /**
+   * Az ügytípus listája előjelölve (4.4): a kiválasztott dolgozók nyitott
+   * ügyeinek típusaihoz rendelt sablonok — csak a mappában meglévők.
+   * @param {string[]} tipusok  a nyitott ügyek típuskulcsai
+   * @param {(t: string) => string[]} tipusSablonok
+   * @param {string[]} meglevok  a sablonmappa sablonjainak neve
+   */
+  function elojelolendo(tipusok, tipusSablonok, meglevok) {
+    const van = new Set(meglevok);
+    const ki = new Set();
+    for (const t of new Set(tipusok)) for (const n of (tipusSablonok(t) || [])) if (van.has(n)) ki.add(n);
+    return [...ki];
+  }
+
+  /**
+   * Személyválasztó sor a séma CÍMKÉIVEL, nem nyers kulccsal (4.4, 5.1): elöl
+   * Név, Törzsszám, Nyitott ügy, Engedély lejárata; utána a többi mező címkével.
+   * A Dokumentumok és a Tömeges ügy választója is ezt használja.
+   */
+  function valasztoSor({ id, nev, torzsszam = '', nyitottUgy = '', lejarat = '', ertekek = {}, mezok = [], extra = {} }) {
+    const sor = { __id: id, 'Név': nev, 'Törzsszám': torzsszam, 'Nyitott ügy': nyitottUgy, 'Engedély lejárata': lejarat };
+    for (const f of mezok) {
+      const c = (f.label && f.label.hu) || f.key;
+      if (!(c in sor)) sor[c] = ertekek[f.key] == null ? '' : ertekek[f.key];
+    }
+    return Object.assign(sor, extra);
+  }
+  const VALASZTO_ELSO = ['Név', 'Törzsszám', 'Nyitott ügy', 'Engedély lejárata'];
+
+  return { hianyzik, hianySzoveg, osszegzes, keres, elojelolendo, valasztoSor, VALASZTO_ELSO };
 })();
 
 if (typeof globalThis !== 'undefined') globalThis.DocgenEgyszeru = DocgenEgyszeru;

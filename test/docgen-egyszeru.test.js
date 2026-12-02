@@ -47,6 +47,50 @@ test('minden megvan: üres lista, üres szöveg', () => {
   assertEq(E.hianySzoveg(h), '');
 });
 
+section('Összegzés, kereső, előjelölés');
+
+test('összegzés: N × M = K irat', () => {
+  assertEq(E.osszegzes(3, 2), '6 irat: 3 dolgozó × 2 sablon');
+  assertEq(E.osszegzes(0, 2), '');
+});
+
+const SOROK = [
+  { id: 'a', nev: 'Nguyễn Thị Hạnh', torzsszam: '40100' },
+  { id: 'b', nev: 'Trần Văn Minh', torzsszam: '40107' },
+  { id: 'c', nev: 'Kovács Anna', torzsszam: '40142' },
+];
+test('kereső: ékezet nélkül, a név szavai bármely sorrendben', () => {
+  assertEq(E.keres(SOROK, 'hanh nguyen').map(s => s.id), ['a']);
+  assertEq(E.keres(SOROK, 'kovacs').map(s => s.id), ['c']);
+});
+test('kereső: törzsszám és a datalist „Név (szám)” alakja', () => {
+  assertEq(E.keres(SOROK, '40107').map(s => s.id), ['b']);
+  assertEq(E.keres(SOROK, 'Trần Văn Minh (40107)').map(s => s.id), ['b']);
+  assertEq(E.keres(SOROK, 'nincs ilyen'), []);
+});
+test('előjelölés: a nyitott ügyek típusainak sablonjai, csak a meglévők', () => {
+  const ts = t => ({ rp_hosszabbitas: ['kerelem', 'igazolas', 'regi-torolt'], rp_elso: ['kerelem'] })[t] || [];
+  assertEq(E.elojelolendo(['rp_hosszabbitas', 'rp_elso'], ts, ['kerelem', 'igazolas', 'mas']).sort(), ['igazolas', 'kerelem']);
+  assertEq(E.elojelolendo([], ts, ['kerelem']), []);
+});
+
+section('A személyválasztó oszlopai');
+
+test('a választó sorában nincs nyers sémakulcs, a négy fő oszlop elöl', () => {
+  // A seed séma minden mezője, ahogy a docgen és a Tömeges ügy átadja
+  const seed = fs.readFileSync(path.join(__dirname, '../js/schema/seed-schema.js'), 'utf8');
+  const ctx = { console };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(seed + '\n;globalThis.SEED_SCHEMA = SEED_SCHEMA;', ctx);
+  const mezok = ctx.SEED_SCHEMA.fields;
+  const sor = E.valasztoSor({ id: 'x', nev: 'Teszt Elek', mezok, ertekek: {} });
+  const kulcsok = new Set(mezok.map(f => f.key));
+  const nyers = Object.keys(sor).filter(k => k !== '__id' && kulcsok.has(k));
+  assertEq(nyers, [], 'nyers sémakulcs a fejlécben');
+  assertEq(Object.keys(sor).slice(1, 5), [...E.VALASZTO_ELSO]);
+});
+
 console.log(`\n${'='.repeat(60)}`);
 console.log(`Eredmény: ${passed} sikeres / ${failed} hibás (összesen ${passed + failed})`);
 if (failed) {

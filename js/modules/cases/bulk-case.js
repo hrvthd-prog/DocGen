@@ -410,22 +410,25 @@ const BulkCase = (() => {
     let emberek = [];
     try { emberek = EmployeeRepo.all(); } catch { emberek = []; }
     if (!emberek.length) { toast('A nyilvántartás üres.', 'warn'); return; }
+    const mezok = SchemaStore.fields();
     const sorok = emberek.map(emp => {
-      const v = SchemaStore.resolveValues(emp.fields, 'hu');
       const sap = EmployeeRepo.currentIdentifier(emp, 'sap');
-      let ugy = null;
-      try { ugy = CaseRepo.docIdentifiers(emp.id); } catch { ugy = null; }
-      return Object.assign({}, v, {
-        __id: emp.id,
-        'Azonosító': sap ? sap.value : '',
-        'EH szám':    ugy ? ugy.ehNumber   : '',
-        'Iktatószám': ugy ? ugy.fileNumber : '',
+      let ugy = null, nyitott = [];
+      try { ugy = CaseRepo.docIdentifiers(emp.id); nyitott = CaseRepo.forEmployee(emp.id, { includeClosed: false }); } catch { ugy = null; }
+      return DocgenEgyszeru.valasztoSor({
+        id: emp.id, nev: nevOf(emp), torzsszam: sap ? sap.value : '',
+        nyitottUgy: nyitott.map(c => (CaseTypes.byKey(c.type) || {}).label || c.type).join(', '),
+        lejarat: (emp.fields || {}).expiration_of_rp || '',
+        ertekek: SchemaStore.resolveValues(emp.fields, 'hu'), mezok,
+        extra: { 'EH szám': ugy ? ugy.ehNumber : '', 'Iktatószám': ugy ? ugy.fileNumber : '' },
       });
     });
     ClientPicker.open({
       title:      'Érintett dolgozók kiválasztása',
       rows:       sorok,
-      storageKey: 'docgen-clients',
+      visibleColumns: DocgenEgyszeru.VALASZTO_ELSO,
+      // Új kulcs: a régi mentett oszlopkészlet nyers sémakulcsokra hivatkozott
+      storageKey: 'docgen-dolgozok',
       selected:   st.ids,
       rowKey:     r => r.__id,
       onSave: (rows, keys) => { st.ids = keys; rajzol(); },

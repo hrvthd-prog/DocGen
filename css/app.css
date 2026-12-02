@@ -480,35 +480,9 @@ html, body { overflow: auto; }
 
 .ws-card {
   position: relative;
-  resize: vertical;
   overflow: hidden;
   min-height: 120px;
 }
-
-.ws-card-drag-handle {
-  cursor: grab;
-  color: var(--c-muted);
-  font-size: var(--fs-body);
-  padding: 0 4px;
-  opacity: .5;
-  transition: opacity .12s;
-  flex-shrink: 0;
-}
-.ws-card-drag-handle:hover { opacity: 1; }
-.ws-card.ws-dragging { opacity: .45; }
-.ws-card.ws-drag-over { outline: 2px solid var(--c-green); outline-offset: -2px; }
-
-/* Workspace resize divider */
-.ws-resize-divider {
-  width: 5px;
-  cursor: col-resize;
-  background: transparent;
-  flex-shrink: 0;
-  position: relative;
-  transition: background .15s;
-}
-.ws-resize-divider:hover,
-.ws-resize-divider.resizing { background: var(--c-green); border-radius: 3px; }
 
 /* ── Viewport scale (zoom CSS alapú, JS állítja be) ──── */
 
@@ -848,3 +822,69 @@ html, body { overflow: auto; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ══ 14. Dokumentumok: művelet-sáv és egyszerű nézet (TERV-ux-felulvizsgalat.md A3) ══
+   A sáv a Dokumentumok fül tartalmában él: rejtett fülnél vele együtt rejtett. */
+.dg-actionbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-5);
+  background: var(--c-surface); border-top: 1px solid var(--c-line);
+}
+.dg-actionbar__sum { font-weight: var(--fw-strong); }
+.dg-actionbar .hiany-sor { margin: 0; }
+.dg-actionbar .dg-primary-btn { margin-left: auto; min-height: 36px; padding: 6px 20px; font-size: var(--fs-body); }
+#tab-docgen.active { padding-bottom: 56px; }
+/* Az állapotsor a művelet-sáv fölé kerül, ha a Dokumentumok látszik */
+body:has(#tab-docgen.active) #toast-container { bottom: 68px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.btn-link {
+  background: none; border: 0; padding: 0; color: var(--c-accent);
+  text-decoration: underline; cursor: pointer; font: inherit;
+}
+
+.dg-egyszeru {
+  flex: 1; max-width: 980px; margin: 0 auto; padding: var(--sp-4) var(--sp-5);
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+.dg-slot:empty { display: none; }
+.dg-e-lead { color: var(--c-ink-2); margin: 0; }
+.dg-step { display: grid; grid-template-columns: 28px 1fr; gap: var(--sp-3); }
+.dg-step__num {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--c-field); color: var(--c-ink-2);
+  font-size: var(--fs-small); font-weight: var(--fw-strong);
+}
+.dg-step.is-kesz .dg-step__num { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+.dg-step__body { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.dg-step__body h2 { margin: 0; font-size: var(--fs-section); font-weight: var(--fw-strong); }
+.dg-e-row { display: flex; gap: var(--sp-2); align-items: center; }
+.dg-e-row .field-input { flex: 1; max-width: 420px; }
+.dg-e-ures, .dg-e-hint { margin: 0; color: var(--c-ink-2); }
+.dg-e-hint:empty { display: none; }
+.dg-e-kinek { width: 100%; border-collapse: collapse; }
+.dg-e-kinek th, .dg-e-kinek td {
+  text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--c-line);
+  height: var(--row-h); font-size: var(--fs-small);
+}
+.dg-e-kinek th { color: var(--c-ink-2); font-weight: var(--fw-strong); }
+.dg-e-act { text-align: right; width: 1%; white-space: nowrap; }
+.dg-egyszeru .template-radio-list { max-height: none; }
+.dg-egyszeru .dg-tpl-search { max-width: 420px; }
+.dg-e-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-4); margin: 0; }
+.dg-e-dl dt { color: var(--c-ink-2); }
+.dg-e-dl dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.dg-e-datummezo { width: 160px; }
+.dg-e-mi summary { cursor: pointer; color: var(--c-ink-2); }
+.dg-e-status__row { display: flex; justify-content: space-between; }
+.dg-tpl-more {
+  margin-left: auto; min-width: 24px; min-height: 24px; padding: 0 6px;
+  background: none; border: 1px solid transparent; border-radius: var(--r-control);
+  color: var(--c-ink-2); line-height: 1;
+}
+.dg-tpl-more:hover { border-color: var(--c-field); color: var(--c-ink); }
