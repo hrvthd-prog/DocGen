@@ -113,6 +113,7 @@ const EmployeeForm = (() => {
       if (tukor && tipus) tipus.value = tukor;
     }
     if (!el) return;
+    el.closest('details')?.setAttribute('open', '');   // összecsukott szakaszban se vesszen el
     const doboz = el.closest('.ef-field') || el.closest('.ef-id-add') || el;
     doboz.scrollIntoView({ block: 'center' });
     doboz.classList.add('ef-focus');
@@ -125,21 +126,32 @@ const EmployeeForm = (() => {
     const groups = SchemaStore.byGroup({ includeComputed: false });
     return `
       <div class="ef-wrap">
+        ${Auth.can('registry.write') ? '' : `<p class="ef-csak-hr">A „csak olvasható” mezőket az ügyintéző
+          tölti. Te a <b>Csak HR tölti</b> szakaszt szerkesztheted.</p>`}
+        <nav class="ef-ugras" aria-label="Az űrlap szakaszai">
+          ${groups.map((g, i) => `<a class="btn-link" href="#ef-g-${i}">${escHtml(g.group.label)}</a>`).join('')}
+        </nav>
         ${renderIdentifiers()}
-        ${groups.map(g => renderGroup(g, values)).join('')}
+        ${groups.map((g, i) => renderGroup(g, values, i)).join('')}
         ${renderComputedPreview(values)}
       </div>
     `;
   }
 
-  function renderGroup(g, values) {
+  /** A séma magyar súgója súgósorként (az angol az adatbekérőé, itt nem jelenik meg). */
+  function sugo(f) { return typeof f.hint === 'object' ? (f.hint && f.hint.hu) || '' : (f.hint || ''); }
+
+  /** A séma csoportja összecsukható szakasz (A5d); a kötelező mezőt tartalmazó nyitva indul. */
+  function renderGroup(g, values, i = 0) {
+    const kotelezo = g.fields.filter(f => f.required).length;
     return `
-      <section class="ef-group">
-        <h4 class="ef-group-title">${escHtml(g.group.label)}</h4>
+      <details class="ef-group" id="ef-g-${i}" ${kotelezo || i < 2 ? 'open' : ''}>
+        <summary class="ef-group-title">${escHtml(g.group.label)}${kotelezo
+          ? ` <span class="ef-group-req">(${kotelezo} kötelező)</span>` : ''}</summary>
         <div class="ef-grid">
           ${g.fields.map(f => renderField(f, values[f.key])).join('')}
         </div>
-      </section>
+      </details>
     `;
   }
 
@@ -207,7 +219,7 @@ const EmployeeForm = (() => {
     const irhato = Auth.canWriteGroup(f.group);
     const zar = irhato ? '' : ' readonly disabled';
     const zarCim = irhato ? '' :
-      ' title="Ezt a mezőt a mostani szinttel nem szerkesztheted."';
+      ' title="Csak olvasható — ezt a mezőt az ügyintéző tölti."';
     if (!irhato) {
       // Minden `<input`: a dátummező naptárja is a zár alá esik
       input = input
@@ -220,6 +232,7 @@ const EmployeeForm = (() => {
       <label class="ef-field${irhato ? '' : ' ef-field--locked'}" for="${id}">
         <span class="ef-label">${escHtml(f.label.hu)}${req}</span>
         ${input}
+        ${sugo(f) ? `<span class="ef-hint-sor">${escHtml(sugo(f))}</span>` : ''}
         <span class="ef-field-error" data-error-for="${escHtml(f.key)}"></span>
       </label>`;
   }

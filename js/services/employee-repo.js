@@ -435,6 +435,22 @@ const EmployeeRepo = (() => {
   }
 
   /** Szabad szavas keresés a mezőkben és az azonosítókban (a lejártakban is). */
+  /**
+   * Akinek a tartózkodási engedélye `nap` napon belül lejár — vagy már lejárt
+   * (TERV-ux-felulvizsgalat.md A5d: „Lejár 90 napon belül” gyorsszűrő).
+   * Lejárat nélküli dolgozó nincs benne. Tiszta függvény.
+   * @param {object[]} emps  @param {string} ma  ÉÉÉÉ-HH-NN
+   */
+  function lejarok(emps, ma, nap = 90) {
+    const hatar = new Date(ma + 'T00:00:00Z');
+    hatar.setUTCDate(hatar.getUTCDate() + nap);
+    const h = hatar.toISOString().slice(0, 10);
+    return emps.filter(e => {
+      const l = String(((e && e.fields) || {}).expiration_of_rp || '');
+      return /^\d{4}-\d{2}-\d{2}$/.test(l) && l <= h;
+    });
+  }
+
   function search(text, { includeExited = false } = {}) {
     const needle = normText(text);
     const list = all({ includeExited });
@@ -901,7 +917,7 @@ const EmployeeRepo = (() => {
     createFileBackend, createIdbBackend, createMemoryBackend,
     load, save, scheduleSave, flush, verifyStored,
     // lekérdezés
-    all, get, count, search, findByIdentifier, findByNaturalKey, matchIncoming,
+    all, get, count, search, lejarok, findByIdentifier, findByNaturalKey, matchIncoming,
     currentIdentifier, idTypeLabel, naturalKeyOf,
     // módosítás
     create, update, addIdentifier, removeIdentifier, setExited, setNoRenewal, destroy,

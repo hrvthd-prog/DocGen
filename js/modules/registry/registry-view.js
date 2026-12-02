@@ -9,7 +9,8 @@
 const RegistryModule = (() => {
 
   const DATA_DIR_KEY = 'data_dir';
-  const LIST_COLUMNS = ['surname', 'forename', 'date_of_birth', 'citizenship', 'position'];
+  // Az engedély lejárata alapból látszik (A5d): a napi kérdés „kié jár le?”
+  const LIST_COLUMNS = ['surname', 'forename', 'expiration_of_rp', 'date_of_birth', 'citizenship', 'position'];
 
   // A kilépéskor esedékes bejelentés ügytípusa – a határidejét (ma 5 nap) ez
   // adja, nem itteni konstans, mert a Beállításokban átírható.
@@ -364,6 +365,10 @@ const RegistryModule = (() => {
                   <input type="checkbox" id="rg-show-exited">
                   <span>Kilépettek is</span>
                 </label>
+                <label class="check-row rg-arch-toggle">
+                  <input type="checkbox" id="rg-lejaro">
+                  <span>Lejár 90 napon belül</span>
+                </label>
                 <button class="btn btn-primary btn-sm" id="rg-new" data-jog="registry.write" hidden>Új munkavállaló</button>
               </div>
               <div class="rg-toolbar rg-toolbar--io">
@@ -376,7 +381,7 @@ const RegistryModule = (() => {
                   Frissítés törzsszám alapján…
                   <input type="file" id="rg-update" accept=".xlsx,.xlsm" hidden>
                 </label>
-                <button class="btn btn-ghost btn-sm" id="rg-export-data">Export xlsx-be</button>
+                <button class="btn btn-ghost btn-sm" id="rg-export-data">A lista letöltése (Excel)</button>
                 <button class="btn btn-ghost btn-sm" id="rg-export-template" data-jog="registry.write" hidden>Üres sablon letöltése</button>
                 <button class="btn btn-ghost btn-sm" id="rg-recent"
                         title="Minden dolgozó változásai időrendben, legfrissebb elöl — import, űrlap, tömeges ügy…">Legutóbbi változások</button>
@@ -510,7 +515,8 @@ const RegistryModule = (() => {
     // fül DOM-ja sem hordozhat személyes adatot (TERV-ux-felulvizsgalat.md 4.1.3)
     if (!Auth.can('registry.read')) { box.innerHTML = ''; picker = null; return; }
 
-    const rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
+    let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
+    if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
     const cnt = document.getElementById('rg-count');
     if (cnt) cnt.textContent = `${rows.length} személy`;
     refreshStats();
@@ -518,7 +524,7 @@ const RegistryModule = (() => {
     // Az export mindig azt viszi, amit a felhasználó épp lát
     const note = document.getElementById('rg-export-note');
     if (note) {
-      note.textContent = (state.query || state.showExited)
+      note.textContent = (state.query || state.showExited || state.lejaro)
         ? `az export a ${rows.length} látható rekordot viszi`
         : '';
     }
@@ -607,7 +613,7 @@ const RegistryModule = (() => {
         nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk'}</button>` : ''}
       ${vezetotIrhat() ? `<button class="btn btn-ghost btn-sm" data-bulk="leader" ${n ? '' : 'disabled'}
               title="A kijelölt dolgozók közvetlen vezetője — a vezetői fiókok közül">Közvetlen vezető…</button>` : ''}
-      <button class="btn btn-ghost btn-sm" data-bulk="export" ${n ? '' : 'disabled'}>Export xlsx-be</button>
+      <button class="btn btn-ghost btn-sm" data-bulk="export" ${n ? '' : 'disabled'}>A kijelöltek letöltése (Excel)</button>
       ${Auth.can('records.delete') ? `<button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
               title="Végleges törlés – téves felvitel javítására">Törlés</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-bulk="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
@@ -631,6 +637,10 @@ const RegistryModule = (() => {
       state.showExited = e.target.checked;
       renderList();
     });
+    document.getElementById('rg-lejaro').addEventListener('change', e => {
+      state.lejaro = e.target.checked;
+      renderList();
+    });
     document.getElementById('rg-new').addEventListener('click', () => openForm(null));
 
     document.getElementById('rg-import').addEventListener('change', ev => {
@@ -649,7 +659,8 @@ const RegistryModule = (() => {
     });
     document.getElementById('rg-export-data').addEventListener('click', () => {
       // A szűrt (látható) halmazt exportáljuk – amit a felhasználó épp lát
-      const rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
+      let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
+      if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
       RegistryXlsxIO.exportData(rows);
     });
     document.getElementById('rg-export-template').addEventListener('click',

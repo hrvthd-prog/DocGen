@@ -536,3 +536,11 @@ margin-bottom: var(--sp-2);
   color: var(--c-muted); font-size: var(--fs-section); line-height: 1; padding: 2px 4px;
 }
 .be-del:hover { color: var(--c-red); }
+
+/* ── Űrlap: ugrás a szakaszokra, összecsukható csoportok, súgósor (A5d) ── */
+.ef-ugras { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--c-line); margin-bottom: var(--sp-2); }
+details.ef-group > summary { cursor: pointer; }
+.ef-group-req { font-weight: var(--fw-normal); color: var(--c-ink-2); font-size: var(--fs-meta); }
+.ef-hint-sor { display: block; font-size: var(--fs-meta); color: var(--c-ink-2); margin-top: 2px; }
+.ef-csak-hr { margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--c-info-bg); color: var(--c-info-ink); border-radius: var(--r-control); }

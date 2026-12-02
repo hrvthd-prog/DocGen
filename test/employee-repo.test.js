@@ -807,6 +807,14 @@ atest('MAX_HISTORY felett a legrégebbi bejegyzés esik ki', async () => {
   assertEq(h[h.length - 1].changes[0].to, '210');
 });
 
+// TERV-ux-felulvizsgalat.md A5d: „Lejár 90 napon belül” — a lejártak is, lejárat nélkül senki
+atest('lejarok(): 90 napon belül vagy már lejárt; lejárat nélkül nincs benne', async () => {
+  const e = (id, l) => ({ id, fields: l ? { expiration_of_rp: l } : {} });
+  const lista = [e('mult', '2026-11-01'), e('ma', '2026-12-02'), e('hatar', '2027-03-02'),
+                 e('tul', '2027-03-03'), e('nincs', null), e('rossz', '2027.01.01')];
+  assertEq(Repo.lejarok(lista, '2026-12-02', 90).map(x => x.id).join(','), 'mult,ma,hatar');
+});
+
 (async () => {
   for (const item of queue) {
     if (item.section) { console.log(`

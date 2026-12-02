@@ -125,7 +125,10 @@ body.ui-simple .expert-only { display: none !important; }
   color: var(--c-muted);
   cursor: not-allowed;
 }
+/* A lakat helyett szöveg (A5d): mit jelent, és kié a dolga */
 .ef-field--locked .ef-label::after {
-  content: ' 🔒';
+  content: ' (csak olvasható)';
   font-size: var(--fs-meta);
+  font-weight: var(--fw-normal);
+  color: var(--c-ink-2);
 }
