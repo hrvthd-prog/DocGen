@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup E — DocGen asztali alkalmazásként, teljes funkciókörrel</title>
+<!--
+  INTERAKTÍV MOCKUP, nem az app része. Kitalált adatok (a próba-seed nevei).
+  A D mockup (elfogadott irány) továbbvitele a plans/TERV-ux-d-asztali.md szerint:
+  - minden mai funkció megvan a helyén (2. fejezet), szerepkörönként (fiókmenü › Megnézem úgy, mint…);
+  - a kattintás-csökkentések (3. fejezet) kipróbálhatók; fiókmenü › Kattintásszámláló.
+  Billentyű: / keresés · ↑↓ lista · Ctrl+Enter fő művelet · Ctrl+I Iratok · Ctrl+N Új · Esc bezár · Ctrl+\ oldalsáv.
+  Rendszerbetű, nincs build, nincs inline eseménykezelő, file://-ról nyitható.
+-->
+<style>
+  :root {
+    --label: #1D1F20; --label-2: #5B6265; --sep: rgb(60 67 70 / .16); --fill: rgb(118 128 130 / .13); --fill-2: rgb(118 128 130 / .22);
+    --bg: #FFFFFF; --grouped: #F2F3F4; --side: #ECEFEF;
+    --accent: #0B6B5E; --accent-2: #08574D; --accent-soft: rgb(11 107 94 / .13); --on-accent: #FFFFFF;
+    --red: #B3261E; --red-soft: rgb(179 38 30 / .10); --orange: #9A4A00; --orange-soft: rgb(154 74 0 / .10); --green: #1E7B3A;
+    --violet: #5B3F8C;
+    --tb: 52px; --side-w: 232px;
+    --f-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --f-disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --shadow-sheet: 0 24px 64px rgb(0 0 0 / .22), 0 4px 16px rgb(0 0 0 / .10);
+    --shadow-menu: 0 10px 30px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font: 14px/20px var(--f-text); color: var(--label); background: var(--bg); overflow: hidden;
+         font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-soft); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: default; }
+  [hidden] { display: none !important; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ══ Ablak */
+  .win { height: 100%; display: grid; grid-template-columns: var(--sb, var(--side-w)) 1fr; }
+  .side { background: var(--side); overflow: hidden; position: relative; z-index: 3; }
+  .side-in { width: var(--side-w); height: 100%; display: flex; flex-direction: column; }
+  .side-top { height: var(--tb); display: flex; align-items: center; padding: 0 16px; font: 600 15px/1 var(--f-disp); letter-spacing: -.01em; }
+  .side nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px; }
+  .side h3 { font-size: 12px; font-weight: 600; color: var(--label-2); letter-spacing: .01em; padding: 14px 8px 4px; }
+  .side h3:first-child { padding-top: 2px; }
+  .nav-i { width: 100%; height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 8px; border: 0; border-radius: 7px;
+           background: none; text-align: left; font-size: 14px; white-space: nowrap; }
+  .nav-i svg { color: var(--accent); }
+  .nav-i .c { margin-left: auto; font-size: 12px; color: var(--label-2); }
+  .nav-i .c.alert { color: var(--red); font-weight: 600; }
+  .nav-i:hover { background: var(--fill); }
+  .nav-i[aria-current="page"] { background: var(--accent-soft); font-weight: 600; }
+  .nav-i:active { transform: scale(.98); }
+  .side-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px 14px; border-top: 1px solid var(--sep); }
+  .mono { width: 28px; height: 28px; border-radius: 50%; background: #D5DCDC; color: #3E4648; display: grid; place-items: center;
+          font-size: 11px; font-weight: 600; flex: none; }
+  .acct { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; border-radius: 7px; padding: 3px 4px; }
+  .acct:hover { background: var(--fill); }
+  .acct .who { font-size: 13px; line-height: 16px; min-width: 0; }
+  .acct .who span { display: block; color: var(--label-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ══ Fő terület: áttetsző eszköztár a tartalom fölött */
+  .main { grid-column: 2; position: relative; min-width: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  .banner { padding: 7px 16px; font-size: 13px; display: flex; gap: 10px; align-items: center; background: var(--violet); color: #fff; }
+  .banner button { border: 0; background: rgb(255 255 255 / .18); color: #fff; border-radius: 6px; height: 24px; padding: 0 10px; font-weight: 600; }
+  .stage { grid-row: 2; position: relative; min-height: 0; }
+  .tb { position: absolute; inset: 0 0 auto 0; height: var(--tb); z-index: 2; display: flex; align-items: center; gap: 6px;
+        padding: 0 12px 0 10px; background: rgb(255 255 255 / .74); backdrop-filter: blur(20px) saturate(180%); transition: box-shadow 160ms ease; }
+  .tb.edge { box-shadow: 0 1px 0 var(--sep); }
+  .ttl { min-width: 0; padding: 0 6px; }
+  .ttl h1 { font: 700 17px/20px var(--f-disp); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ttl p { font-size: 12px; line-height: 15px; color: var(--label-2); white-space: nowrap; }
+  .tb .grow { flex: 1; }
+  .ib { height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        border: 0; border-radius: 7px; background: none; color: var(--label-2); white-space: nowrap; flex: none; transition: transform 120ms ease-out; }
+  .ib:hover { background: var(--fill); color: var(--label); }
+  .ib:active { transform: scale(.94); transition-duration: 0ms; background: var(--fill-2); }
+  .ib .lbl { font-size: 13px; color: var(--label); }
+  .tsearch { position: relative; width: clamp(140px, 17vw, 220px); flex: none; }
+  .tsearch input { width: 100%; height: 30px; border: 0; border-radius: 7px; background: var(--fill); padding: 0 10px 0 30px; font-size: 13px; }
+  .tsearch input::placeholder { color: var(--label-2); }
+  .tsearch input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: #fff; }
+  .tsearch svg { position: absolute; left: 9px; top: 7px; color: var(--label-2); }
+  .tseg { display: inline-grid; grid-auto-flow: column; background: var(--fill); border-radius: 8px; padding: 2px; flex: none; }
+  .tseg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .tseg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .14), 0 0 0 .5px rgb(0 0 0 / .06); }
+
+  .view { position: absolute; inset: 0; display: none; }
+  .view.on { display: grid; }
+  .col { overflow-y: auto; padding-top: var(--tb); overscroll-behavior: contain; min-width: 0; scroll-padding-top: calc(var(--tb) + 30px); }
+
+  /* ══ Lista */
+  #v-list { grid-template-columns: minmax(260px, 320px) 1fr; }
+  .list { background: var(--bg); border-right: 1px solid var(--sep); padding-bottom: 16px; }
+  .list:focus { outline: none; }
+  .gh { position: sticky; top: 0; z-index: 1; padding: 10px 20px 4px; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+        color: var(--label-2); background: rgb(255 255 255 / .86); backdrop-filter: blur(12px); display: flex; justify-content: space-between; }
+  .gh span { font-weight: 400; }
+  .row { position: relative; margin: 0 8px; padding: 9px 12px; border-radius: 8px; display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 1px; }
+  .row::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px; background: var(--sep); }
+  .row:last-child::after, .row[aria-selected="true"]::after, .row:has(+ .row[aria-selected="true"])::after, .row:has(+ .gh)::after { display: none; }
+  .row .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .r { font-size: 13px; color: var(--label-2); white-space: nowrap; }
+  .row .r.late { color: var(--red); font-weight: 600; }
+  .row .r.soon { color: var(--orange); font-weight: 600; }
+  .row .r.ok { color: var(--green); }
+  .row .s { grid-column: 1 / -1; font-size: 13px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row:hover { background: rgb(0 0 0 / .035); }
+  .row[aria-selected="true"] { background: rgb(0 0 0 / .08); }
+  .list:focus-within .row[aria-selected="true"] { background: var(--accent); }
+  .list:focus-within .row[aria-selected="true"] * { color: var(--on-accent) !important; }
+  .empty-l { padding: 40px 24px; text-align: center; color: var(--label-2); font-size: 13px; }
+
+  /* ══ Akta */
+  .detail { background: var(--grouped); }
+  .dt { max-width: 640px; margin: 0 auto; padding: 24px 32px 48px; will-change: transform; }
+  .head { display: flex; gap: 14px; align-items: center; }
+  .head .mono { width: 44px; height: 44px; font-size: 15px; }
+  .head h2 { font: 700 22px/27px var(--f-disp); letter-spacing: -.02em; }
+  .head p { color: var(--label-2); font-size: 13px; }
+  .back { display: none; margin: 0 0 8px -8px; color: var(--accent); }
+  .prog { margin: 22px 0 6px; display: flex; gap: 4px; }
+  .prog span { flex: 1; height: 6px; border-radius: 3px; background: var(--fill-2); }
+  .prog span.done { background: var(--accent); }
+  .prog span.now { background: color-mix(in srgb, var(--accent) 45%, white); }
+  .prog-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--label-2); gap: 12px; }
+  .prog-l b { color: var(--label); font-weight: 600; }
+  .due { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--label-2); flex-wrap: wrap; }
+  .due b { font-weight: 600; }
+  .due.late b, .due.late svg { color: var(--red); }
+  .due.soon b, .due.soon svg { color: var(--orange); }
+  .due.okk b, .due.okk svg { color: var(--green); }
+  .acts { display: flex; gap: 8px; align-items: center; margin: 18px 0 26px; flex-wrap: wrap; }
+  .btn { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--fill); font-size: 14px; font-weight: 500;
+         display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: transform 140ms ease-out, background-color 120ms; }
+  .btn:hover { background: var(--fill-2); }
+  .btn:active { transform: scale(.97); transition-duration: 0ms; }
+  .btn.pro { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .btn.pro:hover { background: var(--accent-2); }
+  .btn.danger { background: var(--red); color: #fff; font-weight: 600; }
+  .btn[disabled] { opacity: .45; pointer-events: none; }
+  .acts .ib { background: var(--fill); }
+  .grp-t { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: var(--label-2); padding: 0 14px 6px; }
+  .grp-t button { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; }
+  .grp-t button:hover { text-decoration: underline; }
+  .group { background: var(--bg); border-radius: 10px; margin-bottom: 22px; overflow: hidden; }
+  .group > * + * { border-top: 1px solid var(--sep); margin-left: 14px; padding-left: 0 !important; }
+  .kv { display: flex; justify-content: space-between; gap: 16px; padding: 0 14px; min-height: 40px; align-items: center; font-size: 14px; }
+  .kv .v { color: var(--label-2); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .v.miss { font-style: italic; }
+  .kv .ok { color: var(--green); display: inline-flex; gap: 5px; align-items: center; }
+  .kv .no { color: var(--orange); }
+  .kv .warn { color: var(--red); }
+  .kv .in { border: 0; background: none; text-align: right; color: var(--label); min-width: 0; width: 55%; height: 32px; padding: 0 2px; }
+  .kv .in::placeholder { color: var(--label-2); }
+  .kv .in:focus { outline: none; }
+  .kv:has(.in:focus) { box-shadow: inset 0 -2px 0 var(--accent); }
+  .kv select.in { text-align-last: right; }
+  .kv .lab small { color: var(--label-2); font-size: 12px; }
+  .kv.click:hover { background: var(--fill); }
+  .kv .copy { border: 0; background: var(--fill); border-radius: 6px; height: 24px; padding: 0 8px; font-size: 12px; margin-left: 8px; }
+  details.group summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; min-height: 40px; }
+  details.group summary::-webkit-details-marker { display: none; }
+  details.group summary svg { color: var(--label-2); transition: rotate 200ms ease; }
+  details.group[open] summary svg { rotate: 90deg; }
+  .hist { list-style: none; font-size: 13px; padding: 4px 14px 10px 0; }
+  .hist li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 5px 0; }
+  .hist time, .hist i { color: var(--label-2); font-style: normal; }
+  .note-box { background: var(--accent-soft); color: var(--accent-2); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin: 0 0 18px; }
+  .note-box.warn { background: var(--orange-soft); color: var(--orange); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fill); border-radius: 8px; padding: 2px; margin: 10px 14px; position: relative; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 13px; font-weight: 500; position: relative; z-index: 1; padding: 0 6px; }
+  .seg .thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .14), 0 0 0 .5px rgb(0 0 0 / .06); }
+  .seg:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { width: 100%; border: 0; resize: none; min-height: 60px; padding: 10px 14px; font-size: 14px; background: none; display: block; }
+  .note:focus { outline: none; }
+  .group:has(.note:focus) { box-shadow: 0 0 0 2px var(--accent); }
+  .hint { font-size: 12px; color: var(--label-2); margin: -14px 14px 22px; }
+  .chk { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 38px; font-size: 14px; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+  .chk .tag, .tag { margin-left: auto; font-size: 11.5px; color: var(--label-2); border: 1px solid var(--sep); border-radius: 4px; padding: 0 5px; line-height: 17px; }
+
+  /* ══ Táblázat + inspector (Nyilvántartás) */
+  #v-table { grid-template-columns: 1fr var(--insp, 0px); }
+  .tbl-wrap { overflow: auto; height: 100%; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
+  th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12px; font-weight: 600; color: var(--label-2);
+       height: 28px; padding: 0 12px; background: rgb(255 255 255 / .86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--sep); white-space: nowrap; }
+  td { height: 32px; padding: 0 12px; white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 20px; }
+  th.num, td.num { text-align: right; }
+  tbody { user-select: none; }
+  tbody tr:nth-child(even) td { background: #F6F7F7; }
+  tbody tr[aria-selected="true"] td { background: var(--accent); color: var(--on-accent); }
+  tbody tr[aria-selected="true"] td * { color: var(--on-accent) !important; }
+  td .late { color: var(--red); font-weight: 600; }
+  td .soon { color: var(--orange); font-weight: 600; }
+  td .dim { color: var(--label-2); }
+  #tbl:focus { outline: none; }
+  .insp { background: var(--grouped); border-left: 1px solid var(--sep); overflow-y: auto; padding-top: var(--tb); min-width: 0; }
+  .insp .dt { padding: 18px 16px 32px; }
+  .insp .head h2 { font-size: 18px; line-height: 22px; }
+  .insp .head .mono { width: 36px; height: 36px; font-size: 13px; }
+
+  .full { overflow-y: auto; padding-top: var(--tb); background: var(--grouped); }
+  .full .dt { max-width: 900px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .grid-j { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .grid-j th { position: static; background: none; backdrop-filter: none; text-align: center; padding: 6px 8px; }
+  .grid-j th:first-child, .grid-j td:first-child { text-align: left; padding-left: 14px; }
+  .grid-j td { text-align: center; height: 36px; border-top: 1px solid var(--sep); padding: 0 8px; }
+  .grid-j input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  /* ══ Menü (popover) */
+  [popover] { inset: auto; position: fixed; margin: 0; border: 0; padding: 5px; min-width: 220px; border-radius: 9px;
+              background: rgb(255 255 255 / .88); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow-menu);
+              outline: .5px solid rgb(0 0 0 / .08);
+              opacity: 0; scale: .96; transition: opacity 140ms ease-out, scale 180ms cubic-bezier(.2,.9,.25,1), display 180ms allow-discrete, overlay 180ms allow-discrete; }
+  [popover]:popover-open { opacity: 1; scale: 1; }
+  @starting-style { [popover]:popover-open { opacity: 0; scale: .96; } }
+  [popover] button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: none; text-align: left; font-size: 13.5px; }
+  [popover] button:hover, [popover] button:focus-visible { background: var(--accent); color: var(--on-accent); outline: none; }
+  [popover] button .k { margin-left: auto; font-size: 12px; opacity: .7; }
+  [popover] hr { border: 0; height: 1px; background: var(--sep); margin: 5px 10px; }
+  [popover] .danger { color: var(--red); }
+  [popover] .meta { font-size: 12px; color: var(--label-2); padding: 4px 10px; }
+  #m-bell { width: 340px; }
+  #m-bell .n { display: block; padding: 7px 10px; border-radius: 6px; font-size: 13px; line-height: 17px; }
+  #m-bell .n:hover { background: var(--fill); }
+  #m-bell .n small { display: block; color: var(--label-2); font-size: 12px; }
+
+  /* ══ Lap (sheet) */
+  .scrim { position: fixed; inset: 0; background: rgb(20 24 25); opacity: 0; pointer-events: none; z-index: 10; }
+  .sheet { position: fixed; z-index: 11; top: 56px; width: 620px; max-height: calc(100vh - 72px);
+           background: #fff; border-radius: 14px; box-shadow: var(--shadow-sheet); display: grid; grid-template-rows: auto 1fr auto;
+           visibility: hidden; opacity: 0; }
+  .sheet header { padding: 18px 22px 10px; }
+  .sheet h2 { font: 700 18px/22px var(--f-disp); letter-spacing: -.015em; }
+  .sheet header p { font-size: 13px; color: var(--label-2); margin-top: 2px; }
+  .sheet .body { overflow-y: auto; padding: 4px 22px 14px; background: var(--grouped); border-block: 1px solid var(--sep); }
+  .sheet .lbl { font-size: 13px; font-weight: 600; color: var(--label-2); padding: 12px 14px 6px; }
+  .sheet .group { margin-bottom: 4px; }
+  .tokens { background: #fff; border-radius: 10px; padding: 7px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; }
+  .tok { display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 4px 0 10px; border-radius: 13px; background: var(--accent-soft); color: var(--accent-2); font-size: 13px; font-weight: 600; }
+  .tok button { width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; }
+  .tok button:hover { background: rgb(11 107 94 / .18); }
+  .tokens input { flex: 1; min-width: 160px; border: 0; height: 28px; padding: 0 6px; font-size: 14px; background: none; }
+  .tokens input:focus { outline: none; }
+  .tokens:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  .sheet footer { display: flex; align-items: center; gap: 10px; padding: 12px 22px; }
+  .sheet footer .sum { flex: 1; font-size: 13px; color: var(--label-2); line-height: 17px; }
+  .sheet footer .sum b { color: var(--label); font-size: 14px; }
+
+  /* ══ HUD és kattintásszámláló */
+  .hud { position: fixed; z-index: 20; left: 50%; bottom: 22px; display: flex; align-items: center; gap: 6px; height: 40px;
+         padding: 0 6px 0 18px; border-radius: 20px; background: rgb(30 33 34 / .84); backdrop-filter: blur(20px) saturate(160%);
+         color: #fff; font-size: 13.5px; box-shadow: 0 8px 24px rgb(0 0 0 / .2); opacity: 0; pointer-events: none; translate: -50% 0; white-space: nowrap; }
+  .hud span { margin-right: 8px; }
+  .hud button { border: 0; background: none; color: #8FE3D2; font-weight: 600; height: 28px; padding: 0 10px; border-radius: 14px; }
+  .hud button:hover { background: rgb(255 255 255 / .1); }
+  .clicks { position: fixed; z-index: 21; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 16px;
+            background: #fff; box-shadow: var(--shadow-menu); font-size: 13px; }
+  .clicks b { font-size: 16px; min-width: 20px; text-align: right; }
+  .clicks button { border: 0; background: var(--fill); border-radius: 12px; height: 24px; padding: 0 10px; font-size: 12px; }
+
+  /* ══ Keskeny ablak */
+  @media (max-width: 999px) {
+    .win { grid-template-columns: 0 1fr; }
+    .side { position: fixed; z-index: 5; top: 8px; bottom: 8px; left: 8px; width: var(--side-w); border-radius: 12px;
+            background: rgb(236 239 239 / .80); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--shadow-menu); outline: .5px solid rgb(0 0 0 / .08); }
+    #v-table { grid-template-columns: 1fr; }
+    .insp { position: absolute; right: 0; top: 0; bottom: 0; width: min(340px, 90%); box-shadow: var(--shadow-menu); z-index: 1; }
+    .cols2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 759px) {
+    #v-list { grid-template-columns: 1fr; }
+    #v-list .detail { display: none; }
+    #v-list.open .list { display: none; }
+    #v-list.open .detail { display: block; }
+    .back { display: inline-flex; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .tb, .gh, th, [popover] { backdrop-filter: none !important; background: #fff; }
+    .side { backdrop-filter: none !important; background: var(--side) !important; }
+    .hud { background: #1E2122; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    :root { --sep: rgb(0 0 0 / .45); --label-2: #3A4043; --fill: rgb(0 0 0 / .10); }
+    .tb, .gh, th { background: #fff; backdrop-filter: none; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.6 8.2 1.7 1.7 3.2-3.4"/></symbol>
+  <symbol id="i-case" viewBox="0 0 16 16"><rect x="2" y="4.5" width="12" height="9" rx="1.6"/><path d="M6 4.5V3.4c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v1.1M2 8.5h12"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 16 16"><rect x="2.5" y="6" width="11" height="7.5" rx="1.5"/><path d="M4 4h8M5.5 2h5"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 16 16"><path d="M2 6.2 8 2.5l6 3.7M3 6.5v6M6.3 6.5v6M9.7 6.5v6M13 6.5v6M2 13.5h12"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6"/><path d="M2.2 6.4h11.6M5.4 1.8v2.6M10.6 1.8v2.6M6 10l1.4 1.4L10.2 8.6"/></symbol>
+  <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5.6" r="2.3"/><path d="M1.8 13.2c0-2.3 1.9-3.6 4.2-3.6s4.2 1.3 4.2 3.6"/><path d="M10.6 3.6a2.1 2.1 0 1 1 0 4.1M11.6 9.7c1.6.3 2.6 1.5 2.6 3.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.2 1.5"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 16 16"><path d="M6.5 2.5h-3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 5l3 3-3 3M13 8H6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z"/><circle cx="5.4" cy="5.4" r=".9"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5h3.5M6.2 8.2h4M6.2 10.8h4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="M6 2.8v10.4M3.6 5.4h.8M3.6 7.4h.8"/></symbol>
+  <symbol id="i-compose" viewBox="0 0 16 16"><path d="M7.5 2.8H4a1.5 1.5 0 0 0-1.5 1.5V12A1.5 1.5 0 0 0 4 13.5h7.7a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M12.2 1.9a1.3 1.3 0 0 1 1.9 1.9L8.3 9.6l-2.5.6.6-2.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4"/><path d="m10.3 10.3 3.2 3.2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.6" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.4" cy="8" r=".6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.6M8 11h0"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.3a4 4 0 0 1 8 0V11l1 1.4H3z"/><path d="M6.6 14a1.5 1.5 0 0 0 2.8 0"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol>
+</svg>
+
+<div class="win" id="win">
+  <aside class="side" id="side" aria-label="Oldalsáv">
+    <div class="side-in">
+      <div class="side-top">DocGen</div>
+      <nav id="nav"></nav>
+      <div class="side-foot">
+        <button class="acct" popovertarget="m-acct"><span class="mono" id="acct-mono">KA</span><span class="who"><b id="acct-nev" style="font-weight:600">Kiss Anna</b><span id="acct-sub">Mentve 14:02</span></span></button>
+        <button class="ib" id="bell" aria-label="Értesítések, 3 új" popovertarget="m-bell" style="position:relative"><svg class="i"><use href="#i-bell"/></svg></button>
+        <button class="ib" aria-label="Beállítások" data-view="beall" id="gear"><svg class="i"><use href="#i-gear"/></svg></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="banner" id="banner" hidden><span id="banner-t"></span><span style="flex:1"></span><button id="banner-x">Vissza a saját nézetemre</button></div>
+    <div class="stage">
+      <header class="tb" id="tb">
+        <button class="ib" id="sb-btn" aria-label="Oldalsáv (Ctrl+\)" title="Oldalsáv (Ctrl+\)"><svg class="i"><use href="#i-sidebar"/></svg></button>
+        <div class="ttl"><h1 id="ttl"></h1><p id="sub"></p></div>
+        <span class="grow"></span>
+        <div class="tseg" id="hseg" hidden></div>
+        <button class="ib" id="act-iratok" title="Iratok készítése (Ctrl+I)"><svg class="i"><use href="#i-compose"/></svg><span class="lbl">Iratok</span></button>
+        <button class="ib" id="act-new" title="Új (Ctrl+N)"><svg class="i"><use href="#i-plus"/></svg><span class="lbl" id="act-new-l"></span></button>
+        <button class="ib" id="act-more" aria-label="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>
+        <div class="tsearch"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Keresés" aria-label="Keresés (/)"></div>
+      </header>
+      <section class="view" id="v-list" aria-label="Lista és akta">
+        <div class="col list" id="list" role="listbox" tabindex="0" aria-label="Lista"></div>
+        <div class="col detail" id="detail"><div class="dt" id="dt"></div></div>
+      </section>
+      <section class="view" id="v-table" aria-label="Nyilvántartás">
+        <div class="tbl-wrap col" id="tblwrap"><table id="tbl" tabindex="0" aria-label="Dolgozók" aria-multiselectable="true"></table></div>
+        <aside class="insp" id="insp" aria-label="Adatlap" hidden><div class="dt" id="insp-dt"></div></aside>
+      </section>
+      <section class="view full col" id="v-full"><div class="dt" id="full-dt"></div></section>
+    </div>
+  </main>
+</div>
+
+<!-- Menük -->
+<div popover id="m-acct">
+  <div class="meta" id="m-acct-meta"></div>
+  <button data-m="viewas">Megnézem úgy, mint…</button>
+  <button data-m="helyettes">Helyettesítés…</button>
+  <button data-m="kattint">Kattintásszámláló</button>
+  <hr><div class="meta">v10.141 · Mentve 14:02</div>
+  <button data-m="kilep">Kilépés</button>
+</div>
+<div popover id="m-viewas">
+  <div class="meta">Felület megnézése egy másik szinten, kilépés nélkül</div>
+  <button data-role="admin">Kiss Anna — Legfőbb admin</button>
+  <button data-role="ugyintezo">Szabó Éva — Ügyintéző</button>
+  <button data-role="vezeto">Varga Péter — Vezető</button>
+</div>
+<div popover id="m-bell">
+  <div class="meta" style="display:flex;justify-content:space-between"><b style="color:var(--label)">Értesítések</b><button data-m="olvasott" style="width:auto;min-height:20px;padding:0 6px;color:var(--accent)">Mind olvasott</button></div>
+  <a class="n" data-goto="hossz:h0"><b>Nguyễn Thị Hạnh</b> engedélye lejárt, nincs döntés<small>Hosszabbítások · ma</small></a>
+  <a class="n" data-goto="teendok:u0"><b>Dela Cruz Angelica</b>: az ügyintézési határidő lejárt<small>Teendők · 5 napja</small></a>
+  <a class="n" data-goto="hossz:h2"><b>Varga Péter</b> döntött: Lê Quốc Bảo — hosszabbítjuk<small>Döntésnapló · tegnap</small></a>
+</div>
+<div popover id="m-more"></div>
+<div popover id="m-akta"></div>
+
+<!-- Lap -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <header><h2 id="sh-t"></h2><p id="sh-p"></p></header>
+  <div class="body" id="sh-body"></div>
+  <footer><div class="sum" id="sh-sum"></div><button class="btn" id="sh-cancel">Mégse</button><button class="btn pro" id="sh-ok"></button></footer>
+</div>
+
+<div class="hud" id="hud" role="status"><span id="hud-t"></span><button id="hud-open" hidden>Megnyitás</button><button id="hud-undo" hidden>Visszavonás</button></div>
+<div class="clicks" id="clicks" hidden><span>Kattintás</span><b id="clicks-n">0</b><button id="clicks-0">Nullázás</button></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+/* ══ Rugó: állapota az aktuális érték + sebesség, bármikor új célt kaphat (apple-design 3–4.) */
+function Spring(x, apply, { response = .35, damping = 1 } = {}) {
+  let v = 0, target = x, raf = 0, last = 0;
+  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response;
+  const step = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    for (let i = 0; i < 4; i++) { const h = dt / 4, a = -k * (x - target) - c * v; v += a * h; x += v * h; }
+    if (Math.abs(x - target) < .001 && Math.abs(v) < .01) { x = target; v = 0; raf = 0; apply(x, true); return; }
+    apply(x, false); raf = requestAnimationFrame(step);
+  };
+  return {
+    get value() { return x; }, get target() { return target; },
+    to(t) { target = t; if (REDUCED) { cancelAnimationFrame(raf); raf = 0; x = t; v = 0; apply(x, true); return; }
+            if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } },
+    set(val) { cancelAnimationFrame(raf); raf = 0; x = target = val; v = 0; apply(x, true); },
+  };
+}
+
+/* ══ Adatok */
+const MA = '2026-12-02';
+const HO = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
+const rovid = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${y === '2026' ? '' : y + '. '}${HO[+m - 1]} ${+d}.`; };
+const plusz = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const monogram = n => n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const LEP = ['Előkészítés', 'Beadva', 'Hiánypótlás', 'Elbírálás alatt', 'Lezárva'];
+const TIP = { vm: 'Vendégmunkás-tartózkodási engedély kiadása', sz: 'Szálláshelyváltozás bejelentése', nk: 'Nemzeti Kártya kiadása',
+              mv: 'Munkaviszony megkezdésének bejelentése', th: 'Tartózkodási engedély meghosszabbítása' };
+const SABLON = { th: ['Tartózkodási engedély kérelem', 'Alap adatlap', 'TAJ-meghatalmazás'], mv: ['Bejelentő lap', 'Alap adatlap'],
+                 vm: ['Alap adatlap', 'Tartózkodási engedély kérelem', 'Kétnyelvű nyilatkozat'], sz: ['Szálláshely-bejelentő'], nk: ['Alap adatlap', 'Kétnyelvű nyilatkozat'] };
+const MINDEN = ['Alap adatlap', 'Kétnyelvű nyilatkozat', 'Tartózkodási engedély kérelem', 'Bejelentő lap', 'Szálláshely-bejelentő',
+                'Munkáltatói igazolás', 'TAJ-meghatalmazás', 'TAJ-igénylőlap (NYT.53)', 'TAJ-megrendelő (NYT.52)'];
+const PDF = new Set(['TAJ-meghatalmazás', 'TAJ-igénylőlap (NYT.53)', 'TAJ-megrendelő (NYT.52)']);
+const ME = { admin: 'Kiss Anna', ugyintezo: 'Szabó Éva', vezeto: 'Varga Péter' };
+
+let uid = 0;
+const ugy = (n, tk, s, eh, ik, d, tsz, kesz = []) => ({ id: 'u' + uid++, kind: 'ugy', n, tk, t: TIP[tk], s, eh, ik, d, tsz, hat: d == null ? '' : plusz(MA, d),
+  kesz: new Set(kesz), hist: [[s >= 1 ? 'nov. 12.' : 'nov. 28.', 'Ügy megnyitva', 'Kiss Anna']].concat(s >= 1 ? [['nov. 20.', 'Beadva', 'Szabó Éva']] : [], s >= 2 ? [['nov. 26.', 'Hiánypótlási felhívás, 15 nap', 'Szabó Éva']] : []) });
+const UGYEK = [
+  ugy('Dela Cruz Angelica', 'vm', 0, 'EH16262620', '', -5, '40177'),
+  ugy('Sharma Priya', 'nk', 1, 'EH16262622', '', 1, '40219', ['Alap adatlap', 'Kétnyelvű nyilatkozat']),
+  ugy('Al-Hassan Omar', 'mv', 0, 'EH16262640', '', 1, '40240'),
+  ugy('Haddad Lina', 'mv', 0, '', '', 2, '40247'),
+  ugy('Mendoza Carlos', 'mv', 0, '', '', 3, '40254', ['Bejelentő lap']),
+  ugy('Hoàng Đức Anh', 'th', 2, 'EH16262605', 'IK-2026/1188', 9, '40128', ['Tartózkodási engedély kérelem', 'Alap adatlap']),
+  ugy('Vũ Ngọc Lan', 'th', 3, 'EH16262606', 'IK-2026/1102', 38, '40135', SABLON.th),
+  ugy('Kovalenko Oleksandr', 'th', 1, 'EH16262607', 'IK-2026/1240', 52, '40142', SABLON.th),
+  ugy('Lê Quốc Bảo', 'th', 0, 'EH16262602', '', null, '40114', ['Tartózkodási engedély kérelem']),
+  ugy('Phạm Thu Trang', 'th', 1, 'EH16262604', '', null, '40121', SABLON.th),
+  ugy('Shevchenko Iryna', 'th', 0, '', '', null, '40149'),
+];
+const KOTEG = [{ id: 'k0', kind: 'koteg', n: 'Szálláshelyváltozás — Győr, Ipar u. 4.', tk: 'sz', t: TIP.sz, s: 0, d: -4, hat: plusz(MA, -4),
+  tagok: ['Saputra Agus', 'Hidayat Rina', 'Rahman Mohammad Abdur', 'Akter Shirin', 'Gurung Bishnu'], kesz: new Set(['Hidayat Rina', 'Akter Shirin']), hist: [['nov. 26.', 'Tömeges ügy megnyitva, 5 dolgozó', 'Kiss Anna']] }];
+const ATUT = [
+  { id: 'a0', kind: 'atut', n: 'Díjak — december 2.', nyitott: true, tetelek: [['Kovalenko Oleksandr', 'Hosszabbítás', 6000], ['Vũ Ngọc Lan', 'Hosszabbítás', 6000], ['Sharma Priya', 'Nemzeti Kártya', 9500], ['Hoàng Đức Anh', 'Hosszabbítás', 6000, 'nincs számlaszám']] },
+  { id: 'a1', kind: 'atut', n: 'Díjak — november 18.', nyitott: false, tetelek: [['Phạm Thu Trang', 'Hosszabbítás', 6000], ['Trần Văn Minh', 'Hosszabbítás', 6000]] },
+];
+const SAV = ['Lejárt', 'Már nem adható be', 'Csak vis maior', 'Utolsó lehetőség', 'Késésben', 'Döntés esedékes'];
+const HOSSZ = [
+  ['Nguyễn Thị Hạnh', '40100', 'Varga Péter', 'Molnár Zsófia', '2026-11-19'], ['Trần Văn Minh', '40107', 'Molnár Zsófia', 'Varga Péter', '2026-11-28'],
+  ['Lê Quốc Bảo', '40114', '—', 'Varga Péter', '2026-12-06'], ['Al-Hassan Omar', '40240', 'Molnár Zsófia', 'Molnár Zsófia', '2026-12-06'],
+  ['Phạm Thu Trang', '40121', 'Varga Péter', 'Varga Péter', '2026-12-12'], ['Haddad Lina', '40247', 'Varga Péter', '—', '2026-12-12'],
+  ['Hoàng Đức Anh', '40128', 'Molnár Zsófia', 'Molnár Zsófia', '2026-12-19'], ['Mendoza Carlos', '40254', 'Varga Péter', 'Varga Péter', '2026-12-19'],
+  ['Vũ Ngọc Lan', '40135', 'Varga Péter', '—', '2026-12-27'], ['Kovalenko Oleksandr', '40142', 'Varga Péter', 'Varga Péter', '2027-01-03'],
+  ['Ivanova Svetlana', '40261', '—', 'Molnár Zsófia', '2027-01-03'], ['Shevchenko Iryna', '40149', 'Molnár Zsófia', 'Varga Péter', '2027-01-11'],
+  ['Kowalczyk Anna', '40268', 'Molnár Zsófia', 'Molnár Zsófia', '2027-02-14'], ['Popescu Ion', '40275', 'Varga Péter', 'Varga Péter', '2027-03-20'],
+].map(([n, tsz, kv, k2, lej], i) => ({ id: 'h' + i, kind: 'hossz', n, tsz, kv, k2, lej, d: Math.round((new Date(lej) - new Date(MA)) / 864e5), dont: null }));
+HOSSZ.push(...[['Bondarenko Dmytro', '40156', 'Varga Péter', 'Varga Péter', '2027-01-24', 'Igen', 'Varga Péter'], ['Santos Mark', '40184', 'Molnár Zsófia', 'Molnár Zsófia', '2027-02-02', 'Nem', 'Molnár Zsófia']]
+  .map(([n, tsz, kv, k2, lej, dont, ki], i) => ({ id: 'hd' + i, kind: 'hossz', n, tsz, kv, k2, lej, d: Math.round((new Date(lej) - new Date(MA)) / 864e5), dont, ki, mikor: 'nov. 30.' })));
+const savOf = h => h.d < 0 ? 0 : h.d <= 14 ? 1 : h.d <= 44 ? 2 : h.d <= 59 ? 3 : h.d <= 89 ? 4 : 5;
+
+const NEMZ = ['vietnámi', 'ukrán', 'filippínó', 'indonéz', 'nepáli', 'indiai'], MUNK = ['gépkezelő', 'operátor', 'raktári dolgozó', 'minőségellenőr', 'targoncavezető', 'karbantartó'];
+const NEVEK = ['Nguyễn Thị Hạnh', 'Trần Văn Minh', 'Lê Quốc Bảo', 'Phạm Thu Trang', 'Hoàng Đức Anh', 'Vũ Ngọc Lan', 'Kovalenko Oleksandr', 'Shevchenko Iryna', 'Bondarenko Dmytro',
+  'Ковальчук Олександр', 'Мельник Наталія', 'Dela Cruz Angelica', 'Santos Mark', 'Saputra Agus', 'Hidayat Rina', 'Gurung Bishnu', 'Tamang Sita', 'Sharma Priya',
+  'Chowdhury Tanvir', 'Nyambura Grace', 'Al-Hassan Omar', 'Haddad Lina', 'Mendoza Carlos', 'Ivanova Svetlana', 'Kowalczyk Anna', 'Popescu Ion', 'Bauer Tomasz', 'Novák Petra'];
+const DOLG = NEVEK.map((n, i) => {
+  const h = HOSSZ.find(x => x.n === n), u = UGYEK.find(x => x.n === n);
+  return { id: 'd' + i, kind: 'dolg', n, tsz: String(40100 + i * 7), szul: `${1980 + i % 12}-${String(1 + i % 12).padStart(2, '0')}-${String(10 + i % 18)}`,
+    nemz: NEMZ[i % 6], munk: MUNK[i % 6], lej: h ? h.lej : plusz(MA, 120 + i * 11), kv: h ? h.kv : (i % 4 ? 'Varga Péter' : '—'), kil: i >= 26,
+    bank: i % 9 === 4 ? '' : `11773016-0000${1000 + i}`, cim: `Győr, Ipar u. ${4 + i % 9}.` };
+});
+DOLG.forEach(p => p.d = Math.round((new Date(p.lej) - new Date(MA)) / 864e5));
+const nyitottUgy = n => UGYEK.find(u => u.n === n && u.s < 4) || (KOTEG.find(k => k.tagok.includes(n) && k.s < 4));
+
+/* ══ Szerepkörök: ugyanaz a felület, a jog dönti el, mi látszik (TERV 1.2) */
+const ROLES = {
+  admin:     { nev: 'Kiss Anna', szint: 'Legfőbb admin', views: null, beall: null },
+  ugyintezo: { nev: 'Szabó Éva', szint: 'Ügyintéző', views: ['teendok', 'ugyek', 'tomeges', 'atutal', 'hossz', 'dolgozok', 'lejaro', 'kilepett', 'u-th', 'u-mv', 'u-egy', 'beall'], beall: ['eh', 'verzio'] },
+  vezeto:    { nev: 'Varga Péter', szint: 'Vezető', views: ['hossz', 'allapot', 'beall'], beall: ['verzio'] },
+};
+const st = { role: 'admin', view: 'teendok', sel: {}, q: '', tsel: new Set(), hmode: 'var', viewas: false };
+const can = v => !ROLES[st.role].views || ROLES[st.role].views.includes(v);
+
+/* Teendők: a határidős ügyek + a nem ügyhöz kötött tételek, soronként egy művelettel */
+const EXTRA = [
+  { id: 'x0', kind: 'nincs', n: 'Ivanova Svetlana', lej: '2027-01-03', d: 32 },
+  { id: 'x1', kind: 'nincs', n: 'Kowalczyk Anna', lej: '2027-02-14', d: 74 },
+  { id: 'x2', kind: 'vez', n: 'Lê Quốc Bảo' },
+];
+
+const VIEWS = {
+  teendok:  { cim: 'Teendők', ikon: 'i-check', mod: 'lista', items: () => [...UGYEK.filter(u => u.s < 4 && u.d != null && u.d <= 7), ...KOTEG.filter(k => k.s < 4 && k.d <= 7), ...EXTRA.filter(x => !x.kesz)] },
+  ugyek:    { cim: 'Minden ügy', ikon: 'i-case', mod: 'lista', items: () => [...UGYEK, ...KOTEG] },
+  tomeges:  { cim: 'Tömeges ügyek', ikon: 'i-stack', mod: 'lista', items: () => KOTEG },
+  atutal:   { cim: 'Átutalások', ikon: 'i-bank', mod: 'lista', items: () => ATUT },
+  hossz:    { cim: 'Hosszabbítások', ikon: 'i-cal', mod: 'lista', items: () => HOSSZ.filter(h => (st.hmode === 'var' ? !h.dont : h.dont) && (st.role !== 'vezeto' || h.kv === ME.vezeto || h.k2 === ME.vezeto)) },
+  dolgozok: { cim: 'Aktív dolgozók', ikon: 'i-people', mod: 'tabla', items: () => DOLG.filter(p => !p.kil) },
+  lejaro:   { cim: 'Lejáró engedélyek', ikon: 'i-clock', mod: 'tabla', items: () => DOLG.filter(p => !p.kil && p.d <= 90) },
+  kilepett: { cim: 'Kilépettek', ikon: 'i-exit', mod: 'tabla', items: () => DOLG.filter(p => p.kil) },
+  'u-th':   { cim: 'Hosszabbítás', ikon: 'i-tag', mod: 'lista', items: () => UGYEK.filter(u => u.tk === 'th') },
+  'u-mv':   { cim: 'Munkaviszony', ikon: 'i-tag', mod: 'lista', items: () => UGYEK.filter(u => u.tk === 'mv') },
+  'u-egy':  { cim: 'Egyéb ügyek', ikon: 'i-tag', mod: 'lista', items: () => [...UGYEK.filter(u => !['th', 'mv'].includes(u.tk)), ...KOTEG] },
+  iratok:   { cim: 'Iratok (szakértő)', ikon: 'i-doc', mod: 'full' },
+  allapot:  { cim: 'Ügyállás', ikon: 'i-eye', mod: 'lista', items: () => DOLG.filter(p => !p.kil && p.kv === ME.vezeto).map(p => ({ ...p, kind: 'allapot', u: nyitottUgy(p.n) })) },
+  beall:    { cim: 'Beállítások', mod: 'lista', items: () => BEALL.filter(b => !ROLES[st.role].beall || ROLES[st.role].beall.includes(b.id)) },
+};
+const SZAKASZ = [['Munka', ['teendok', 'ugyek', 'tomeges', 'atutal', 'hossz']], ['Nyilvántartás', ['dolgozok', 'lejaro', 'kilepett']],
+                 ['Ügytípusok', ['u-th', 'u-mv', 'u-egy']], ['Vezetőknek', ['allapot']], ['Eszközök', ['iratok']]];
+const NAVHIDE = { admin: ['allapot'] };   // az adminnak az Ügyállás felesleges (mindent lát)
+
+function rajzNav() {
+  const hide = NAVHIDE[st.role] || [];
+  $('#nav').innerHTML = SZAKASZ.map(([cim, ids]) => {
+    const l = ids.filter(id => can(id) && !hide.includes(id)); if (!l.length) return '';
+    return `<h3>${cim}</h3>` + l.map(id => {
+      const xs = VIEWS[id].items ? VIEWS[id].items() : [], n = id === 'atutal' ? xs.filter(a => a.nyitott).length : xs.length;
+      const lej = ['teendok', 'hossz'].includes(id) && xs.some(x => x.d < 0);
+      return `<button class="nav-i" data-view="${id}" ${st.view === id ? 'aria-current="page"' : ''}><svg class="i"><use href="#${VIEWS[id].ikon}"/></svg>${VIEWS[id].cim}<span class="c ${lej ? 'alert' : ''}">${n || ''}</span></button>`;
+    }).join('');
+  }).join('');
+  $('#gear').hidden = !can('beall');
+}
+
+/* ══ Lista */
+const napTxt = d => d == null ? '' : d < 0 ? `${-d} napja lejárt` : d === 0 ? 'ma' : `${d} nap`;
+const napCls = (d, h = 7) => d == null ? '' : d < 0 ? 'late' : d <= h ? 'soon' : '';
+function csoport(x) {
+  if (st.view === 'beall') return [x.g, ['Felhasználók és jogok', 'Adatok', 'Egyéb'][x.g]];
+  switch (x.kind) {
+    case 'hossz': return st.hmode === 'var' ? [savOf(x), SAV[savOf(x)]] : [x.dont === 'Igen' ? 0 : 1, x.dont === 'Igen' ? 'Hosszabbítjuk' : 'Nem hosszabbítjuk'];
+    case 'atut': return x.nyitott ? [0, 'Nyitott'] : [1, 'Kifizetve'];
+    case 'nincs': return [5, 'Lejáró engedély, még nincs ügye'];
+    case 'vez': return [6, 'Közvetlen vezető hiányzik'];
+    case 'allapot': return x.u ? [0, 'Folyamatban lévő ügy'] : [1, 'Nincs folyamatban lévő ügy'];
+    default: return x.s === 4 ? [4, 'Lezárva'] : x.d == null ? [3, 'Még nincs határidő'] : x.d < 0 ? [0, 'Lejárt határidő'] : x.d <= 7 ? [1, 'Ezen a héten'] : [2, 'Később'];
+  }
+}
+function sorAdat(x) {
+  switch (x.kind) {
+    case 'hossz': return st.hmode === 'var' ? [x.n, napTxt(x.d), napCls(x.d, 14), `Lejár ${rovid(x.lej)} · K2: ${x.k2}`] : [x.n, x.mikor, '', `${x.ki} döntött`];
+    case 'atut': { const s = x.tetelek.reduce((a, t) => a + t[2], 0); return [x.n, `${s.toLocaleString('hu-HU')} Ft`, '', `${x.tetelek.length} tétel${x.tetelek.some(t => t[3]) ? ' · 1 hibás' : ''}`]; }
+    case 'koteg': return [x.n, x.s === 4 ? 'Lezárva' : napTxt(x.d), x.s === 4 ? 'ok' : napCls(x.d), `Tömeges, ${x.tagok.length} dolgozó: ${x.tagok.join(', ')}`];
+    case 'nincs': return [x.n, napTxt(x.d), napCls(x.d, 44), `Lejár ${rovid(x.lej)} — ügyet kell nyitni`];
+    case 'vez': return [x.n, '', '', 'A hozzárendelést a HR adja meg'];
+    case 'allapot': return [x.n, x.u ? LEP[x.u.s] : '', '', x.u ? x.u.t : 'Engedély lejár ' + rovid(x.lej)];
+    case 'beall': return [x.cim, '', '', x.al];
+    default: return [x.n, x.s === 4 ? (x.ered || 'Lezárva') : napTxt(x.d), x.s === 4 ? 'ok' : napCls(x.d), x.t];
+  }
+}
+function elemek() {
+  const q = st.q.toLowerCase(), xs = VIEWS[st.view].items();
+  return q ? xs.filter(x => [x.n, x.tsz, x.eh, x.t, ...(x.tagok || [])].join(' ').toLowerCase().includes(q)) : xs;
+}
+function rajzLista() {
+  const xs = elemek().sort((a, b) => csoport(a)[0] - csoport(b)[0] || (a.d ?? 1e9) - (b.d ?? 1e9));
+  if (!xs.some(x => x.id === st.sel[st.view])) st.sel[st.view] = xs[0]?.id;
+  let html = '', g = -1;
+  for (const x of xs) {
+    const [gi, gn] = csoport(x); if (gi !== g) { html += `<div class="gh" role="presentation">${gn}<span>${xs.filter(y => csoport(y)[0] === gi).length}</span></div>`; g = gi; }
+    const [t, r, rc, s] = sorAdat(x);
+    html += `<div class="row" role="option" id="${x.id}" aria-selected="${st.sel[st.view] === x.id}"><span class="t">${esc(t)}</span><span class="r ${rc}">${esc(r)}</span><span class="s">${esc(s)}</span></div>`;
+  }
+  $('#list').innerHTML = html || `<div class="empty-l">${st.q ? `Nincs találat erre: „${esc(st.q)}”.` : 'Itt most nincs teendő. Ami határidős, ide kerül.'}</div>`;
+  $('#list').setAttribute('aria-activedescendant', st.sel[st.view] || '');
+}
+const aktiv = () => elemek().find(x => x.id === st.sel[st.view]);
+
+/* ══ Akta — a tartalom a lépés irányából érkezik */
+let irany = 0;
+const atmenet = Spring(0, x => { $('#dt').style.transform = x ? `translateY(${x * 14}px)` : ''; $('#dt').style.opacity = 1 - Math.abs(x) * .7; }, { response: .32 });
+function rajzAkta() {
+  const x = aktiv();
+  $('#dt').innerHTML = x ? (AKTA[x.kind] || AKTA.ugy)(x) : `<p class="empty-l">Válassz a listából.</p>`;
+  $$('#dt .seg').forEach(kapcsolo);
+  if (irany) { atmenet.set(irany); atmenet.to(0); irany = 0; }
+}
+const ok = t => `<span class="ok"><svg class="i"><use href="#i-check"/></svg>${t || 'Kész'}</span>`;
+const kv = (k, v, cls = '') => `<div class="kv"><span class="lab">${k}</span><span class="v ${cls}">${v}</span></div>`;
+const fej = (mono, cim, al) => `<button class="ib back" data-back><svg class="i"><use href="#i-back"/></svg>Vissza</button>
+  <div class="head"><span class="mono">${esc(mono)}</span><div><h2>${esc(cim)}</h2><p>${al}</p></div></div>`;
+const hist = h => `<details class="group"><summary><span>Előzmények</span><svg class="i"><use href="#i-chev"/></svg></summary>
+  <ol class="hist">${h.slice().reverse().map(([t, s, w]) => `<li><time>${t}</time><span>${esc(s)} <i>— ${esc(w)}</i></span></li>`).join('')}</ol></details>`;
+const prog = s => `<div class="prog" aria-hidden="true">${LEP.map((_, i) => `<span class="${i < s || s === 4 ? 'done' : i === s ? 'now' : ''}"></span>`).join('')}</div>`;
+const due = (d, hat, h = 7) => d == null ? `<div class="due"><svg class="i"><use href="#i-clock"/></svg>Még nincs határidő — a hatósági átvétellel indul</div>`
+  : `<div class="due ${napCls(d, h) || ''}"><svg class="i"><use href="#${d < 0 ? 'i-alert' : 'i-clock'}"/></svg><b>${d < 0 ? `${-d} napja lejárt` : `${d} nap van hátra`}</b>· határidő ${rovid(hat)}</div>`;
+const menuGomb = (id, items) => `<button class="ib" aria-label="További műveletek" data-menu='${JSON.stringify(items).replace(/'/g, '&#39;')}'><svg class="i"><use href="#i-more"/></svg></button>`;
+
+/* A következő lépés: ahol adat kell, a mező az akta gombja fölött van — nincs külön ablak */
+function lepesBlokk(u) {
+  if (u.s === 0) return `<div class="grp-t"><span>Beadás</span></div><div class="group">
+      <div class="kv"><span class="lab">EH szám <small>(ha már megvan)</small></span><input class="in" id="f-eh" value="${esc(u.eh)}" placeholder="EH…"></div>
+      <div class="kv"><span class="lab">Beadás napja</span><input class="in" type="date" id="f-nap" value="${MA}"></div></div>
+    <div class="acts" style="margin-top:12px"><button class="btn pro" data-act="lep" title="Ctrl+Enter">Beadva rögzítése</button><button class="btn" data-act="iratok">Iratok…</button>
+      ${menuGomb('akta', ['Adatok szerkesztése', 'Enter Hungary adatai', 'Díj a kötegbe', '-', '!Ügy törlése…'])}</div>`;
+  if (u.s === 1 || u.s === 2) return `<div class="grp-t"><span>${u.s === 1 ? 'A hatóság válasza' : 'Hiánypótlás'}</span></div><div class="group">
+      ${u.ik ? '' : `<div class="kv"><span class="lab">Iktatószám</span><input class="in" id="f-ik" placeholder="IK-2026/…"></div>`}
+      ${u.s === 1 ? `<div class="kv"><span class="lab">Hiánypótlás határideje <small>(csak ha felhívás jött)</small></span><input class="in" type="date" id="f-hp"></div>` : kv('Pótlás határideje', rovid(plusz(MA, 9)))}</div>
+    <div class="acts" style="margin-top:12px"><button class="btn pro" data-act="lep" title="Ctrl+Enter">${u.s === 1 ? 'Elbírálás alatt' : 'Pótlás beadva'}</button>
+      ${u.s === 1 ? '<button class="btn" data-act="hp">Hiánypótlás rögzítése</button>' : ''}<button class="btn" data-act="iratok">Iratok…</button>
+      ${menuGomb('akta', ['Adatok szerkesztése', 'Enter Hungary adatai', 'Díj a kötegbe', '-', '!Ügy törlése…'])}</div>`;
+  if (u.s === 3) return `<div class="grp-t"><span>Lezárás</span></div><div class="group">
+      <div class="seg" role="radiogroup" aria-label="Kimenetel"><span class="thumb"></span><input type="radio" name="ki" id="k1" checked><label for="k1">Engedélyezve</label><input type="radio" name="ki" id="k2"><label for="k2">Elutasítva</label></div>
+      <div class="kv"><span class="lab">Érvényes eddig</span><input class="in" type="date" id="f-erv" value="2028-12-31"></div>
+      <label class="chk"><input type="checkbox" checked id="f-elo"> A hosszabbítás előjegyzése a lejárat előtt 120 nappal</label></div>
+    <div class="acts" style="margin-top:12px"><button class="btn pro" data-act="lep" title="Ctrl+Enter">Lezárás</button>
+      ${menuGomb('akta', ['Adatok szerkesztése', 'Enter Hungary adatai', 'Díj a kötegbe', '-', '!Ügy törlése…'])}</div>`;
+  return `<div class="acts">${menuGomb('akta', ['Újranyitás', 'Adatok szerkesztése', '-', '!Ügy törlése…'])}</div>`;
+}
+const AKTA = {
+  ugy: u => {
+    const iratok = SABLON[u.tk], hiany = iratok.filter(n => !u.kesz.has(n)).length;
+    return fej(monogram(u.n), u.n, `${esc(u.t)} · törzsszám ${u.tsz}`) + prog(u.s) +
+      `<div class="prog-l"><span><b>${u.s === 4 ? (u.ered || 'Lezárva') : LEP[u.s]}</b>${u.s < 4 ? ` — ${u.s + 1}. lépés az 5-ből` : ''}</span></div>` +
+      (u.s < 4 ? due(u.d, u.hat) : '') + `<div style="height:18px"></div>` + lepesBlokk(u) +
+      `<div class="grp-t"><span>Azonosítók</span></div><div class="group">${kv('EH szám', u.eh || 'még nincs', u.eh ? '' : 'miss')}${kv('Iktatószám', u.ik || 'a beadás után', u.ik ? '' : 'miss')}</div>
+      <div class="grp-t"><span>Iratok</span>${hiany ? `<button data-act="hiany">${hiany} hiányzó elkészítése</button>` : ''}</div>
+      <div class="group">${iratok.map(n => `<div class="kv"><span>${esc(n)}${PDF.has(n) ? ' <span class="tag" style="margin-left:6px">PDF</span>' : ''}</span>${u.kesz.has(n) ? ok() : '<span class="no">Hiányzik</span>'}</div>`).join('')}</div>` + hist(u.hist);
+  },
+  koteg: k => fej(String(k.tagok.length), TIP.sz, `Tömeges ügy · ${esc(k.n)}`) + prog(k.s) +
+    `<div class="prog-l"><span><b>${LEP[k.s]}</b> — mind az ${k.tagok.length} dolgozónál</span></div>` + due(k.d, k.hat) +
+    `<div class="acts">${k.s < 4 ? `<button class="btn pro" data-act="lep" title="Ctrl+Enter">${k.s === 0 ? 'Beadva' : 'Lezárva'} — mind az ${k.tagok.length} dolgozónál</button>` : ''}<button class="btn" data-act="iratok">Iratok…</button>
+      ${menuGomb('akta', ['Dolgozó hozzáadása…', 'Cím és adatok…', '-', '!Tömeges ügy törlése…'])}</div>
+    <div class="grp-t"><span>Dolgozók és szálláshely-bejelentők</span>${k.tagok.length - k.kesz.size ? `<button data-act="hiany">${k.tagok.length - k.kesz.size} hiányzó elkészítése</button>` : ''}</div>
+    <div class="group">${k.tagok.map(n => `<div class="kv"><span>${esc(n)}</span>${k.kesz.has(n) ? ok() : '<span class="no">Hiányzik</span>'}</div>`).join('')}</div>` + hist(k.hist),
+  atut: a => {
+    const sum = a.tetelek.reduce((s, t) => s + t[2], 0), hibas = a.tetelek.filter(t => t[3]).length;
+    return fej('Ft', a.n, `${a.tetelek.length} tétel · ${sum.toLocaleString('hu-HU')} Ft`) + `<div style="height:18px"></div>` +
+      (hibas ? `<div class="note-box warn">1 tételnél nincs számlaszám — a PDF kihagyja, amíg pótolod (Nyilvántartás).</div>` : '') +
+      (a.nyitott ? `<div class="acts" style="margin-top:0"><button class="btn pro" data-act="pdf">PDF készítése</button><button class="btn" data-act="fizet">Kifizetettnek jelölés</button>${menuGomb('akta', ['Ügy hozzáadása…', '-', '!Köteg törlése…'])}</div>` : `<div class="note-box">Kifizetve: nov. 20., Kiss Anna</div>`) +
+      `<div class="grp-t"><span>Tételek</span></div><div class="group">${a.tetelek.map(([n, t, o, h]) => `<div class="kv"><span>${esc(n)}<br><small style="color:var(--label-2)">${t}${h ? ` · <span class="warn">${h}</span>` : ''}</small></span>
+        ${a.nyitott ? `<select class="in" style="width:auto" aria-label="Összeg"><option>${o.toLocaleString('hu-HU')} Ft</option><option>9 500 Ft</option><option>12 000 Ft</option></select>` : `<span class="v">${o.toLocaleString('hu-HU')} Ft</span>`}</div>`).join('')}</div>`;
+  },
+  hossz: h => {
+    const fut = nyitottUgy(h.n), en = ME[st.role], masnevben = st.role !== 'vezeto' && h.k2 !== en;
+    if (h.dont) return fej(monogram(h.n), h.n, `Tartózkodási engedély · lejár ${rovid(h.lej)}`) + `<div style="height:18px"></div><div class="group">${kv('Döntés', h.dont === 'Igen' ? 'Hosszabbítjuk' : 'Nem hosszabbítjuk')}${kv('Döntött', `${h.ki}, ${h.mikor}`)}</div>
+      <div class="acts" style="margin-top:0"><button class="btn" data-act="dontmod">Döntés módosítása…</button></div>`;
+    return fej(monogram(h.n), h.n, `Tartózkodási engedély · törzsszám ${h.tsz}`) +
+      `<div class="due ${napCls(h.d, 14)}" style="margin-top:18px"><svg class="i"><use href="#${h.d < 0 ? 'i-alert' : 'i-clock'}"/></svg><b>${h.d < 0 ? `${-h.d} napja lejárt` : `${h.d} nap múlva lejár`}</b>· ${rovid(h.lej)}${h.d < 0 ? '' : ' · ' + SAV[savOf(h)].toLowerCase()}</div>
+      <div style="height:22px"></div>
+      ${masnevben ? `<div class="note-box">A K2 (${esc(h.k2)}) nevében rögzítesz — értesítést kap róla.</div>` : ''}
+      <div class="grp-t"><span>Felelősök</span></div><div class="group">${kv('Közvetlen vezető', esc(h.kv))}${kv('K2', esc(h.k2))}${kv('HRBP', 'Tóth Gábor')}${fut ? kv('Folyamatban', esc(fut.t)) : ''}</div>
+      ${st.role === 'ugyintezo' ? `<div class="note-box">A döntés a K2-é (${esc(h.k2)}). Ha megszületik, az ügy megnyitása a Teendők között jelenik meg.</div>` : `<div class="grp-t"><span>Hosszabbítjuk az engedélyét?</span></div>
+      <div class="group">
+        <div class="seg" role="radiogroup" aria-label="Döntés"><span class="thumb"></span><input type="radio" name="dont" id="d1" checked><label for="d1">Igen</label><input type="radio" name="dont" id="d2"><label for="d2">Nem</label><input type="radio" name="dont" id="d3"><label for="d3">Később döntök</label></div>
+        ${masnevben ? `<div class="kv"><span class="lab">Forrás</span><select class="in" id="f-forras"><option>Szóban</option><option>E-mailben</option><option>Értekezleten</option></select></div>` : ''}
+        <textarea class="note" id="f-ind" placeholder="${fut ? 'Indoklás — kötelező, mert már fut az ügye' : 'Megjegyzés (nem kötelező)'}" aria-label="Indoklás"></textarea>
+      </div>
+      <div class="acts" style="margin-top:0"><button class="btn pro" data-act="dont" title="Ctrl+Enter" ${fut ? 'disabled' : ''}>Rögzítés</button>${menuGomb('akta', ['Jegyzet…', 'Előzmény'])}</div>
+      <p class="hint">${fut ? 'A gomb az indoklás beírása után aktív. ' : ''}A döntés a naplóba kerül, és a következő dolgozó jön. Visszavonható.</p>`}`;
+  },
+  nincs: x => fej(monogram(x.n), x.n, `Engedélye lejár: ${rovid(x.lej)} (${x.d} nap)`) +
+    `<div style="height:18px"></div><div class="note-box">Még nincs hosszabbítási ügye. Az ügy egy kattintással megnyílik; a típus és a cél a lejáratból adott.</div>
+    <div class="group">${kv('Ügytípus', TIP.th)}${kv('Tartózkodási cél', 'Munkavállalás')}${kv('Határidő', 'a beadástól számítva')}</div>
+    <div class="acts" style="margin-top:0"><button class="btn pro" data-act="nyit" title="Ctrl+Enter">Ügy megnyitása</button><button class="btn" data-act="ujugy">Más ügytípus…</button></div>`,
+  vez: x => fej(monogram(x.n), x.n, 'Közvetlen vezető nincs megadva') +
+    `<div style="height:18px"></div><div class="grp-t"><span>Közvetlen vezető</span></div><div class="group"><div class="kv"><span class="lab">Vezető</span><select class="in" id="f-vez"><option>Varga Péter</option><option>Molnár Zsófia</option></select></div></div>
+    <div class="acts" style="margin-top:0"><button class="btn pro" data-act="vez" title="Ctrl+Enter">Mentés</button></div>`,
+  allapot: p => fej(monogram(p.n), p.n, `${esc(p.munk)} · törzsszám ${p.tsz}`) + (p.u ? prog(p.u.s) + `<div class="prog-l"><span><b>${LEP[p.u.s]}</b> — ${esc(p.u.t)}</span></div>` + (p.u.d != null ? due(p.u.d, p.u.hat) : '') +
+      `<div style="height:22px"></div><div class="grp-t"><span>Következő lépés</span></div><div class="group">${kv('Ki lép', 'Az ügyintéző beadja; a hatóság dönt')}</div>` + hist(p.u.hist)
+    : `<div style="height:18px"></div><div class="group">${kv('Engedély lejár', rovid(p.lej))}${kv('Folyamatban lévő ügy', 'nincs')}</div>`),
+  beall: b => fej('', b.cim, b.al).replace('<span class="mono"></span>', '') + `<div style="height:18px"></div>` + b.html(),
+};
+
+/* ══ Beállítások: szakaszlista + csoportosított sorok */
+const SZINTEK = ['Legfőbb admin', 'Ügyintéző', 'HRBP', 'Vezető'];
+const JOGOK = [['Nyilvántartás olvasása', [1, 1, 1, 0]], ['Nyilvántartás írása', [1, 1, 0, 0]], ['Csak a HR-mezők írása', [1, 0, 1, 0]], ['Dokumentumgenerálás', [1, 1, 0, 0]],
+  ['Ügyek olvasása', [1, 1, 1, 0]], ['Ügyek írása', [1, 1, 0, 0]], ['Csak a saját dolgozók ügyei', [1, 0, 0, 1]], ['Átutalások', [1, 1, 0, 0]], ['K2-döntés', [1, 0, 1, 1]], ['Végleges törlés', [1, 0, 0, 0]]];
+const FIOKOK = [['Kiss Anna', 'Legfőbb admin'], ['Szabó Éva', 'Ügyintéző'], ['Horváth Bence', 'Ügyintéző'], ['Tóth Gábor', 'HRBP'], ['Varga Péter', 'Vezető'], ['Molnár Zsófia', 'Vezető']];
+const BEALL = [
+  { id: 'jogok', g: 0, cim: 'Szintek és jogok', al: '4 szint · 10 művelet', html: () => `<div class="group" style="overflow-x:auto"><table class="grid-j"><thead><tr><th>Művelet</th>${SZINTEK.map(s => `<th>${s}</th>`).join('')}</tr></thead><tbody>
+      ${JOGOK.map(([j, v], ji) => `<tr><td>${j}</td>${v.map((b, i) => `<td><input type="checkbox" ${b ? 'checked' : ''} aria-label="${j} — ${SZINTEK[i]}" data-jog="${ji}-${i}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="hint" style="margin-top:-12px">A változás azonnal mentődik és naplózódik; 10 másodpercig visszavonható.</p>` },
+  { id: 'fiokok', g: 0, cim: 'Fiókok', al: `${FIOKOK.length} fiók`, html: () => `<div class="group">${FIOKOK.map(([n, s]) => `<div class="kv"><span>${n}</span><span class="v">${s}</span></div>`).join('')}</div>
+      <div class="grp-t"><span>Új fiók</span></div><div class="group"><div class="kv"><span class="lab">Név</span><input class="in" id="f-fnev" placeholder="Teljes név"></div>
+      <div class="kv"><span class="lab">Szint</span><select class="in" id="f-fszint">${SZINTEK.map(s => `<option ${s === 'Ügyintéző' ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="kv"><span class="lab">PIN</span><input class="in" id="f-fpin" inputmode="numeric" placeholder="4–8 számjegy"></div></div>
+      <div class="acts" style="margin-top:0"><button class="btn pro" data-act="fiok">Fiók felvétele</button><span class="hint" style="margin:0">Enter is felveszi.</span></div>` },
+  { id: 'vezetok', g: 0, cim: 'Vezetők és csapatok', al: '2 vezető, helyettesítések', html: () => `<div class="group">${kv('Varga Péter', '21 dolgozó · helyettes: Molnár Zsófia')}${kv('Molnár Zsófia', '9 dolgozó')}</div>` },
+  { id: 'jnaplo', g: 0, cim: 'Jogosultsági napló', al: 'Ki, mikor, mit adott vagy vett el', html: () => `<div class="group">${kv('dec. 1. — Kiss Anna', 'Végleges törlés: Ügyintéző ✕')}${kv('nov. 28. — Kiss Anna', 'Új fiók: Horváth Bence')}</div>` },
+  { id: 'adatmappa', g: 1, cim: 'Adatmappa', al: 'Az adatok helye, állapot-kivonat', html: () => `<div class="group">${kv('Adatmappa', 'Z:\\DocGen\\data')}${kv('Utolsó mentés', 'ma 14:02')}</div>
+      <div class="acts" style="margin-top:0"><button class="btn">Másik adatmappa…</button><button class="btn">Állapot-kivonat kiírása</button></div>` },
+  { id: 'mezok', g: 1, cim: 'Adatmezők', al: '88 mező, 11 csoport', html: () => `<div class="group">${kv('Személyes adatok', '14 mező')}${kv('Tartózkodás', '9 mező')}${kv('Csak HR tölti', '7 mező')}${kv('…', '8 további csoport')}</div>` },
+  { id: 'szotar', g: 1, cim: 'Szótár', al: 'Szakszó → köznapi szó', html: () => `<div class="group">${kv('EH', 'Enter Hungary')}${kv('rp', 'tartózkodási engedély')}</div>` },
+  { id: 'savok', g: 1, cim: 'Hosszabbítás — sávhatárok', al: '6 sáv', html: () => `<div class="group">${SAV.map((s, i) => kv(s, ['< 0 nap', '14–0 nap', '44–15 nap', '59–45 nap', '89–60 nap', '119–90 nap'][i])).join('')}</div>` },
+  { id: 'eh', g: 2, cim: 'Enter Hungary — okmány átvétele', al: 'Elérhetőség a kérelmekben', html: () => `<div class="group"><div class="kv"><span class="lab">E-mail</span><input class="in" id="f-ehm" value="hr@aumovio.example"></div>
+      <div class="kv"><span class="lab">Telefon</span><input class="in" id="f-eht" value="+36 96 555 123"></div></div><div class="acts" style="margin-top:0"><button class="btn pro" data-act="ehment">Mentés</button><span class="hint" style="margin:0">Enter is ment.</span></div>` },
+  { id: 'verzio', g: 2, cim: 'Verzió', al: 'v10.141', html: () => `<div class="group">${kv('Verzió', 'v10.141')}${kv('Böngésző', navigator.userAgent.match(/(Chrome|Edg)\/[\d]+/)?.[0] || '—')}</div>` },
+].map(b => ({ ...b, kind: 'beall' }));
+
+/* ══ Iratok (szakértő): a mai Dokumentumok nézet, az új keretben */
+function rajzSzakerto() {
+  $('#full-dt').innerHTML = `<div class="cols2"><div>
+      <div class="grp-t"><span>Sablonok</span><button data-act="csoport">Csoportok kezelése…</button></div>
+      <div class="group">${MINDEN.map((n, i) => `<label class="chk"><input type="checkbox" ${i < 2 ? 'checked' : ''}>${n}${PDF.has(n) ? '<span class="tag">PDF</span>' : ''}</label>`).join('')}</div></div>
+    <div><div class="grp-t"><span>Mappák</span></div><div class="group">${kv('Sablonok', 'Z:\\DocGen\\sablonok')}${kv('Kimenet', '09_OIF_kerelmek\\&lt;dolgozó&gt;')}</div>
+      <div class="grp-t"><span>Beállítások</span></div><div class="group"><div class="kv"><span class="lab">Dátum az iratokon <small>{{mai nap}}</small></span><input class="in" type="date" value="${MA}"></div>
+        <label class="chk"><input type="checkbox"> PDF összefűzés dolgozónként</label><div class="kv click"><span>Hiányzó adatok naplója</span><svg class="i"><use href="#i-chev"/></svg></div></div>
+      <div class="acts"><button class="btn pro" data-act="iratok">Iratok készítése…</button></div></div></div>`;
+}
+
+/* ══ Táblázat + inspector */
+let horgony = null;
+function rajzTabla() {
+  const xs = elemek(), lejaro = st.view === 'lejaro';
+  $('#tbl').innerHTML = `<thead><tr><th>Név</th><th>Törzsszám</th><th>Állampolgárság</th><th>Munkakör</th><th class="num">Engedély lejár</th><th>${lejaro ? 'Ügy' : 'Közvetlen vezető'}</th></tr></thead><tbody>
+    ${xs.map(p => { const u = nyitottUgy(p.n); return `<tr data-id="${p.id}" aria-selected="${st.tsel.has(p.id)}"><td>${esc(p.n)}</td><td>${p.tsz}</td><td>${p.nemz}</td><td>${p.munk}</td>
+    <td class="num"><span class="${napCls(p.d, 90)}">${napTxt(p.d)}</span></td><td>${lejaro ? (u ? `<span class="dim">${LEP[u.s]}</span>` : '<span class="soon">nincs ügye</span>') : `<span class="dim">${esc(p.kv)}</span>`}</td></tr>`; }).join('')}</tbody>`;
+  rajzInsp();
+}
+const inspS = Spring(0, x => $('#v-table').style.setProperty('--insp', `${x * 340}px`), { response: .32 });
+function rajzInsp() {
+  const sel = DOLG.filter(p => st.tsel.has(p.id));
+  $('#insp').hidden = !sel.length; inspS.to(sel.length ? 1 : 0);
+  if (!sel.length) return;
+  if (sel.length > 1) { $('#insp-dt').innerHTML = fej(String(sel.length), `${sel.length} dolgozó kijelölve`, sel.map(p => esc(p.n)).join(', ')) +
+    `<div class="acts"><button class="btn pro" data-act="iratok">Iratok (${sel.length})…</button><button class="btn" data-act="ujugy">Új ügy…</button>${menuGomb('sel', ['Tömeges szerkesztés…', 'Kilépettnek jelölés', 'Nem hosszabbítjuk', 'Közvetlen vezető…', 'Letöltés (Excel)', '-', '!Végleges törlés…'])}</div>`; return; }
+  const p = sel[0], u = nyitottUgy(p.n);
+  const mezo = (k, f, v) => `<div class="kv"><span class="lab">${k}</span><input class="in" data-mezo="${f}" value="${esc(v)}" aria-label="${k}"></div>`;
+  $('#insp-dt').innerHTML = fej(monogram(p.n), p.n, `${p.munk} · ${p.nemz}`) +
+    `<div class="acts">${u ? `<button class="btn" data-goto="ugyek:${u.id}">Az ügye: ${LEP[u.s]}</button>` : `<button class="btn pro" data-act="ujugy">Új ügy…</button>`}<button class="btn" data-act="iratok">Iratok…</button>
+      ${menuGomb('sel', ['Előzmények', 'Kilépettnek jelölés', 'Nem hosszabbítjuk', 'Közvetlen vezető…', '-', '!Végleges törlés…'])}</div>
+    <div class="grp-t"><span>Adatok</span><span style="font-weight:400">kattints, írd át, Enter</span></div>
+    <div class="group">${mezo('Törzsszám', 'tsz', p.tsz)}${mezo('Születési idő', 'szul', p.szul)}${mezo('Lakcím', 'cim', p.cim)}${mezo('Bankszámla', 'bank', p.bank)}</div>
+    <div class="grp-t"><span>Tartózkodás</span></div><div class="group">${mezo('Engedély lejár', 'lej', p.lej)}${kv('Közvetlen vezető', esc(p.kv))}</div>`;
+}
+$('#tbl').addEventListener('pointerdown', e => {
+  const tr = e.target.closest('tbody tr'); if (!tr) return;
+  const ids = $$('#tbl tbody tr').map(r => r.dataset.id), id = tr.dataset.id;
+  if (e.shiftKey && horgony) { const [a, b] = [ids.indexOf(horgony), ids.indexOf(id)].sort((x, y) => x - y); ids.slice(a, b + 1).forEach(i => st.tsel.add(i)); }
+  else if (e.ctrlKey || e.metaKey) st.tsel.has(id) ? st.tsel.delete(id) : st.tsel.add(id);
+  else { st.tsel.clear(); st.tsel.add(id); }
+  horgony = id; $$('#tbl tbody tr').forEach(r => r.setAttribute('aria-selected', st.tsel.has(r.dataset.id)));
+  rajzInsp(); fejlec();
+});
+/* Mező szerkesztése a helyén: Enter ment (Visszavonással), Esc elveti */
+$('#insp').addEventListener('keydown', e => {
+  const f = e.target.dataset.mezo; if (!f) return;
+  const p = DOLG.find(x => st.tsel.has(x.id));
+  if (e.key === 'Enter') { const regi = p[f]; p[f] = e.target.value; e.target.blur(); hud(`${p.n}: ${e.target.ariaLabel} mentve`, { undo: () => { p[f] = regi; rajzInsp(); } }); }
+  if (e.key === 'Escape') { e.target.value = p[f]; e.target.blur(); e.stopPropagation(); }
+});
+
+/* ══ Eszköztár */
+const MORE = {
+  lista: ['Szűrő: állapot, ügytípus…', 'Ügytípus-sablonok…', 'Engedélytípus pótlása…', 'Táblázat letöltése (Excel)', 'SAP-táblázat…'],
+  tabla: ['Oszlopok és nézetek…', '-', 'Import adatbekérőből…', 'Frissítés törzsszám alapján…', 'A lista letöltése (Excel)', 'Üres adatbekérő letöltése', '-', 'Legutóbbi változások'],
+  allapot: ['Letöltés (Excel)', 'Nyomtatás'],
+  hossz: ['Letöltés (Excel)', 'Sávhatárok…'],
+};
+function fejlec() {
+  const v = VIEWS[st.view], mod = v.mod, xs = v.items ? elemek() : [];
+  $('#ttl').textContent = v.cim;
+  const lej = xs.filter(x => x.d < 0 && !['dolg', 'allapot'].includes(x.kind)).length;
+  $('#sub').textContent = st.view === 'beall' ? `${ROLES[st.role].nev} · ${ROLES[st.role].szint}` : mod === 'tabla' ? (st.tsel.size ? `${st.tsel.size} kijelölve a ${xs.length}-ból` : `${xs.length} dolgozó`)
+    : st.view === 'hossz' ? (st.hmode === 'var' ? `${xs.length} döntésre vár` : `${xs.length} döntés`) : st.view === 'atutal' ? `${xs.filter(a => a.nyitott).length} nyitott köteg` : mod === 'full' ? 'Sablonok, csoportok, mappák' : `${xs.length} tétel${lej ? `, ${lej} lejárt` : ''}`;
+  const uj = { teendok: 'Új ügy', ugyek: 'Új ügy', 'u-th': 'Új ügy', 'u-mv': 'Új ügy', 'u-egy': 'Új ügy', tomeges: 'Új tömeges ügy', atutal: 'Új köteg', dolgozok: 'Új munkavállaló', lejaro: 'Új munkavállaló' }[st.view];
+  $('#act-new').hidden = !uj || st.role === 'vezeto'; $('#act-new-l').textContent = uj || '';
+  $('#act-iratok').hidden = st.role === 'vezeto' || ['beall', 'allapot', 'hossz', 'atutal'].includes(st.view);
+  $('#act-iratok .lbl').textContent = mod === 'tabla' && st.tsel.size ? `Iratok (${st.tsel.size})` : 'Iratok';
+  const more = st.view === 'allapot' ? MORE.allapot : st.view === 'hossz' ? MORE.hossz : mod === 'tabla' ? MORE.tabla : mod === 'lista' && st.view !== 'beall' && st.view !== 'atutal' ? MORE.lista : null;
+  $('#act-more').hidden = !more; $('#act-more').dataset.menu = JSON.stringify(more || []);
+  $('#hseg').hidden = st.view !== 'hossz';
+  $('#hseg').innerHTML = [['var', 'Döntésre vár'], ['dont', 'Döntések']].concat(st.role === 'vezeto' ? [] : [['minoseg', 'Adatminőség'], ['naplo', 'Napló']])
+    .map(([k, l]) => `<button data-hmode="${k}" aria-pressed="${st.hmode === k}">${l}</button>`).join('');
+}
+function nezet(id, sel) {
+  if (!VIEWS[id] || !can(id)) id = ROLES[st.role].views?.[0] || 'teendok';
+  if (id !== st.view) { st.q = ''; $('#q').value = ''; }
+  st.view = id; if (sel) st.sel[id] = sel;
+  const mod = VIEWS[id].mod;
+  $('#v-list').classList.toggle('on', mod === 'lista'); $('#v-table').classList.toggle('on', mod === 'tabla'); $('#v-full').classList.toggle('on', mod === 'full');
+  $('#v-list').classList.toggle('open', !!sel);
+  if (mod === 'tabla') { st.tsel.clear(); rajzTabla(); } else if (mod === 'lista') { rajzLista(); rajzAkta(); } else rajzSzakerto();
+  rajzNav(); fejlec(); el();
+  if (keskeny() && oldal.target === 1) oldal.to(0);
+  history.replaceState(null, '', '#' + id);
+}
+function frissit() { const mod = VIEWS[st.view].mod; if (mod === 'lista') { rajzLista(); rajzAkta(); } else if (mod === 'tabla') rajzTabla(); rajzNav(); fejlec(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-view]'); if (b) nezet(b.dataset.view);
+  const h = e.target.closest('[data-hmode]');
+  if (h) { if (['minoseg', 'naplo'].includes(h.dataset.hmode)) { hud(h.dataset.hmode === 'minoseg' ? 'Adatminőség: 3 dolgozónál nincs K2 (mockupban nem kidolgozva)' : 'A teljes döntésnapló (mockupban nem kidolgozva)'); return; }
+           st.hmode = h.dataset.hmode; st.sel.hossz = null; frissit(); }
+  const g = e.target.closest('[data-goto]'); if (g) { const [v, id] = g.dataset.goto.split(':'); $('#m-bell').hidePopover?.(); if (v === 'hossz') st.hmode = 'var'; nezet(v, id); }
+});
+
+function valaszt(id, dir) {
+  if (!id || id === st.sel[st.view]) { $('#v-list').classList.add('open'); return; }
+  irany = dir; st.sel[st.view] = id;
+  $$('#list .row').forEach(r => r.setAttribute('aria-selected', r.id === id));
+  $('#list').setAttribute('aria-activedescendant', id);
+  $('#' + CSS.escape(id))?.scrollIntoView({ block: 'nearest' });
+  rajzAkta(); $('#v-list').classList.add('open');
+}
+$('#list').addEventListener('pointerdown', e => {
+  const r = e.target.closest('.row'); if (!r) return;
+  const ids = $$('#list .row').map(x => x.id); valaszt(r.id, Math.sign(ids.indexOf(r.id) - ids.indexOf(st.sel[st.view])));
+});
+$('#list').addEventListener('keydown', e => {
+  const ids = $$('#list .row').map(x => x.id), i = ids.indexOf(st.sel[st.view]);
+  if (e.key === 'ArrowDown' && i < ids.length - 1) { e.preventDefault(); valaszt(ids[i + 1], 1); }
+  if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); valaszt(ids[i - 1], -1); }
+  if (e.key === 'Enter') { e.preventDefault(); $('#dt .btn.pro')?.focus(); }
+});
+$('#detail').addEventListener('click', e => { if (e.target.closest('[data-back]')) { $('#v-list').classList.remove('open'); $('#list').focus(); } });
+$('#q').addEventListener('input', e => { st.q = e.target.value; frissit(); });
+const el = () => $('#tb').classList.toggle('edge', $$('.view.on .col, .view.on.col').some(c => c.scrollTop > 2));
+$$('.col').forEach(c => c.addEventListener('scroll', el, { passive: true }));
+
+/* Kapcsoló: a csúszka rugóval megy a kiválasztottra */
+function kapcsolo(seg) {
+  const thumb = $('.thumb', seg), labels = $$('label', seg), w = () => labels[0].offsetWidth;
+  thumb.style.width = w() + 'px';
+  const s = Spring(labels.findIndex(l => $('#' + l.htmlFor).checked), x => thumb.style.transform = `translateX(${x * w()}px)`, { response: .3 });
+  s.set(s.value);
+  seg.addEventListener('change', () => s.to(labels.findIndex(l => $('#' + l.htmlFor).checked)));
+}
+
+/* ══ Oldalsáv */
+const keskeny = () => innerWidth < 1000;
+const oldal = Spring(keskeny() ? 0 : 1, x => {
+  if (keskeny()) { $('#win').style.removeProperty('--sb'); $('#side').style.transform = `translateX(${(x - 1) * 260}px)`; }
+  else { $('#side').style.transform = ''; $('#win').style.setProperty('--sb', `${x * 232}px`); }
+  $('#side').style.visibility = x < .01 ? 'hidden' : '';
+}, { response: .34 });
+oldal.set(keskeny() ? 0 : 1);
+$('#sb-btn').onclick = () => oldal.to(oldal.target > .5 ? 0 : 1);
+addEventListener('resize', () => oldal.set(keskeny() ? 0 : 1));
+document.addEventListener('pointerdown', e => { if (keskeny() && oldal.target === 1 && !e.target.closest('#side, #sb-btn, [popover]')) oldal.to(0); });
+
+/* ══ Menük: egy popover, a gomb adja a tételeket; a nyitó gombból nő ki */
+let menuCel = null;
+function menuNyit(gomb, items) {
+  const m = $('#m-akta'); menuCel = gomb;
+  m.innerHTML = items.map(t => t === '-' ? '<hr>' : `<button data-mi="${esc(t.replace(/^!/, ''))}" class="${t[0] === '!' ? 'danger' : ''}">${esc(t.replace(/^!/, ''))}</button>`).join('');
+  const r = gomb.getBoundingClientRect(); m.style.top = r.bottom + 6 + 'px'; m.style.left = Math.min(r.left, innerWidth - 240) + 'px'; m.style.transformOrigin = 'top left';
+  m.showPopover();
+}
+document.addEventListener('click', e => { const g = e.target.closest('[data-menu]'); if (g) { e.stopPropagation(); menuNyit(g, JSON.parse(g.dataset.menu)); } }, true);
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[popovertarget]'); if (!b) return;
+  const p = document.getElementById(b.getAttribute('popovertarget')), r = b.getBoundingClientRect();
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - 350)) + 'px'; p.style.top = 'auto'; p.style.bottom = (innerHeight - r.top + 6) + 'px'; p.style.transformOrigin = 'bottom left';
+}, true);
+$('#m-akta').addEventListener('click', e => {
+  const b = e.target.closest('[data-mi]'); if (!b) return; $('#m-akta').hidePopover(); const t = b.dataset.mi;
+  const x = aktiv();
+  if (t === 'Díj a kötegbe') hud(`${x.n}: díj a decemberi kötegbe`, { open: () => nezet('atutal', 'a0') });
+  else if (t === 'Enter Hungary adatai') ehLap(menuCel, x);
+  else if (/törlés/i.test(t)) torlesLap(menuCel, t, x);
+  else if (t === 'Szűrő: állapot, ügytípus…') szuroLap(menuCel);
+  else hud(`„${t}” — a mai ablak nyílik meg (a mockupban nincs kidolgozva)`);
+});
+
+/* ══ Lap: a nyitó gombból nő ki és oda tér vissza */
+let lapNyito = null, lapOk = null;
+const lap = Spring(0, (p, kesz) => {
+  const s = $('#sheet');
+  s.style.visibility = p < .005 && kesz ? 'hidden' : 'visible';
+  s.style.opacity = clamp(p * 1.3); s.style.transform = `scale(${.82 + .18 * p})`;
+  s.style.filter = p > .98 ? 'none' : `blur(${(1 - clamp(p)) * 6}px)`;
+  $('#scrim').style.opacity = clamp(p) * .3; $('#scrim').style.pointerEvents = p > .5 ? 'auto' : 'none';
+}, { response: .34 });
+function lapNyit(gomb, { cim, al = '', body, okTxt, ok: okFn, veszely = false, rajz }) {
+  lapNyito = gomb || document.activeElement; lapOk = okFn;
+  $('#sh-t').textContent = cim; $('#sh-p').textContent = al; $('#sh-body').innerHTML = body; $('#sh-ok').textContent = okTxt; $('#sh-sum').innerHTML = '';
+  $('#sh-ok').className = 'btn ' + (veszely ? 'danger' : 'pro'); $('#sh-ok').disabled = false;
+  rajz?.();
+  const sw = Math.min(620, innerWidth - 24), left = (innerWidth - sw) / 2, r = (gomb || $('#tb')).getBoundingClientRect();
+  Object.assign($('#sheet').style, { width: sw + 'px', left: left + 'px', transformOrigin: `${r.left + r.width / 2 - left}px ${r.top + r.height / 2 - 56}px` });
+  $('#win').inert = true; lap.to(1);
+  setTimeout(() => ($('#sh-body input:not([type=checkbox]), #sh-body select') || $('#sh-ok')).focus(), 60);
+}
+function lapZar() { lap.to(0); $('#win').inert = false; lapNyito?.focus?.(); }
+$('#sh-cancel').onclick = lapZar; $('#scrim').onclick = lapZar;
+$('#sh-ok').onclick = () => { const f = lapOk; lapZar(); f?.(); };
+$('#sheet').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not(#tokin), select')) { e.preventDefault(); $('#sh-ok').click(); } });
+
+/* Iratok-lap: a kijelölt ügy/dolgozó/köteg előtölt; a sablonok az ügytípusból */
+let nevek = [], javasolt = [];
+function iratLap(gomb) {
+  const x = VIEWS[st.view].mod === 'lista' ? aktiv() : null;
+  if (VIEWS[st.view].mod === 'tabla') { nevek = DOLG.filter(p => st.tsel.has(p.id)).map(p => p.n); javasolt = ['Alap adatlap', 'Kétnyelvű nyilatkozat']; }
+  else if (x?.kind === 'koteg') { nevek = [...x.tagok]; javasolt = SABLON.sz; }
+  else if (x?.kind === 'ugy') { nevek = [x.n]; javasolt = SABLON[x.tk]; }
+  else { nevek = x?.n ? [x.n] : []; javasolt = ['Alap adatlap']; }
+  const tip = x?.t ? ` — ${x.t}` : '';
+  lapNyit(gomb, { cim: 'Iratok készítése', okTxt: 'Elkészítés', body: `<div class="lbl">Kinek</div><div class="tokens" id="tokens"><input id="tokin" placeholder="Név vagy törzsszám, majd Enter" aria-label="Dolgozó hozzáadása"></div>
+      <div class="lbl">Javasolt${esc(tip)}</div><div class="group" id="sug"></div>
+      <details class="group"><summary><span>További sablonok</span><svg class="i"><use href="#i-chev"/></svg></summary><div id="rest"></div></details>
+      <div class="lbl">Kimenet</div><div class="group"><label class="chk"><input type="checkbox"> PDF is (Word mellé)</label><div class="kv"><span class="lab">Dátum az iratokon</span><input class="in" type="date" value="${MA}"></div></div>`,
+    rajz: tokRajz, ok: () => { const n = $('#sh-ok').textContent.replace(' elkészítése', ''); if (x?.kesz) (x.kind === 'koteg' ? x.tagok : javasolt).forEach(s => x.kesz.add(s)); hud(`${n} elkészült — a dolgozók ügymappájában`, { open: () => hud('A mappa megnyílik az Intézőben') }); frissit(); } });
+}
+function tokRajz() {
+  $$('#tokens .tok').forEach(t => t.remove());
+  $('#tokin').insertAdjacentHTML('beforebegin', nevek.map((n, i) => `<span class="tok">${esc(n)}<button aria-label="${esc(n)} kivétele" data-tok="${i}"><svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg></button></span>`).join(''));
+  if (!$('#sug').childElementCount) {
+    const sor = (n, c) => `<label class="chk"><input type="checkbox" ${c ? 'checked' : ''}>${esc(n)}${PDF.has(n) ? '<span class="tag">PDF</span>' : ''}</label>`;
+    $('#sug').innerHTML = javasolt.map(n => sor(n, true)).join(''); $('#rest').innerHTML = MINDEN.filter(n => !javasolt.includes(n)).map(n => sor(n, false)).join('');
+    $('#rest').style.cssText = ''; $$('#rest > * + *').forEach(e => { e.style.borderTop = '1px solid var(--sep)'; e.style.marginLeft = '14px'; e.style.paddingLeft = '0'; });
+  }
+  const s = $$('#sug input:checked, #rest input:checked').length, d = nevek.length;
+  const nincs = nevek.filter(n => !nyitottUgy(n)).length;
+  $('#sh-sum').innerHTML = `<b>${d * s} irat</b><br>${d} dolgozó × ${s} sablon${nincs ? ` · ${nincs} dolgozónak nincs ügye, a mappáját kérdezzük` : ', az ügymappákba'}`;
+  $('#sh-ok').textContent = d * s ? `${d * s} irat elkészítése` : 'Elkészítés'; $('#sh-ok').disabled = !(d * s);
+}
+$('#sheet').addEventListener('change', () => $('#sug') && tokRajz());
+$('#sheet').addEventListener('click', e => { const b = e.target.closest('[data-tok]'); if (b) { const lista = $('#tokens').dataset.ujugy ? ujNevek : nevek; lista.splice(+b.dataset.tok, 1); ($('#tokens').dataset.ujugy ? ujRajz : tokRajz)(); $('#tokin').focus(); } });
+$('#sheet').addEventListener('keydown', e => {
+  if (e.target.id !== 'tokin') return;
+  const lista = $('#tokens').dataset.ujugy ? ujNevek : nevek, rajz = $('#tokens').dataset.ujugy ? ujRajz : tokRajz, v = e.target.value.trim().toLowerCase();
+  if (e.key === 'Enter') { e.preventDefault(); if (!v) { $('#sh-ok').click(); return; } const p = DOLG.find(p => p.n.toLowerCase().includes(v) || p.tsz === v); if (p && !lista.includes(p.n)) { lista.push(p.n); e.target.value = ''; rajz(); } }
+  if (e.key === 'Backspace' && !e.target.value && lista.length) { lista.pop(); rajz(); }
+});
+
+/* Új ügy-lap: egy dolgozó = egyedi ügy, több = tömeges ügy; a dolgozó és a típus a kontextusból */
+let ujNevek = [];
+function ujUgyLap(gomb, nevekKezd = null) {
+  const x = VIEWS[st.view].mod === 'lista' ? aktiv() : null;
+  ujNevek = nevekKezd || (VIEWS[st.view].mod === 'tabla' ? DOLG.filter(p => st.tsel.has(p.id)).map(p => p.n) : x?.kind === 'nincs' ? [x.n] : []);
+  const lejaro = ujNevek.length && ujNevek.every(n => (DOLG.find(p => p.n === n)?.d ?? 999) <= 120);
+  lapNyit(gomb, { cim: st.view === 'tomeges' ? 'Új tömeges ügy' : 'Új ügy', okTxt: 'Ügy megnyitása',
+    body: `<div class="lbl">Dolgozó${st.view === 'tomeges' ? 'k' : ''}</div><div class="tokens" id="tokens" data-ujugy="1"><input id="tokin" placeholder="Név vagy törzsszám, majd Enter" aria-label="Dolgozó hozzáadása"></div>
+      <div class="lbl">Ügy</div><div class="group"><div class="kv"><span class="lab">Ügytípus</span><select class="in" id="f-tip">${Object.entries(TIP).map(([k, t]) => `<option value="${k}" ${k === (st.view === 'tomeges' ? 'sz' : lejaro ? 'th' : 'mv') ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="kv"><span class="lab">Tartózkodási cél</span><select class="in"><option>Munkavállalás</option><option>Vendégmunka</option><option>Családi együttélés</option></select></div></div>`,
+    rajz: ujRajz, ok: () => {
+      const tk = $('#f-tip')?.value || 'th';
+      if (ujNevek.length > 1) { const k = { id: 'k' + uid++, kind: 'koteg', n: TIP[tk], tk, t: TIP[tk], s: 0, d: null, hat: '', tagok: [...ujNevek], kesz: new Set(), hist: [['dec. 2.', `Tömeges ügy megnyitva, ${ujNevek.length} dolgozó`, ME[st.role]]] }; KOTEG.push(k);
+        hud(`Tömeges ügy megnyitva, ${ujNevek.length} dolgozó`, { undo: () => { KOTEG.splice(KOTEG.indexOf(k), 1); frissit(); }, open: () => nezet('tomeges', k.id) }); }
+      else { const u = ugy(ujNevek[0], tk, 0, '', '', null, DOLG.find(p => p.n === ujNevek[0])?.tsz || ''); u.hist = [['dec. 2.', 'Ügy megnyitva', ME[st.role]]]; UGYEK.push(u);
+        const ex = EXTRA.find(e => e.n === u.n && e.kind === 'nincs'); if (ex) ex.kesz = true;
+        hud(`${u.n}: ügy megnyitva`, { undo: () => { UGYEK.splice(UGYEK.indexOf(u), 1); if (ex) ex.kesz = false; frissit(); }, open: () => nezet('ugyek', u.id) }); }
+      frissit();
+    } });
+}
+function ujRajz() {
+  $$('#tokens .tok').forEach(t => t.remove());
+  $('#tokin').insertAdjacentHTML('beforebegin', ujNevek.map((n, i) => `<span class="tok">${esc(n)}<button aria-label="${esc(n)} kivétele" data-tok="${i}"><svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg></button></span>`).join(''));
+  $('#sh-sum').innerHTML = ujNevek.length > 1 ? `<b>Tömeges ügy</b><br>${ujNevek.length} dolgozó, egy közös lépéssorral` : ujNevek.length ? `<b>Egyedi ügy</b><br>${esc(ujNevek[0])}` : 'Adj meg legalább egy dolgozót';
+  $('#sh-ok').disabled = !ujNevek.length; $('#sh-ok').textContent = ujNevek.length > 1 ? 'Tömeges ügy megnyitása' : 'Ügy megnyitása';
+}
+function ehLap(gomb, u) {
+  const p = DOLG.find(d => d.n === u.n) || {};
+  const sor = (k, v) => `<div class="kv"><span class="lab">${k}</span><span class="v">${esc(v)}<button class="copy" data-copy="${esc(v)}">Másolás</button></span></div>`;
+  lapNyit(gomb, { cim: 'Enter Hungary adatai', al: `${u.n} — Tab a következő mezőre, F2 szerkeszt`, okTxt: 'Kész',
+    body: `<div class="group" style="margin-top:12px">${sor('Családi név', u.n.split(' ')[0])}${sor('Utónév', u.n.split(' ').slice(1).join(' '))}${sor('Születési idő', p.szul || '')}${sor('Állampolgárság', p.nemz || '')}${sor('Lakcím', p.cim || '')}${sor('EH szám', u.eh || '—')}</div>` });
+}
+function torlesLap(gomb, t, x) {
+  lapNyit(gomb, { cim: t.replace('…', ''), al: 'Ez nem vonható vissza.', okTxt: `${x.n} — végleges törlés`, veszely: true,
+    body: `<div class="note-box warn" style="margin-top:12px">Az ügy és az idővonala törlődik. Az elkészült iratok a mappában maradnak.</div>`,
+    ok: () => { const i = UGYEK.indexOf(x); if (i >= 0) UGYEK.splice(i, 1); hud(`${x.n}: törölve`); frissit(); } });
+}
+function szuroLap(gomb) {
+  lapNyit(gomb, { cim: 'Szűrő', okTxt: 'Alkalmaz', body: `<div class="group" style="margin-top:12px"><div class="kv"><span class="lab">Kör</span><select class="in"><option>Nyitott ügyek</option><option>Lezárt ügyek</option><option>Mind</option></select></div>
+    <div class="kv"><span class="lab">Állapot</span><select class="in"><option>Mind</option>${LEP.map(l => `<option>${l}</option>`).join('')}</select></div>
+    <div class="kv"><span class="lab">Csak azonosító nélküliek</span><input type="checkbox" style="accent-color:var(--accent);width:17px;height:17px"></div></div>` });
+}
+
+/* ══ Műveletek az aktában */
+let visszavon = null, megnyit = null, hudT;
+const hudS = Spring(0, p => { $('#hud').style.opacity = clamp(p); $('#hud').style.transform = `translateY(${(1 - p) * 16}px) scale(${.96 + .04 * p})`; $('#hud').style.pointerEvents = p > .5 ? 'auto' : 'none'; }, { response: .3 });
+function hud(txt, { undo, open } = {}) {
+  $('#hud-t').textContent = txt; visszavon = undo; megnyit = open; $('#hud-undo').hidden = !undo; $('#hud-open').hidden = !open;
+  hudS.to(1); clearTimeout(hudT); hudT = setTimeout(() => hudS.to(0), undo || open ? 8000 : 4000);
+}
+$('#hud').addEventListener('pointerenter', () => clearTimeout(hudT));
+$('#hud').addEventListener('pointerleave', () => { hudT = setTimeout(() => hudS.to(0), 3000); });
+$('#hud-undo').onclick = () => { visszavon?.(); hudS.to(0); };
+$('#hud-open').onclick = () => { megnyit?.(); hudS.to(0); };
+
+const pillanat = x => ({ s: x.s, eh: x.eh, ik: x.ik, d: x.d, hat: x.hat, ered: x.ered, kesz: new Set(x.kesz), hist: x.hist.slice() });
+const vissza = (x, p) => () => { Object.assign(x, p); frissit(); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return; if (st.viewas) return hud('Megnézem úgy módban nem rögzítesz semmit');
+  const act = a.dataset.act, x = VIEWS[st.view].mod === 'lista' ? aktiv() : null, en = ME[st.role];
+  if (act === 'iratok') return iratLap(a);
+  if (act === 'ujugy') return ujUgyLap(a);
+  if (act === 'lep' && x) {
+    const p = pillanat(x), uj = x.s === 2 ? 3 : x.s + 1;
+    if (x.s === 0) { x.eh = $('#f-eh')?.value || x.eh; x.hist.push(['dec. 2.', `Beadva${x.eh ? ', ' + x.eh : ''}`, en]); x.d = x.d ?? 45; x.hat = plusz(MA, x.d); }
+    if (x.s === 1) { x.ik = $('#f-ik')?.value || x.ik; x.hist.push(['dec. 2.', 'Elbírálás alatt', en]); }
+    if (x.s === 2) x.hist.push(['dec. 2.', 'Hiánypótlás beadva', en]);
+    if (x.s === 3) { const eng = $('#k1').checked; x.ered = eng ? 'Engedélyezve' : 'Elutasítva'; x.hist.push(['dec. 2.', `Lezárva: ${x.ered}${eng && $('#f-elo').checked ? ', hosszabbítás előjegyezve' : ''}`, en]); }
+    x.s = x.kind === 'koteg' && uj > 1 ? 4 : uj;
+    irany = 1; frissit();
+    return hud(`${x.kind === 'koteg' ? `${x.tagok.length} dolgozó` : x.n}: ${x.s === 4 ? (x.ered || 'Lezárva') : LEP[x.s]}`, { undo: vissza(x, p) });
+  }
+  if (act === 'hp' && x) {
+    const hp = $('#f-hp').value; if (!hp) { $('#f-hp').focus(); return hud('Add meg a hiánypótlás határidejét'); }
+    const p = pillanat(x); x.s = 2; x.d = Math.round((new Date(hp) - new Date(MA)) / 864e5); x.hat = hp; x.hist.push(['dec. 2.', `Hiánypótlási felhívás, határidő ${rovid(hp)}`, en]); frissit();
+    return hud(`${x.n}: hiánypótlás rögzítve`, { undo: vissza(x, p) });
+  }
+  if (act === 'hiany' && x) {   // a lap kihagyható: a sablonok az ügytípusból ismertek
+    const p = pillanat(x), lista = x.kind === 'koteg' ? x.tagok : SABLON[x.tk], n = lista.filter(s => !x.kesz.has(s)).length;
+    lista.forEach(s => x.kesz.add(s)); x.hist.push(['dec. 2.', `${n} irat elkészült`, en]); frissit();
+    return hud(`${n} irat elkészült — ${x.kind === 'koteg' ? 'a dolgozók ügymappáiban' : 'az ügymappában'}`, { undo: vissza(x, p), open: () => hud('A mappa megnyílik az Intézőben') });
+  }
+  if (act === 'dont' && x) {
+    const dont = $('#d1').checked ? 'Igen' : $('#d2').checked ? 'Nem' : null;
+    if (!dont) return hud(`${x.n}: később döntesz — a listában marad`);
+    const ids = $$('#list .row').map(r => r.id), i = ids.indexOf(x.id);
+    x.dont = dont; x.ki = en; x.mikor = 'dec. 2.'; irany = 1; st.sel.hossz = ids[i + 1] || ids[i - 1]; frissit();
+    return hud(`${x.n}: ${dont === 'Igen' ? 'hosszabbítjuk' : 'nem hosszabbítjuk'}`, { undo: () => { x.dont = null; st.sel.hossz = x.id; irany = -1; frissit(); } });
+  }
+  if (act === 'dontmod' && x) { x.dont = null; st.hmode = 'var'; nezet('hossz', x.id); return; }
+  if (act === 'nyit' && x) {
+    const u = ugy(x.n, 'th', 0, '', '', null, DOLG.find(p => p.n === x.n)?.tsz || ''); u.hist = [['dec. 2.', 'Ügy megnyitva', en]]; UGYEK.push(u); x.kesz = true;
+    const ids = $$('#list .row').map(r => r.id); st.sel.teendok = ids[ids.indexOf(x.id) + 1]; irany = 1; frissit();
+    return hud(`${x.n}: hosszabbítási ügy megnyitva`, { undo: () => { UGYEK.splice(UGYEK.indexOf(u), 1); x.kesz = false; frissit(); }, open: () => nezet('ugyek', u.id) });
+  }
+  if (act === 'vez' && x) { x.kesz = true; const v = $('#f-vez').value; frissit(); return hud(`${x.n}: közvetlen vezető — ${v}`, { undo: () => { x.kesz = false; frissit(); } }); }
+  if (act === 'pdf') return hud('PDF elkészült: 3 tétel (1 kihagyva: nincs számlaszám)', { open: () => hud('A PDF megnyílik') });
+  if (act === 'fizet' && x) { x.nyitott = false; frissit(); return hud(`${x.n}: kifizetve`, { undo: () => { x.nyitott = true; frissit(); } }); }
+  if (act === 'fiok') { const n = $('#f-fnev').value.trim(); if (!n) { $('#f-fnev').focus(); return hud('Add meg a nevet'); } FIOKOK.push([n, $('#f-fszint').value]); frissit(); return hud(`Fiók felvéve: ${n}`, { undo: () => { FIOKOK.pop(); frissit(); } }); }
+  if (act === 'ehment') return hud('Elérhetőség mentve');
+  if (act === 'csoport') return hud('Csoportok kezelése — a mai ablak (mockupban nincs kidolgozva)');
+});
+$('#dt').addEventListener('input', e => { if (e.target.id === 'f-ind') { const b = $('#dt [data-act="dont"]'); if (b && nyitottUgy(aktiv().n)) b.disabled = !e.target.value.trim(); } });
+$('#dt').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#f-fnev, #f-fpin, #f-ehm, #f-eht')) $(e.target.id.startsWith('f-eh') ? '[data-act="ehment"]' : '[data-act="fiok"]').click(); });
+$('#dt').addEventListener('change', e => { const j = e.target.dataset.jog; if (j) { const [r, c] = j.split('-').map(Number), regi = JOGOK[r][1][c]; JOGOK[r][1][c] = +e.target.checked;
+  hud(`${JOGOK[r][0]} — ${SZINTEK[c]}: ${e.target.checked ? 'megadva' : 'elvéve'}`, { undo: () => { JOGOK[r][1][c] = regi; frissit(); } }); } });
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (c) { navigator.clipboard?.writeText(c.dataset.copy); hud('Vágólapra másolva'); } });
+
+/* ══ Eszköztár-gombok, fiókmenü, szerepkör */
+$('#act-iratok').onclick = e => iratLap(e.currentTarget);
+$('#act-new').onclick = e => { if (['dolgozok', 'lejaro'].includes(st.view)) return hud('Új munkavállaló — a mai űrlap lapként (mockupban nincs kidolgozva)'); if (st.view === 'atutal') return hud('Új köteg (mockupban nincs kidolgozva)'); ujUgyLap(e.currentTarget, []); };
+$('#act-more').onclick = e => menuNyit(e.currentTarget, JSON.parse(e.currentTarget.dataset.menu));
+function szerep(r, viewas) {
+  st.role = r; st.viewas = viewas; st.hmode = 'var'; st.sel = {};
+  $('#acct-nev').textContent = ROLES[r].nev; $('#acct-mono').textContent = monogram(ROLES[r].nev); $('#acct-sub').textContent = ROLES[r].szint;
+  $('#banner').hidden = !viewas; $('#banner-t').textContent = `${ROLES[r].nev} (${ROLES[r].szint}) szemével nézed — semmit nem rögzítesz a nevében.`;
+  nezet(ROLES[r].views?.[0] || 'teendok');
+}
+$('#m-acct').addEventListener('click', e => {
+  const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return;
+  if (m === 'viewas') { $('#m-acct').hidePopover(); const r = $('.acct').getBoundingClientRect(), v = $('#m-viewas'); v.style.left = r.left + 'px'; v.style.top = 'auto'; v.style.bottom = (innerHeight - r.top + 6) + 'px'; v.showPopover(); }
+  if (m === 'kattint') { $('#m-acct').hidePopover(); $('#clicks').hidden = !$('#clicks').hidden; kattint = 0; $('#clicks-n').textContent = 0; }
+  if (m === 'helyettes') { $('#m-acct').hidePopover(); lapNyit($('.acct'), { cim: 'Helyettesítés', okTxt: 'Mentés', body: `<div class="group" style="margin-top:12px"><div class="kv"><span class="lab">Helyettes</span><select class="in"><option>Molnár Zsófia</option><option>Tóth Gábor</option></select></div><div class="kv"><span class="lab">Eddig</span><input class="in" type="date" value="2026-12-20"></div></div>`, ok: () => hud('Helyettes kijelölve') }); }
+  if (m === 'kilep') hud('Kilépés: megvárja a függő mentést (mockupban nem lép ki)');
+});
+$('#m-viewas').addEventListener('click', e => { const r = e.target.closest('[data-role]')?.dataset.role; if (!r) return; $('#m-viewas').hidePopover(); szerep(r, r !== 'admin'); });
+$('#banner-x').onclick = () => szerep('admin', false);
+$('#m-bell').addEventListener('click', e => { if (e.target.closest('[data-m="olvasott"]')) { $('#m-bell').hidePopover(); hud('Minden értesítés olvasott'); } });
+
+/* Kattintásszámláló: a feladatok mérése (TERV 3. fejezet) */
+let kattint = 0;
+document.addEventListener('pointerdown', e => { if ($('#clicks').hidden || e.target.closest('#clicks')) return; $('#clicks-n').textContent = ++kattint; }, true);
+$('#clicks-0').onclick = () => { kattint = 0; $('#clicks-n').textContent = 0; };
+
+/* ══ Billentyűk */
+document.addEventListener('keydown', e => {
+  const ir = e.target.matches('input:not([type=checkbox]):not([type=radio]), textarea, select');
+  if (e.key === 'Escape') { if (lap.target === 1) { e.preventDefault(); return lapZar(); } if (keskeny() && oldal.target === 1) return oldal.to(0); if (ir) return e.target.blur();
+    if (VIEWS[st.view].mod === 'tabla' && st.tsel.size) { st.tsel.clear(); rajzTabla(); fejlec(); } }
+  if (lap.target === 1) return;
+  if (e.key === '/' && !ir) { e.preventDefault(); $('#q').focus(); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'i') { e.preventDefault(); if (!$('#act-iratok').hidden) iratLap($('#act-iratok')); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); if (!$('#act-new').hidden) $('#act-new').click(); }
+  if (e.ctrlKey && e.key === '\\') { e.preventDefault(); $('#sb-btn').click(); }
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); $('#dt .btn.pro:not([disabled])')?.click(); }
+});
+
+nezet(VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'teendok');
+addEventListener('hashchange', () => VIEWS[location.hash.slice(1)] && nezet(location.hash.slice(1)));
+$('#list').focus();
+</script>
+</body>
+</html>

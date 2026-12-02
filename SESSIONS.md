@@ -73,7 +73,7 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 **Cél:** a felhasználó nem volt elégedett az A2a–A6 eredményével („AI-slop szerű megoldások”);
 új, a mostani elrendezéstől elrugaszkodó felület, a hatékony használat irányában, az apple-design
 (Emil Kowalski) és az impeccable (Paul Bakaus) skill alapján.
-**Változás:** `v10.138`–`v10.141`, csak `plans/`:
+**Változás:** `v10.138`–`v10.142`, csak `plans/` (+ `plans/mockup-e/E-asztali.html`: a terv szerinti teljes mockup):
 - `plans/mockup-c/C-munkalap.html` — egy sáv + lista/akta. Az első változatot „túl zsúfolt”-nak
   találta, a ritkított változatot is elvetette („nem az, amire gondoltam”).
 - `plans/mockup-d/D-apple.html` — **elfogadva** („nagyon jó az irány”): oldalsáv (helyek +
@@ -95,7 +95,9 @@ Visszavonás, ↑↓, Ctrl+Enter, oldalsáv, menü, lap, keresés hiba nélkül;
 911×377 — vízszintes görgetés nincs.
 
 **Nyitott / következő:**
-1. **D1 (keret)** a `TERV-ux-d-asztali.md` 4. fejezete szerint. Előtte a céges Chrome/Edge
+1. **D1 (keret)** a `TERV-ux-d-asztali.md` 4. fejezete szerint, a `plans/mockup-e/E-asztali.html`
+   mockup alapján (a felhasználó kérte az E-t a terv után; a folyamatpróba: `_ux-audit/harness/mock-e.js`).
+   A céges böngésző mindig a legfrissebb (a felhasználó szerint), a 117+ feltétel teljesül. Korábban: a céges Chrome/Edge
    verziója (117+ kell: popover, `@starting-style`).
 2. A korábbi bejegyzés nyitott pontjai (céges gépes próba, CSP a valódi `file://`-on, D4 próba)
    továbbra is állnak. A `main`-be merge csak a D-szeletek után vagy a felhasználó döntésére.

@@ -2,7 +2,8 @@
 
 **Állapot:** az irány elfogadva 2026-12-02-án („nagyon jó az irány”). Feltétel a felhasználótól:
 **minden mostani funkció működjön**, és **ahol lehet, kevesebb kattintás** legyen.
-Mockup: [mockup-d/D-apple.html](mockup-d/D-apple.html) (interaktív). Előzmény:
+Mockup: **[mockup-e/E-asztali.html](mockup-e/E-asztali.html) — a referencia** (a teljes funkciókör, 3 szerepkör,
+kattintásszámláló a fiókmenüben); az irányt a [mockup-d/D-apple.html](mockup-d/D-apple.html) mutatta be. Előzmény:
 [TERV-ux-felulvizsgalat.md](TERV-ux-felulvizsgalat.md) — a tokenek, a jogkezelés (A2a), a natív
 `<dialog>` (A2b), az állapotsor (A2d), a CSP és a mikroszöveg-szótár (A5e) **marad**; ez a terv a
 **keretet és az elrendezést** cseréli. A C mockup ([mockup-c/](mockup-c/)) elvetett köztes lépés.
