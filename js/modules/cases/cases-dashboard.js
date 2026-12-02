@@ -225,7 +225,21 @@ const CasesDashboard = (() => {
 
   // ── Megjelenítés ───────────────────────────────────────────────────────────
 
-  function render() {
+  let irhatMost = true;
+
+  /**
+   * Műveletes sor. Írási jog nélkül csak olvasható sor — a néma gomb rosszabb,
+   * mint a hiányzó (TERV-ux-felulvizsgalat.md 3.3).
+   */
+  function muveletSor(attr, title, belso, go) {
+    if (!irhatMost) return `<div class="dash-row dash-row--static">${belso}</div>`;
+    return `<button class="dash-row" ${attr} type="button"${title ? ` title="${title}"` : ''}>
+            ${belso}<span class="dash-row__go">${go}</span></button>`;
+  }
+
+  /** @param {{irhat?: boolean}} [opts] — `irhat: false`: a teendő-sorok nem kattinthatók. */
+  function render(opts = {}) {
+    irhatMost = opts.irhat !== false;
     const d = adatok();
 
     return `
@@ -359,15 +373,12 @@ const CasesDashboard = (() => {
        még nem döntött (Hosszabbítások fül). A benyújtási ablak ${HORIZONT} nappal
        a lejárat előtt nyílik.`,
       `<div class="dash-list">
-        ${d.hianyzo.map(j => `
-          <button class="dash-row" data-new-for="${escHtml(j.employee.id)}" type="button"
-                  title="Meghosszabbítási ügy nyitása">
+        ${d.hianyzo.map(j => muveletSor(`data-new-for="${escHtml(j.employee.id)}"`,
+          'Meghosszabbítási ügy nyitása', `
             <span class="dash-row__main">${escHtml(nev(j.employee.id))}</span>
             <span class="dash-row__meta ${j.daysLeft < 0 ? 'is-late' : ''}">
               ${escHtml(napSzoveg(j.daysLeft) + sav(j.daysLeft))}
-            </span>
-            <span class="dash-row__go">Ügy nyitása</span>
-          </button>`).join('')}
+            </span>`, 'Ügy nyitása')).join('')}
       </div>`,
       'dash-block--red');
   }
@@ -382,15 +393,12 @@ const CasesDashboard = (() => {
       `A K2 a hosszabbítás mellett döntött, ügy még nincs. Egy kattintással megnyílik
        a hosszabbítási ügy, a döntésre hivatkozva.`,
       `<div class="dash-list">
-        ${l.map(a => `
-          <button class="dash-row" data-k2-start="${escHtml(a.emp.id)}" type="button"
-                  title="Meghosszabbítási ügy nyitása a döntés alapján">
+        ${l.map(a => muveletSor(`data-k2-start="${escHtml(a.emp.id)}"`,
+          'Meghosszabbítási ügy nyitása a döntés alapján', `
             <span class="dash-row__main">${escHtml(nev(a.emp.id))}</span>
             <span class="dash-row__meta ${a.napok < 0 ? 'is-late' : ''}">
               ${escHtml(`${napSzoveg(a.napok)} · jóváhagyta: ${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`)}
-            </span>
-            <span class="dash-row__go">Ügy nyitása</span>
-          </button>`).join('')}
+            </span>`, 'Ügy nyitása')).join('')}
       </div>`,
       'dash-block--green');
   }
@@ -400,10 +408,13 @@ const CasesDashboard = (() => {
     const { atvetel, visszavetel, visszavonas } = d.k2;
     const n = atvetel.length + visszavetel.length + visszavonas.length;
     if (!n) return '';
-    const sor = (a, attr, meta, go) => `
-      <button class="dash-row" ${attr} type="button">
+    const belso = (a, meta) => `
         <span class="dash-row__main">${escHtml(nev(a.emp.id))}</span>
-        <span class="dash-row__meta">${escHtml(meta)}</span>
+        <span class="dash-row__meta">${escHtml(meta)}</span>`;
+    const sor = (a, attr, meta, go) => muveletSor(attr, '', belso(a, meta), go);
+    // Az ügy megnyitása olvasás: jog nélkül is kattintható marad
+    const nyitSor = (a, attr, meta, go) => `
+      <button class="dash-row" ${attr} type="button">${belso(a, meta)}
         <span class="dash-row__go">${go}</span>
       </button>`;
     const nap = a => `${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`;
@@ -413,7 +424,7 @@ const CasesDashboard = (() => {
        indulnak a kilépés teendői). A K2 nem ír a nyilvántartásba, ezért ez a te
        kattintásod.`,
       `<div class="dash-list">
-        ${visszavonas.map(a => sor(a, `data-open-case="${escHtml(a.ugy.id)}"`,
+        ${visszavonas.map(a => nyitSor(a, `data-open-case="${escHtml(a.ugy.id)}"`,
           `A K2 visszavonta (${nap(a)}) — a kérelem visszavonása?`, 'Ügy megnyitása')).join('')}
         ${visszavetel.map(a => sor(a, `data-k2-nr-off="${escHtml(a.emp.id)}"`,
           `A K2 Igenre módosított (${nap(a)}) — a jelölés visszavétele`, 'Visszavétel')).join('')}

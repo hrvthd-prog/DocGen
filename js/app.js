@@ -45,6 +45,10 @@ function switchTab(id) {
   if (!vis.includes(id)) id = vis[0] || TABS[0];
   tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   tabContents.forEach(c => c.classList.toggle('active', c.id === 'tab-' + id));
+  // A morzsamenü a Dokumentumok állapota: máshol félrevezet, és a Vezetőnek a
+  // létszámot is elárulná (TERV-ux-felulvizsgalat.md 4.1.3)
+  const bc = document.getElementById('header-breadcrumb');
+  if (bc) bc.hidden = id !== 'docgen';
   Settings.setUser('last_tab', id);
   window.dispatchEvent(new CustomEvent('docgenTabActivated', { detail: id }));
 }
@@ -233,6 +237,9 @@ function applyRole() {
     const off = document.getElementById('viewas-off');
     if (off) off.onclick = () => valtNezet(null);
   }
+
+  // A Nyilvántartás a belépés előtt indul: a jogfüggő részei most rajzolódnak
+  if (typeof RegistryModule !== 'undefined' && RegistryModule.applyRole) RegistryModule.applyRole();
 
   // Kilépés gomb: csak belépett fióknál van értelme
   const lo = document.getElementById('logout-btn');

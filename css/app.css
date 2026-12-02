@@ -83,6 +83,7 @@ html, body { overflow: auto; }
 
 .header-user {
   display: flex;
+  margin-left: auto;   /* a morzsamenü csak a Dokumentumoknál látszik */
   align-items: center;
   gap: 10px;
   font-size: 12px;

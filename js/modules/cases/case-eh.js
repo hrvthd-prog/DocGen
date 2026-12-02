@@ -234,19 +234,32 @@ const CaseEh = (() => {
 
     const masolt = state.masolt.has(caseId + '|' + row.eh);
     const hianyzik = row.req && !ertek.text;
-    const szerkesztheto = ertek.fajta === 'db' && !!row.key;
+    const javithato = szerkesztheto(row, ertek);
 
     return `
       <div class="eh-row${masolt ? ' is-copied' : ''}${hianyzik ? ' is-missing' : ''}"
-           data-eh="${escHtml(row.eh)}"${szerkesztheto ? ` data-key="${escHtml(row.key)}"` : ''}>
+           data-eh="${escHtml(row.eh)}"${javithato ? ` data-key="${escHtml(row.key)}"` : ''}>
         ${cimke}
         <input class="eh-input" type="text" readonly value="${escHtml(ertek.text)}"
                data-eh-input="${escHtml(row.eh)}"
                ${hianyzik ? 'placeholder="hiányzik"' : ''}
-               title="${szerkesztheto ? 'Enter: másol · F2: szerkesztés' : 'Enter: másol'}">
+               title="${javithato ? 'Enter: másol · F2: szerkesztés' : 'Enter: másol'}">
         <button class="eh-copy" type="button" tabindex="-1" title="Vágólapra">⧉</button>
         ${alsoSor}
       </div>`;
+  }
+
+  /**
+   * Javítható-e a sor F2-vel? Csak nyilvántartási mező, és csak akkor, ha a
+   * mostani szint a mező csoportját írhatja — az EH-panel nem kerülőút a
+   * nyilvántartás jogai körül (TERV-ux-felulvizsgalat.md A2a).
+   */
+  function szerkesztheto(row, ertek) {
+    if (!ertek || ertek.fajta !== 'db' || !row.key) return false;
+    if (typeof Auth === 'undefined') return true;
+    let f = null;
+    try { f = SchemaStore.field(row.key); } catch { f = null; }
+    return !!f && Auth.canWriteGroup(f.group);
   }
 
   // ── Események ──────────────────────────────────────────────────────────────
@@ -415,6 +428,6 @@ const CaseEh = (() => {
     });
   }
 
-  return { render, bind, fokuszban, setFokusz, _state: state, _lathatoSorok: lathatoSorok,
+  return { render, bind, fokuszban, setFokusz, szerkesztheto, _state: state, _lathatoSorok: lathatoSorok,
            _ehSzamBol: ehSzamBol, _ertekOf: ertekOf };
 })();

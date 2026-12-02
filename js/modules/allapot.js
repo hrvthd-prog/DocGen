@@ -152,7 +152,7 @@ const AllapotModule = (() => {
         columns: OSZLOPOK,
         visibleColumns: OSZLOPOK,
         rowKey: r => r.__id,
-        storageKey: 'docgen-allapot',
+        storageKey: Settings.userKey('docgen-allapot'),   // fiókonként: közös profilnál se lássa más vezető szűrőjét
         onSelectionChange: keys => { kijelolt = keys; renderBulk(); },
       });
       kijelolt = picker.selectedKeys();

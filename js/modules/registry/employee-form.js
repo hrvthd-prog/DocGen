@@ -108,7 +108,7 @@ const EmployeeForm = (() => {
     // azonosító-blokk, ott a típus is előre kiválasztva.
     const tukor = el && el.dataset.mirror;
     if (!el || tukor) {
-      el = document.getElementById('ef-id-value');
+      el = document.getElementById('ef-id-value') || el;
       const tipus = document.getElementById('ef-id-type');
       if (tukor && tipus) tipus.value = tukor;
     }
@@ -209,8 +209,9 @@ const EmployeeForm = (() => {
     const zarCim = irhato ? '' :
       ' title="Ezt a mezőt a mostani szinttel nem szerkesztheted."';
     if (!irhato) {
+      // Minden `<input`: a dátummező naptárja is a zár alá esik
       input = input
-        .replace('<input ', '<input' + zar + zarCim + ' ')
+        .replace(/<input /g, '<input' + zar + zarCim + ' ')
         .replace('<select ', '<select' + zar + zarCim + ' ')
         .replace('<textarea ', '<textarea' + zar + zarCim + ' ');
     }
@@ -241,14 +242,14 @@ const EmployeeForm = (() => {
           ${sorted.length ? sorted.map(renderIdentifierRow).join('')
                           : '<p class="ef-empty">Még nincs rögzített azonosító.</p>'}
         </div>
-        <div class="ef-id-add">
+        ${Auth.can('registry.write') ? `<div class="ef-id-add">
           <select class="field-select" id="ef-id-type">
             ${Object.entries(types).map(([k, v]) => `<option value="${k}">${escHtml(v)}</option>`).join('')}
           </select>
           <input type="text" class="field-input" id="ef-id-value" placeholder="Azonosító értéke">
           ${dateFieldHtml({ id: 'ef-id-from', attrs: 'title="Érvényesség kezdete"' })}
           <button type="button" class="btn btn-ghost btn-sm" id="ef-id-add">Hozzáadás</button>
-        </div>
+        </div>` : ''}
       </section>`;
   }
 
@@ -261,8 +262,8 @@ const EmployeeForm = (() => {
         <span class="ef-id-value">${escHtml(i.value)}</span>
         <span class="ef-id-period">${escHtml(idoszak)}</span>
         <span class="ef-id-badge">${i.current ? 'aktuális' : 'lejárt'}</span>
-        <button type="button" class="ef-id-del" data-del-value="${escHtml(i.value)}"
-                data-del-type="${escHtml(i.type)}" title="Azonosító törlése">&times;</button>
+        ${Auth.can('registry.write') ? `<button type="button" class="ef-id-del" data-del-value="${escHtml(i.value)}"
+                data-del-type="${escHtml(i.type)}" title="Azonosító törlése">&times;</button>` : ''}
       </div>`;
   }
 
@@ -291,7 +292,7 @@ const EmployeeForm = (() => {
 
   function bind() {
     document.getElementById('ef-save').addEventListener('click', save);
-    document.getElementById('ef-id-add').addEventListener('click', addIdentifier);
+    document.getElementById('ef-id-add')?.addEventListener('click', addIdentifier);
     bindIdentifierDeletes();
 
     // A számított mezők előnézete élőben követi a beírást

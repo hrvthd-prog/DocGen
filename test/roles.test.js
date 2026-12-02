@@ -251,6 +251,24 @@ async function main() {
     });
   }
 
+  // TERV-fiokok.md 8.2: „új művelet csak új hívási hellyel”. A felület ezt
+  // nem tudja kikényszeríteni — ez a teszt igen. (A `transfers.use` sokáig
+  // hívás nélkül állt a rácson: beállítható volt, de semmit nem zárt.)
+  section('Minden műveletnek van hívási helye');
+  {
+    const gyujt = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d =>
+      d.isDirectory() ? gyujt(path.join(dir, d.name))
+                      : d.name.endsWith('.js') ? [path.join(dir, d.name)] : []);
+    const kod = gyujt(path.join(__dirname, '..', 'js'))
+      .filter(f => !f.endsWith(path.join('schema', 'roles.js')))
+      .map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    const { R } = ujRoles();
+    for (const a of R.actions()) {
+      await test(`${a.key} — van hívása a js/ alatt`, async () =>
+        assert(kod.includes(`'${a.key}'`), `a(z) '${a.key}' kulcs sehol nem szerepel a roles.js-en kívül`));
+    }
+  }
+
   console.log(`\n${'='.repeat(60)}`);
   console.log(`Eredmény: ${passed} sikeres / ${failed} hibás (összesen ${passed + failed})`);
   if (failed) {

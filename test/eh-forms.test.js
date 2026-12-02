@@ -374,6 +374,20 @@ atest('a dátum-sorok mind létező date típusú mezőre mutatnak', () => {
 // ── Mentés-védelem ──────────────────────────────────────────────────────────
 asection('Szerkesztés védelme');
 
+// A2a: az F2-javítás nem kerülőút a nyilvántartás jogai körül. A HRBP csak a
+// „Csak HR tölti” csoportot írja — az EH-panelen sem írhat mást.
+atest('F2 csak az írható csoport mezőjén nyílik (HRBP)', () => {
+  const hrMezo = SchemaStore.field('hr_bank_account');
+  assertEq(hrMezo.group, 'hr_belso', 'a hr_bank_account a HR-csoportban');
+  sandbox.Auth = { canWriteGroup: g => g === 'hr_belso' };
+  try {
+    assertEq(CaseEh.szerkesztheto({ key: 'surname' }, { fajta: 'db' }), false, 'alap mező');
+    assertEq(CaseEh.szerkesztheto({ key: hrMezo.key }, { fajta: 'db' }), true, 'HR mező');
+    assertEq(CaseEh.szerkesztheto({ key: hrMezo.key }, { fajta: 'ceg' }), false, 'nem DB-érték');
+    assertEq(CaseEh.szerkesztheto({ key: 'nincs_ilyen' }, { fajta: 'db' }), false, 'ismeretlen mező');
+  } finally { delete sandbox.Auth; }
+});
+
 // Miért itt: a panel helyben szerkeszthető, és az `EmployeeRepo.update`
 // validációja CSAK az azonosítókat nézi (egyediség, üres érték). A „kötelező",
 // a dátumformátum és az enum-értékek a SchemaStore-ban élnek — ezért a

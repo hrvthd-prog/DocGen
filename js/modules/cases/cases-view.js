@@ -135,6 +135,16 @@ const CasesModule = (() => {
     return typeof Auth === 'undefined' || Auth.can('cases.write');
   }
 
+  /** Átutalási kötegek: külön jog (a díjat más is kezelheti, mint az ügyet). */
+  function atutalhat() {
+    return typeof Auth === 'undefined' || Auth.can('transfers.use');
+  }
+
+  /** Az ügyek kivitele dolgozói adatot is visz: a nyilvántartás olvasásához kötött. */
+  function exportalhat() {
+    return typeof Auth === 'undefined' || Auth.can('registry.read');
+  }
+
   /**
    * Lejárt ügyek száma a fül címkéjén.
    *
@@ -277,13 +287,13 @@ const CasesModule = (() => {
 
     return `
       <div class="cv-viewbar">
-        ${NEZETEK.map(n => `
+        ${NEZETEK.filter(n => n.key !== 'atutalasok' || atutalhat()).map(n => `
           <button class="cv-viewbtn ${state.nezet === n.key ? 'is-active' : ''}"
                   data-nezet="${n.key}" type="button">${n.label}${
             n.key === 'atutalasok' && atDb ? `<span class="cv-viewbtn__badge">${atDb}</span>` : ''}${
             szam[n.key] ? `<span class="cv-viewbtn__db">${szam[n.key]}</span>` : ''}</button>`).join('')}
-        <button class="cv-export" id="cv-export" type="button"
-                title="Ügyszámok, iktatószámok és a dolgozói adatok mentése xlsx-be">Mentés xlsx-be</button>
+        ${exportalhat() ? `<button class="cv-export" id="cv-export" type="button"
+                title="Ügyszámok, iktatószámok és a dolgozói adatok mentése xlsx-be">Mentés xlsx-be</button>` : ''}
       </div>`;
   }
 
@@ -682,7 +692,7 @@ const CasesModule = (() => {
         ${c.closedAt ? '' : '<button class="btn btn-primary btn-sm" id="cv-advance">Státusz rögzítése</button>'}
         ${generalhat() ? `<button class="btn btn-secondary btn-sm" id="cv-docs"
             title="Az ügy iratai az ügytípus listája szerint">Iratok elkészítése</button>` : ''}
-        <button class="btn btn-secondary btn-sm" id="cv-fee">Díj a kötegbe</button>
+        ${atutalhat() ? '<button class="btn btn-secondary btn-sm" id="cv-fee">Díj a kötegbe</button>' : ''}
         ${kotegDb ? `<button class="btn btn-secondary btn-sm" id="cv-batch"
             title="A köteg dolgozói együtt — dokumentumok generálása">Tömeges ügy (${kotegDb} dolgozó)</button>` : ''}
         <button class="btn btn-ghost btn-sm cv-del" id="cv-delete">Ügy törlése</button>
@@ -932,6 +942,8 @@ const CasesModule = (() => {
   function render() {
     if (!container) return;
     if (state.tomeges) return;   // a tömeges oldal magát rajzolja (BulkCase)
+    // Jog nélkül a mentett „Átutalások” nézet sem nyílik meg (a gombja nem látszik)
+    if (state.nezet === 'atutalasok' && !atutalhat()) state.nezet = 'attekintes';
 
     if (!keszAll()) {
       container.innerHTML = `
@@ -970,7 +982,7 @@ const CasesModule = (() => {
         <div class="cv-dash-tools">
           <button class="btn btn-ghost btn-sm" id="cv-case-tpl" type="button"
                   title="Mely sablonok kellenek egy ügytípushoz — a tömeges generálás ezeket jelöli ki előre">Ügytípus-sablonok…</button>
-        </div>` : ''}${CasesDashboard.render()}</div>`;
+        </div>` : ''}${CasesDashboard.render({ irhat: irhat() })}</div>`;
     else if (state.nezet === 'dolgozok')   el.innerHTML = dolgozokHtml();
     else if (state.nezet === 'tomeges')    el.innerHTML = tomegesHtml();
     else                                   el.innerHTML = ugyekHtml();

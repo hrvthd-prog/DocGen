@@ -332,6 +332,20 @@ const RegistryModule = (() => {
 
   // ── Megjelenítés ───────────────────────────────────────────────────────────
 
+  /**
+   * Belépés és nézetváltás után: a jogfüggő vezérlők (`data-jog="a|b"`: bármelyik
+   * jog elég), az oldalsáv és a tábla a mostani szint szerint. Az init a belépés
+   * ELŐTT rajzol, ezért ez nélkülözhetetlen.
+   */
+  function applyRole() {
+    if (!container) return;
+    container.querySelectorAll('[data-jog]').forEach(el => {
+      el.hidden = !el.dataset.jog.split('|').some(a => Auth.can(a));
+    });
+    renderSidebar();
+    renderList();
+  }
+
   function render() {
     container.innerHTML = `
       <div class="sidebar" id="rg-sidebar"></div>
@@ -350,20 +364,20 @@ const RegistryModule = (() => {
                   <input type="checkbox" id="rg-show-exited">
                   <span>Kilépettek is</span>
                 </label>
-                <button class="btn btn-primary btn-sm" id="rg-new">Új munkavállaló</button>
+                <button class="btn btn-primary btn-sm" id="rg-new" data-jog="registry.write" hidden>Új munkavállaló</button>
               </div>
               <div class="rg-toolbar rg-toolbar--io">
-                <label class="btn btn-ghost btn-sm sv-file-btn">
+                <label class="btn btn-ghost btn-sm sv-file-btn" data-jog="registry.write" hidden>
                   Import adatbekérőből…
                   <input type="file" id="rg-import" accept=".xlsx,.xlsm" hidden>
                 </label>
-                <label class="btn btn-ghost btn-sm sv-file-btn"
+                <label class="btn btn-ghost btn-sm sv-file-btn" data-jog="registry.write|registry.write.hr" hidden
                        title="Meglévő dolgozók adatai egy táblázatból (pl. SAP-export): a törzsszám párosít, a felismert nevű oszlopok frissülnek — tételenként jóváhagyva">
                   Frissítés törzsszám alapján…
                   <input type="file" id="rg-update" accept=".xlsx,.xlsm" hidden>
                 </label>
                 <button class="btn btn-ghost btn-sm" id="rg-export-data">Export xlsx-be</button>
-                <button class="btn btn-ghost btn-sm" id="rg-export-template">Üres sablon letöltése</button>
+                <button class="btn btn-ghost btn-sm" id="rg-export-template" data-jog="registry.write" hidden>Üres sablon letöltése</button>
                 <button class="btn btn-ghost btn-sm" id="rg-recent"
                         title="Minden dolgozó változásai időrendben, legfrissebb elöl — import, űrlap, tömeges ügy…">Legutóbbi változások</button>
                 <span class="rg-io-note" id="rg-export-note"></span>
@@ -395,8 +409,9 @@ const RegistryModule = (() => {
         <div class="info-row rg-warn">Az adatmappa engedélyre vár: ${escHtml(state.dirHandle.name)}</div>
         <button class="sidebar-btn" id="rg-grant">Hozzáférés megadása</button>`;
     } else if (state.backendKind === 'file') {
+      // A mappacsere mindenkit érint: rendszerszintű beállítás (settings.schema)
       tarolo = `<div class="info-row" title="${escHtml(state.dirHandle.name)}">${escHtml(state.dirHandle.name)}</div>
-                <button class="sidebar-btn" id="rg-pick-dir">Másik adatmappa</button>`;
+                ${Auth.can('settings.schema') ? '<button class="sidebar-btn" id="rg-pick-dir">Másik adatmappa</button>' : ''}`;
     } else {
       tarolo = `
         <div class="info-row rg-warn">Böngésző tároló</div>
@@ -491,6 +506,9 @@ const RegistryModule = (() => {
   function renderList() {
     const box = document.getElementById('rg-list');
     if (!box || !state.ready) return;
+    // Olvasási jog nélkül (és a belépés előtt) a tábla fel sem épül: a rejtett
+    // fül DOM-ja sem hordozhat személyes adatot (TERV-ux-felulvizsgalat.md 4.1.3)
+    if (!Auth.can('registry.read')) { box.innerHTML = ''; picker = null; return; }
 
     const rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
     const cnt = document.getElementById('rg-count');
@@ -567,6 +585,7 @@ const RegistryModule = (() => {
     const mind = n > 0 && emps.every(e => e.exited);
     const nemHossz = n > 0 && emps.every(e => e.noRenewal);
     const irhat = Auth.can('registry.write') || Auth.can('registry.write.hr');
+    const teljes = Auth.can('registry.write');
 
     bar.innerHTML = `
       <span class="rg-bulk-count">${
@@ -579,18 +598,18 @@ const RegistryModule = (() => {
               title="Egy kijelölt rekord szerkesztése">Szerkesztés</button>
       ${irhat ? `<button class="btn btn-ghost btn-sm" data-bulk="bulkedit" ${n ? '' : 'disabled'}
               title="Ugyanaz az érték minden kijelöltnél — összesítő és jóváhagyás után">Tömeges szerkesztés…</button>` : ''}
-      <button class="btn btn-ghost btn-sm" data-bulk="exit" ${n ? '' : 'disabled'}>${
+      ${teljes ? `<button class="btn btn-ghost btn-sm" data-bulk="exit" ${n ? '' : 'disabled'}>${
         mind ? 'Visszavétel' : 'Kilépettnek jelölés'}</button>
       <button class="btn btn-ghost btn-sm" data-bulk="norenewal" ${n ? '' : 'disabled'}
               title="${nemHossz
                 ? 'A jelölés törlése: a lejáró engedély újra teendőként jelenik meg'
                 : 'Az engedélye nem kerül meghosszabbításra — kimarad a „Nincs még ügye” listából'}">${
-        nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk'}</button>
+        nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk'}</button>` : ''}
       ${vezetotIrhat() ? `<button class="btn btn-ghost btn-sm" data-bulk="leader" ${n ? '' : 'disabled'}
               title="A kijelölt dolgozók közvetlen vezetője — a vezetői fiókok közül">Közvetlen vezető…</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-bulk="export" ${n ? '' : 'disabled'}>Export xlsx-be</button>
-      <button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
-              title="Végleges törlés – téves felvitel javítására">Törlés</button>
+      ${teljes ? `<button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
+              title="Végleges törlés – téves felvitel javítására">Törlés</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-bulk="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
   }
 
@@ -1129,6 +1148,7 @@ const RegistryModule = (() => {
     init,
     /** A mentett adatmappa, ami engedélyre vár – egyébként null. */
     pendingDir: () => (state.engedelyKell ? state.dirHandle : null),
+    applyRole,
     grantAccess,
     probaMode,
     valasztMappa,
