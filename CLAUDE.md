@@ -42,7 +42,10 @@ A3, A5, A6 a `TERV-ux-felulvizsgalat.md` szerint kész),
 audit, két vizuális irány, design-rendszer, mikroszöveg-szótár, szeletek A2a–A6 — a felület-terv
 folytatása; a döntések rögzítve (8. fejezet), **A2a–A6 kész v10.122–v10.136-ban**,
 hátravan a céges gépen a kézi próba és a D4 felhasználói próba; mellékletei a
-`plans/ux-felulvizsgalat/`, mockupjai a `plans/mockup/` alatt). Felhasználói útmutató:
+`plans/ux-felulvizsgalat/`, mockupjai a `plans/mockup/` alatt),
+`TERV-ux-d-asztali.md` (**D irány, elfogadva**: a DocGen asztali alkalmazásként —
+oldalsáv | lista | akta, az apple-design elvei szerint; funkció-leltár → új hely, kattintások
+most → cél, szeletek D1–D8; mockup: `plans/mockup-d/D-apple.html`). Felhasználói útmutató:
 `docs/UTMUTATO.md`; képernyőkép-próba: `node tools/ui-kepek.js`.
 A használat: `README.md`.
 

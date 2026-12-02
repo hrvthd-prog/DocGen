@@ -68,6 +68,38 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-02 — Redesign: C és D mockup, a D irány elfogadva, terv (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználó nem volt elégedett az A2a–A6 eredményével („AI-slop szerű megoldások”);
+új, a mostani elrendezéstől elrugaszkodó felület, a hatékony használat irányában, az apple-design
+(Emil Kowalski) és az impeccable (Paul Bakaus) skill alapján.
+**Változás:** `v10.138`–`v10.141`, csak `plans/`:
+- `plans/mockup-c/C-munkalap.html` — egy sáv + lista/akta. Az első változatot „túl zsúfolt”-nak
+  találta, a ritkított változatot is elvetette („nem az, amire gondoltam”).
+- `plans/mockup-d/D-apple.html` — **elfogadva** („nagyon jó az irány”): oldalsáv (helyek +
+  szűrt listák) | lista | akta, áttetsző eszköztár, rugós mozgás, nyitó gombból kinövő Iratok-lap,
+  HUD visszavonással.
+- `plans/TERV-ux-d-asztali.md` — funkció-leltár → új hely, kattintások most → cél, szeletek D1–D8.
+**Miért / döntés:**
+- A skilleket **nem telepítettük** (D10 marad): a nyers markdownjuk a repón kívül,
+  `_ux-audit/skillek/` alatt van, mércének.
+- A felhasználó feltétele: **minden mostani funkció működjön**, és ahol lehet, kevesebb kattintás.
+  Ezért a D1 először csak a keretet cseréli, a modulok változatlanul költöznek; a belsők
+  szeletenként jönnek.
+- A D irány a felülvizsgálati terv D5 döntését (A irány, osztott nézet nélkül) felülírja.
+- A mockup-képek a `_ux-audit/kepek/mockup-C|D/` alatt vannak; a szkriptek:
+  `_ux-audit/harness/mock-c.js`, `mock-d.js` és `mock-d-check.js`. Ezek a repón kívül, a
+  fejlesztőgépen vannak.
+**Tesztek:** a mockupok önállóak, az app kódja nem változott. `mock-d-check.js`: rögzítés,
+Visszavonás, ↑↓, Ctrl+Enter, oldalsáv, menü, lap, keresés hiba nélkül; 1093×479, 1536×729,
+911×377 — vízszintes görgetés nincs.
+
+**Nyitott / következő:**
+1. **D1 (keret)** a `TERV-ux-d-asztali.md` 4. fejezete szerint. Előtte a céges Chrome/Edge
+   verziója (117+ kell: popover, `@starting-style`).
+2. A korábbi bejegyzés nyitott pontjai (céges gépes próba, CSP a valódi `file://`-on, D4 próba)
+   továbbra is állnak. A `main`-be merge csak a D-szeletek után vagy a felhasználó döntésére.
+
 ## 2026-12-02 — UX-felülvizsgálat megvalósítva: A2a–A6 (`ux-felulvizsgalat` ág)
 
 **Cél:** a `plans/TERV-ux-felulvizsgalat.md` teljes kivitelezése, külön ágon
