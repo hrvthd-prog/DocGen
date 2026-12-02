@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--c-bg, #f4f6f8);
+  background: var(--c-bg);
   overflow-y: auto;
   padding: 24px;
 }
@@ -28,32 +28,32 @@
   width: 46px; height: 46px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 10px;
-  background: var(--c-surface, #fff);
-  border: 1px solid var(--c-border, #dde1e6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
 }
-.login-title { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-.login-sub   { font-size: 12px; color: var(--c-muted, #6b7280); }
+.login-title { font-size: var(--fs-title); font-weight: 600; letter-spacing: -.01em; }
+.login-sub   { font-size: var(--fs-meta); color: var(--c-muted); }
 
 .login-card {
-  background: var(--c-surface, #fff);
-  border: 1px solid var(--c-border, #dde1e6);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: 12px;
   padding: 18px;
 }
 .login-card-heading {
-  font-size: 13px; font-weight: 600;
+  font-size: var(--fs-small); font-weight: 600;
   margin-bottom: 12px;
 }
 .login-note {
-  font-size: 11.5px; line-height: 1.55;
-  color: var(--c-muted, #6b7280);
+  font-size: var(--fs-meta); line-height: 1.55;
+  color: var(--c-muted);
   margin: 10px 0 0;
 }
-.login-note b { color: var(--c-text, #1b1f24); }
+.login-note b { color: var(--c-text); }
 
-.login-status { font-size: 12.5px; color: var(--c-muted, #6b7280); }
+.login-status { font-size: var(--fs-small); color: var(--c-muted); }
 .login-error {
-  font-size: 12.5px; color: var(--c-red, #b00020);
+  font-size: var(--fs-small); color: var(--c-red);
   margin-top: 10px; min-height: 17px;
 }
 
@@ -63,58 +63,57 @@
 .user-card {
   display: flex; align-items: center; gap: 10px;
   padding: 9px 11px;
-  border: 1px solid var(--c-border, #dde1e6);
+  border: 1px solid var(--c-border);
   border-radius: 9px;
-  background: var(--c-surface, #fff);
+  background: var(--c-surface);
   cursor: pointer;
   text-align: left;
   width: 100%;
   font: inherit;
 }
-.user-card:hover  { border-color: var(--c-blue, #1e6fd9); background: #f7fafe; }
-.user-card:focus  { outline: 2px solid var(--c-blue, #1e6fd9); outline-offset: 1px; }
-.user-card.is-active { border-color: var(--c-blue, #1e6fd9); background: #eef5ff; }
+.user-card:hover  { border-color: var(--c-blue); background: var(--c-accent-tint); }
+.user-card:focus  { outline: 2px solid var(--c-blue); outline-offset: 1px; }
+.user-card.is-active { border-color: var(--c-blue); background: var(--c-accent-tint); }
 
 .user-avatar {
   width: 32px; height: 32px; flex: 0 0 32px;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 600; color: #fff;
-  background: var(--c-blue, #1e6fd9);
+  font-size: var(--fs-meta); font-weight: 600; color: #fff;
+  background: var(--c-blue);
 }
 .user-meta { min-width: 0; }
 .user-name {
-  font-size: 13px; font-weight: 500;
+  font-size: var(--fs-small); font-weight: 500;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.user-role { font-size: 11px; color: var(--c-muted, #6b7280); }
+.user-role { font-size: var(--fs-meta); color: var(--c-muted); }
 
 /* PIN */
 .login-pin-row { display: flex; gap: 8px; margin-top: 12px; }
 .login-pin-row input {
   flex: 1;
-  letter-spacing: .3em;
-  font-size: 15px;
+  font-size: var(--fs-section);
   text-align: center;
 }
 .login-empty {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 16px 8px;
-  font-size: 12.5px; color: var(--c-muted, #6b7280);
+  font-size: var(--fs-small); color: var(--c-muted);
   text-align: center;
 }
 
 /* Próba mód sávja — végig látszik, hogy ne keveredjen az éles munkával */
 .proba-bar {
-  background: var(--c-amber, #b26a00);
-  color: #fff;
-  font-size: 12px;
+  background: var(--c-proba-bg);
+  color: var(--c-proba-ink);
+  font-size: var(--fs-meta);
   padding: 5px 12px;
   text-align: center;
 }
 .proba-bar b { font-weight: 600; }
 /* „Megnézem úgy, mint…” — más színnel, hogy ne a próba módnak tűnjön */
-.viewas-bar { background: var(--c-purple, #6d4bb3); }
+.viewas-bar { background: var(--c-viewas-bg); color: #fff; }
 .viewas-bar .btn { margin-left: 10px; color: #fff; border-color: rgba(255,255,255,.6); }
 
 /* Egyszerű mód: a szakértői vezérlők nem látszanak (TERV-felulet-es-kimenet.md 1.2) */
@@ -123,11 +122,11 @@ body.ui-simple .expert-only { display: none !important; }
 /* Szinttel nem szerkeszthető mező (pl. HRBP a nem HR-mezőkön).
    Látszik az adat — csak nem írható: a HRBP-nek olvasnia KELL. */
 .ef-field--locked .field-input {
-  background: #f3f4f6;
-  color: var(--c-muted, #6b7280);
+  background: var(--c-page);
+  color: var(--c-muted);
   cursor: not-allowed;
 }
 .ef-field--locked .ef-label::after {
   content: ' 🔒';
-  font-size: 10px;
+  font-size: var(--fs-meta);
 }

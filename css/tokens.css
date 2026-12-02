@@ -1,31 +1,99 @@
+/* ══ Tokenek (TERV-ux-felulvizsgalat.md 3.1, „A — Ügyirat” irány) ══════════
+   Egy hangsúly egy jelentéssel: „ez a művelet / ez van kijelölve”. Állapotszín
+   csak állapotra, mindig felirattal. Új nyers szín nem kerülhet a CSS-be —
+   a test/tokens.test.js őrzi (a számláló csak csökkenhet).
+   A régi nevek (--c-green, --c-muted…) az új értékekre mutatnak: a több száz
+   használat így egy helyen lett AA. Új kódban az új neveket használd. */
 :root {
-  --c-bg:      #F2F8F7;
-  --c-sidebar: #E4EFED;
-  --c-card:    #FFFFFF;
-  --c-border:  #C6DFDB;
-  --c-blue:    #5A6FD6;
-  --c-green:   #3DA68C;
-  --c-amber:   #C27822;
-  --c-red:     #D95555;
-  --c-purple:  #8A62CC;
-  --c-teal:    #2BAAAA;
-  --c-slate:   #6478A8;
-  --c-text:    #1A3238;
-  --c-muted:   #6E9298;
+  /* Felületek */
+  --c-page:    #F5F7F7;
+  --c-surface: #FFFFFF;
+  --c-chrome:  #1E3F45;   /* fejléc-sáv: fehér 11,34:1 */
+  --c-chrome-ink-2: #C9D8DA;   /* inaktív fül a sávon: 7,73:1 */
 
+  /* Szöveg */
+  --c-ink:   #16262A;
+  --c-ink-2: #4A5E63;     /* másodlagos szöveg: 6,84:1 */
+
+  /* Vonalak */
+  --c-line:  #D4DDDE;     /* csak díszítő elválasztó */
+  --c-field: #7C9094;     /* mezőhatár: 3,35:1 (WCAG 1.4.11) */
+
+  /* Az egyetlen hangsúly */
+  --c-accent:       #0B6B5E;   /* fehér felirattal 6,40:1 */
+  --c-accent-hover: #08574D;
+  --c-accent-tint:  #E6F2EF;
+  --c-danger:       #B42318;   /* fehér felirattal 6,57:1 — csak veszélyes műveletre */
+  --c-danger-hover: #912018;
+
+  /* Állapotpárok (szöveg / háttér) — mind AA */
+  --c-ok-ink:   #1F6B36; --c-ok-bg:   #E3F3E7;
+  --c-warn-ink: #7A4A0E; --c-warn-bg: #FDF3DD;
+  --c-err-ink:  #8C2020; --c-err-bg:  #FBE9E9;
+  --c-info-ink: #21474F; --c-info-bg: #E9F5F2;
+
+  /* Sávok */
+  --c-proba-ink: #5B3A00; --c-proba-bg: #FCE7B2;   /* 8,40:1 */
+  --c-viewas-bg: #5B3F8C;                           /* fehér 8,29:1 */
+
+  /* Régi nevek → új értékek (álnevek) */
+  --c-bg:      var(--c-page);
+  --c-sidebar: var(--c-page);
+  --c-card:    var(--c-surface);
+  --c-border:  var(--c-line);
+  --c-text:    var(--c-ink);
+  --c-muted:   var(--c-ink-2);
+  --c-green:   var(--c-accent);
+  --c-teal:    var(--c-accent);
+  --c-blue:    var(--c-accent);
+  --c-slate:   var(--c-ink-2);
+  --c-purple:  var(--c-viewas-bg);
+  --c-amber:   var(--c-warn-ink);
+  --c-red:     var(--c-danger);
+
+  /* Betű: öt fokozat, két súly; 12 px alatt nincs szöveg */
+  --fs-meta:    12px;
+  --fs-small:   13px;
+  --fs-body:    14px;
+  --fs-section: 16px;
+  --fs-title:   20px;
+  --fw-normal: 400;
+  --fw-strong: 600;
+
+  /* Térköz */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 20px;
   --sp-6: 24px;
+  --sp-8: 32px;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Sugár */
+  --r-control: 4px;
+  --r-surface: 6px;
+  --r-pill:    999px;
+  --radius-sm: var(--r-control);
+  --radius-md: var(--r-surface);
+  --radius-lg: var(--r-surface);
 
-  --shadow-sm: 0 1px 3px rgba(33,71,79,.08);
-  --shadow-md: 0 3px 10px rgba(33,71,79,.12);
+  /* Árnyék: csak a lebegő rétegen (ablak, popover, menü); a felület vonallal határolt */
+  --shadow-overlay: 0 8px 32px rgba(22,38,42,.20);
+  --shadow-sm: none;
+  --shadow-md: none;
+
+  /* Mozgás: csak a nyitás/zárás; reduced-motion alatt nincs elmozdulás */
+  --dur-fast: 120ms;
+  --dur:      180ms;
+  --ease:     cubic-bezier(.2, 0, 0, 1);
+
+  /* Rétegek (a <dialog> és a popover a top layerben van) */
+  --z-bar:   10;
+  --z-toast: 1100;
+
+  /* Sűrűség */
+  --control-h: 32px;
+  --row-h:     32px;
 
   --sidebar-w: 228px;
   --header-h:  52px;
@@ -41,7 +109,7 @@
 
 body {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--c-text);
   background: var(--c-bg);
   line-height: 1.5;
@@ -49,15 +117,14 @@ body {
 
 button {
   font-family: inherit;
-  font-size: 13px;
+  font-size: inherit;
   cursor: pointer;
   border: none;
-  outline: none;
 }
 
 input, select, textarea {
   font-family: inherit;
-  font-size: 13px;
+  font-size: inherit;
   color: var(--c-text);
 }
 
@@ -72,20 +139,23 @@ input, select, textarea {
   transition: filter .15s, opacity .15s;
   white-space: nowrap;
 }
-.btn:hover { filter: brightness(1.07); }
-.btn:active { filter: brightness(.94); }
-.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
 
-.btn-primary   { background: var(--c-green);  color: #fff; }
-.btn-secondary { background: var(--c-slate);  color: #fff; }
-.btn-blue      { background: var(--c-blue);   color: #fff; }
-.btn-purple    { background: var(--c-purple); color: #fff; }
-.btn-amber     { background: var(--c-amber);  color: #fff; }
-.btn-teal      { background: var(--c-teal);   color: #fff; }
-.btn-danger    { background: var(--c-red);    color: #fff; }
-.btn-ghost     { background: transparent; color: var(--c-green); border: 1px solid var(--c-border); }
-.btn-sm        { padding: 4px 10px; font-size: 11px; }
-.btn-lg        { padding: 10px 20px; font-size: 14px; }
+/* Négy szerep (3.2): elsődleges (kitöltött hangsúly, képernyőnként egy),
+   másodlagos (keretes), veszélyes (kitöltött, a megerősítő ablakban).
+   A régi színváltozatok a másodlagos szerepbe olvadnak. */
+.btn-primary   { background: var(--c-accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--c-accent-hover); }
+.btn-danger    { background: var(--c-danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--c-danger-hover); }
+.btn-secondary, .btn-blue, .btn-purple, .btn-amber, .btn-teal, .btn-ghost {
+  background: var(--c-surface); color: var(--c-accent); border: 1px solid var(--c-field);
+}
+.btn-secondary:hover:not(:disabled), .btn-blue:hover:not(:disabled),
+.btn-purple:hover:not(:disabled), .btn-amber:hover:not(:disabled),
+.btn-teal:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: var(--c-accent-tint); }
+.btn-sm        { padding: 4px 10px; font-size: var(--fs-small); min-height: 24px; }
+.btn-lg        { padding: 10px 20px; font-size: var(--fs-section); }
 .btn-full      { width: 100%; justify-content: center; }
 
 /* ── Kártya ───────────────────────────────────────────── */
@@ -99,11 +169,9 @@ input, select, textarea {
 
 /* ── Szakasz fejléc ───────────────────────────────────── */
 .section-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--c-muted);
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-strong);
+  color: var(--c-ink-2);
   margin-bottom: var(--sp-2);
 }
 
@@ -118,7 +186,7 @@ input, select, textarea {
   border-radius: 10px;
   background: var(--c-green);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--fs-meta);
   font-weight: 700;
 }
 .badge-green  { background: var(--c-green); }
@@ -150,7 +218,7 @@ dialog.dialog-overlay {
   background: transparent;
   overflow: visible;
 }
-dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
+dialog.dialog-overlay::backdrop { background: rgba(22,38,42,.45); }
 .dialog-overlay.hidden { display: none; }
 
 .dialog-box {
@@ -160,7 +228,7 @@ dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
   background: var(--c-card);
   border-radius: var(--radius-lg);
   border-top: 3px solid var(--c-green);
-  box-shadow: 0 8px 40px rgba(26,50,56,.22);
+  box-shadow: var(--shadow-overlay);
   padding: var(--sp-6);
   min-width: 340px;
   width: calc(100% - 48px);
@@ -180,7 +248,7 @@ dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
 
 .dialog-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-section);
   font-weight: 700;
   color: var(--c-text);
 }
@@ -223,31 +291,31 @@ dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
   z-index: 9999;
 }
 .toast {
-  background: var(--c-text);
+  background: var(--c-ink);
   color: #fff;
   padding: 10px 16px;
   border-radius: var(--radius-md);
-  font-size: 13px;
-  box-shadow: var(--shadow-md);
+  font-size: var(--fs-small);
+  box-shadow: var(--shadow-overlay);
   animation: toast-in .2s ease;
   max-width: 340px;
 }
 .toast.success { background: var(--c-green); }
 .toast.error   { background: var(--c-red); }
-.toast.warn    { background: var(--c-amber); }
+.toast.warn    { background: var(--c-warn-ink); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ── Input mező ───────────────────────────────────────── */
 .field-input {
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--c-border);
+  min-height: var(--control-h);
+  padding: 5px 10px;
+  border: 1px solid var(--c-field);
   border-radius: var(--radius-sm);
-  background: #fff;
-  outline: none;
+  background: var(--c-surface);
   transition: border-color .15s;
 }
-.field-input:focus { border-color: var(--c-green); box-shadow: 0 0 0 3px rgba(61,166,140,.12); }
+.field-input:focus { border-color: var(--c-accent); }
 
 /* ── Dátummező ────────────────────────────────────────────
    Maszkolt szövegmező a beíráshoz (lásd js/utils.js), mellette a natív
@@ -272,11 +340,11 @@ dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
 /* ── Select ───────────────────────────────────────────── */
 .field-select {
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--c-border);
+  min-height: var(--control-h);
+  padding: 5px 10px;
+  border: 1px solid var(--c-field);
   border-radius: var(--radius-sm);
-  background: #fff;
-  outline: none;
+  background: var(--c-surface);
   cursor: pointer;
 }
-.field-select:focus { border-color: var(--c-green); }
+.field-select:focus { border-color: var(--c-accent); }

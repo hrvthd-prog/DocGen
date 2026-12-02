@@ -3,7 +3,7 @@
    ══════════════════════════════════════════════════════ */
 
 .rg-count {
-  font-size: 11px;
+  font-size: var(--fs-meta);
   color: var(--c-muted);
   margin-left: auto;
 }
@@ -37,7 +37,7 @@
   border-radius: var(--radius-md);
   background: var(--c-bg);
 }
-.rg-bulk-count { font-size: 12px; margin-right: auto; color: var(--c-muted); }
+.rg-bulk-count { font-size: var(--fs-meta); margin-right: auto; color: var(--c-muted); }
 .rg-bulk-count b { color: var(--c-text); }
 .rg-bulk .btn[disabled] { opacity: .4; cursor: default; }
 .rg-bulk .rg-del[disabled]:hover { background: transparent; color: var(--c-red); }
@@ -50,14 +50,14 @@
 
 .rg-exit-badge {
   margin-right: var(--sp-2);
-  font-size: 10px;
+  font-size: var(--fs-meta);
   font-style: normal;
   color: var(--c-muted);
   white-space: nowrap;
 }
 
 /* Bejelentési figyelmeztetés – lejárt határidőnél hangosabb */
-.rg-exit-warn { font-size: 13px; line-height: 1.6; }
+.rg-exit-warn { font-size: var(--fs-small); line-height: 1.6; }
 .rg-exit-warn p { margin-bottom: var(--sp-2); }
 .rg-exit-deadline {
   padding: var(--sp-2) var(--sp-3);
@@ -74,7 +74,7 @@
   border-radius: 8px;
   background: var(--c-border);
   color: var(--c-muted);
-  font-size: 10px;
+  font-size: var(--fs-meta);
   font-weight: 700;
 }
 
@@ -82,7 +82,7 @@
   display: flex;
   justify-content: space-between;
   padding: 3px 10px;
-  font-size: 11.5px;
+  font-size: var(--fs-meta);
   color: var(--c-muted);
 }
 .rg-stat b { color: var(--c-text); font-variant-numeric: tabular-nums; }
@@ -90,7 +90,7 @@
 .rg-warn { color: var(--c-amber); }
 .rg-note {
   padding: 2px 10px 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-meta);
   line-height: 1.5;
   color: var(--c-muted);
 }
@@ -105,16 +105,14 @@
 .ef-group:first-child { border-top: none; padding-top: 0; }
 
 .ef-group-title {
-  font-size: 10px;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--c-muted);
-  text-transform: uppercase;
-  letter-spacing: .06em;
   margin-bottom: var(--sp-3);
 }
 
 .ef-hint {
-  font-size: 11px;
+  font-size: var(--fs-meta);
   line-height: 1.55;
   color: var(--c-muted);
   margin: -4px 0 var(--sp-3);
@@ -128,19 +126,19 @@
 }
 
 .ef-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.ef-label { font-size: 11px; color: var(--c-muted); }
+.ef-label { font-size: var(--fs-meta); color: var(--c-muted); }
 .ef-req { color: var(--c-red); margin-left: 2px; }
 
 .ef-field .field-input,
 .ef-field .field-select { width: 100%; }
 
-.ef-field-error { font-size: 10.5px; color: var(--c-red); line-height: 1.4; }
+.ef-field-error { font-size: var(--fs-meta); color: var(--c-red); line-height: 1.4; }
 .ef-field.has-error .field-input,
 .ef-field.has-error .field-select { border-color: var(--c-red); }
 
-.ef-error { flex: 1; font-size: 11.5px; color: var(--c-red); text-align: left; }
+.ef-error { flex: 1; font-size: var(--fs-meta); color: var(--c-red); text-align: left; }
 
-.ef-empty { font-size: 11.5px; color: var(--c-muted); padding: 4px 0; }
+.ef-empty { font-size: var(--fs-meta); color: var(--c-muted); padding: 4px 0; }
 
 /* ── Azonosítók ─────────────────────────────────────── */
 
@@ -155,19 +153,17 @@
   border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);
   background: var(--c-bg);
-  font-size: 12px;
+  font-size: var(--fs-meta);
 }
-.ef-id-row.is-current { background: rgba(61,166,140,.08); border-color: var(--c-green); }
+.ef-id-row.is-current { background: color-mix(in srgb, var(--c-accent) 8%, transparent); border-color: var(--c-green); }
 
-.ef-id-type   { color: var(--c-muted); font-size: 11px; }
+.ef-id-type   { color: var(--c-muted); font-size: var(--fs-meta); }
 .ef-id-value  { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.ef-id-period { color: var(--c-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ef-id-period { color: var(--c-muted); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
 
 .ef-id-badge {
-  font-size: 9.5px;
+  font-size: var(--fs-meta);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .04em;
   color: var(--c-muted);
   text-align: right;
 }
@@ -177,7 +173,7 @@
   border: none;
   background: transparent;
   color: var(--c-muted);
-  font-size: 16px;
+  font-size: var(--fs-section);
   line-height: 1;
   cursor: pointer;
   padding: 0 2px;
@@ -200,11 +196,11 @@
   grid-template-columns: 180px 1fr;
   gap: var(--sp-2);
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--fs-meta);
   border-radius: var(--radius-sm);
 }
 .ef-computed-row:nth-child(even) { background: var(--c-bg); }
-.ef-computed-label { color: var(--c-muted); font-size: 11px; }
+.ef-computed-label { color: var(--c-muted); font-size: var(--fs-meta); }
 .ef-computed-value { color: var(--c-text); }
 .ef-computed-value i { color: var(--c-muted); }
 
@@ -214,25 +210,25 @@
   color: var(--c-muted);
   cursor: default;
 }
-.ef-mirror-note { font-size: 10px; color: var(--c-muted); font-style: italic; }
+.ef-mirror-note { font-size: var(--fs-meta); color: var(--c-muted); font-style: italic; }
 
 /* ══════════════════════════════════════════════════════
    Beállítások fül – séma-szerkesztő
    ══════════════════════════════════════════════════════ */
 
-.sv-intro { font-size: 12px; color: var(--c-muted); margin-bottom: var(--sp-3); max-width: 70em; }
+.sv-intro { font-size: var(--fs-meta); color: var(--c-muted); margin-bottom: var(--sp-3); max-width: 70em; }
 
 .sv-toolbar {
   display: flex; align-items: center; gap: var(--sp-2);
   margin-bottom: var(--sp-4); flex-wrap: wrap;
 }
 .sv-file-btn { position: relative; cursor: pointer; }
-.sv-problems { font-size: 11px; color: var(--c-amber); margin-left: auto; }
+.sv-problems { font-size: var(--fs-meta); color: var(--c-amber); margin-left: auto; }
 
 /* Szótár: nagy szövegdoboz, mert a párokat tömegesen illesztik be */
 .sv-dict {
   width: 100%; font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px; line-height: 1.6; resize: vertical;
+  font-size: var(--fs-meta); line-height: 1.6; resize: vertical;
   margin-bottom: var(--sp-3);
 }
 
@@ -240,13 +236,12 @@
    ez viszont ott marad, amíg a párokat gépelik */
 .sv-dict-head {
   display: flex; justify-content: space-between;
-  font-size: 10px; font-weight: 700; letter-spacing: .06em;
-  color: var(--c-muted); margin-bottom: 4px;
+  font-size: var(--fs-meta); font-weight: 700;  color: var(--c-muted); margin-bottom: 4px;
 }
 
 /* Élő előnézet: mit ad a kurzor alatti sor a két jelölőn */
 .sv-dict-preview {
-  font-size: 11px; color: var(--c-muted); min-height: 2.6em;
+  font-size: var(--fs-meta); color: var(--c-muted); min-height: 2.6em;
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
   font-family: var(--font-mono, monospace); line-height: 1.3;
 }
@@ -254,8 +249,8 @@
 
 .sv-group { margin-bottom: var(--sp-4); }
 .sv-group-title {
-  font-size: 10px; font-weight: 700; color: var(--c-muted);
-  text-transform: uppercase; letter-spacing: .06em; margin-bottom: var(--sp-2);
+  font-size: var(--fs-meta); font-weight: 700; color: var(--c-muted);
+margin-bottom: var(--sp-2);
 }
 
 .sv-list { display: flex; flex-direction: column; gap: 2px; }
@@ -265,32 +260,32 @@
   grid-template-columns: minmax(240px, 1.6fr) 150px minmax(110px, 1.1fr) auto;
   align-items: center; gap: var(--sp-2);
   padding: 5px 8px; border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm); background: var(--c-card); font-size: 12px;
+  border-radius: var(--radius-sm); background: var(--c-card); font-size: var(--fs-meta);
 }
 .sv-row:hover { background: var(--c-bg); }
 
 .sv-row-label { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
-.sv-key { font-size: 10px; color: var(--c-muted); font-family: var(--font-mono, monospace); }
-.sv-type { font-size: 10.5px; color: var(--c-muted); }
+.sv-key { font-size: var(--fs-meta); color: var(--c-muted); font-family: var(--font-mono, monospace); }
+.sv-type { font-size: var(--fs-meta); color: var(--c-muted); }
 
 /* Kész dokumentum-jelölő, kattintásra vágólapra. Enélkül a jelölőt fejben
    kellett összerakni a kulcsból, az `_en` változatról meg tudni sem lehetett. */
 .sv-tag {
-  font-family: var(--font-mono, monospace); font-size: 10px;
+  font-family: var(--font-mono, monospace); font-size: var(--fs-meta);
   color: var(--c-muted); background: var(--c-bg);
   border: 1px solid var(--c-border); border-radius: 3px;
   padding: 1px 5px; cursor: pointer; white-space: nowrap;
 }
 .sv-tag:hover { color: var(--c-text); border-color: var(--c-muted); }
 .sv-detail {
-  font-size: 11px; color: var(--c-muted);
+  font-size: var(--fs-meta); color: var(--c-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .sv-row-actions { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 
 .sv-move {
   border: none; background: transparent; color: var(--c-muted);
-  cursor: pointer; padding: 2px 5px; border-radius: 4px; font-size: 12px;
+  cursor: pointer; padding: 2px 5px; border-radius: 4px; font-size: var(--fs-meta);
 }
 .sv-move:hover { background: var(--c-border); color: var(--c-text); }
 
@@ -316,23 +311,23 @@
 }
 
 .sv-warn-list {
-  margin: 0 0 10px 18px; font-size: 12px; line-height: 1.9; color: var(--c-text);
+  margin: 0 0 10px 18px; font-size: var(--fs-meta); line-height: 1.9; color: var(--c-text);
 }
 
 /* Séma-összevetés */
 .sv-diff { min-width: 560px; max-width: 760px; }
 .sv-diff-sec { margin-bottom: var(--sp-4); }
-.sv-diff-sec .check-row { align-items: flex-start; font-size: 12px; line-height: 1.5; }
+.sv-diff-sec .check-row { align-items: flex-start; font-size: var(--fs-meta); line-height: 1.5; }
 .sv-diff-sec .check-row i { color: var(--c-muted); }
 
 /* ── xlsx be/kimenet ────────────────────────────────── */
 .rg-toolbar--io { margin-top: -4px; }
-.rg-io-note { font-size: 10.5px; color: var(--c-muted); }
+.rg-io-note { font-size: var(--fs-meta); color: var(--c-muted); }
 
 .xio-wrap { min-width: 620px; max-width: 860px; }
 .xio-summary {
   display: flex; gap: var(--sp-4); flex-wrap: wrap;
-  margin: var(--sp-2) 0 var(--sp-3); font-size: 12px; color: var(--c-muted);
+  margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-meta); color: var(--c-muted);
 }
 .xio-summary b { color: var(--c-text); font-variant-numeric: tabular-nums; }
 .xio-summary .xio-warn b { color: var(--c-amber); }
@@ -344,7 +339,7 @@
 .xio-new { color: var(--c-green); font-weight: 600; }
 .xio-upd { color: var(--c-blue);  font-weight: 600; }
 .xio-dup { color: var(--c-muted); font-weight: 600; }
-.data-table i { color: var(--c-muted); font-size: 11px; }
+.data-table i { color: var(--c-muted); font-size: var(--fs-meta); }
 
 /* ── Sérült adatfájl és visszaállítás ────────────────────────────────────── */
 
@@ -353,7 +348,7 @@
   font-weight: 600; border-radius: 4px;
 }
 .rg-corrupt {
-  font-size: 11px; line-height: 1.5; color: var(--c-text);
+  font-size: var(--fs-meta); line-height: 1.5; color: var(--c-text);
   background: var(--c-bg); border: 1px solid var(--c-red);
   border-radius: 4px; padding: 8px 10px; margin: 6px 0 8px;
 }
@@ -361,7 +356,7 @@
 .rg-backups { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
 .rg-backup {
   display: flex; align-items: center; gap: 10px;
-  padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;
+  padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: var(--fs-meta);
 }
 .rg-backup:hover { background: var(--c-bg); }
 .rg-backup__when  { flex: 1; font-family: Consolas, monospace; }
@@ -371,7 +366,7 @@
 
 /* ── Változásnapló ──────────────────────────────────────────────────────── */
 
-.eh-empty { font-size: 12px; color: var(--c-muted); padding: 4px 0; }
+.eh-empty { font-size: var(--fs-meta); color: var(--c-muted); padding: 4px 0; }
 
 .eh-list {
   display: flex; flex-direction: column; gap: var(--sp-3);
@@ -382,17 +377,16 @@
 
 .eh-head {
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-  margin-bottom: 4px; font-size: 11.5px;
+  margin-bottom: 4px; font-size: var(--fs-meta);
 }
 .eh-action { font-weight: 600; color: var(--c-text); }
 .eh-date   { color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .eh-user   { color: var(--c-muted); margin-left: auto; }
 .eh-source {
-  font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--c-muted); background: var(--c-bg); border-radius: 8px; padding: 1px 6px;
+  font-size: var(--fs-meta); font-weight: 700;  color: var(--c-muted); background: var(--c-bg); border-radius: 8px; padding: 1px 6px;
 }
 
-.eh-diff { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.eh-diff { width: 100%; border-collapse: collapse; font-size: var(--fs-meta); }
 .eh-diff td { padding: 2px 4px; vertical-align: top; }
 .eh-diff-key   { color: var(--c-muted); white-space: nowrap; padding-right: 8px; }
 .eh-diff-from  { color: var(--c-muted); text-decoration: line-through; text-decoration-color: var(--c-red); }
@@ -400,7 +394,7 @@
 .eh-diff-to    { color: var(--c-text); font-weight: 500; }
 
 /* ── Vezetők és csapatok, Ügyállás (TERV-fiokok.md 10.) ── */
-.ld-dep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.ld-dep { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: var(--fs-meta); }
 .ld-dep.is-past { opacity: .55; }
 .ld-dep .btn { padding: 0 6px; }
 .ld-table td { vertical-align: top; }
@@ -422,18 +416,18 @@
   padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--c-border);
 }
 .es-hero__main { flex: 1 1 280px; min-width: 0; }
-.es-name  { font-size: 19px; font-weight: 700; color: var(--c-text); line-height: 1.25; }
-.es-facts { font-size: 12.5px; color: var(--c-muted); margin-top: 3px; }
+.es-name  { font-size: var(--fs-title); font-weight: 700; color: var(--c-text); line-height: 1.25; }
+.es-facts { font-size: var(--fs-small); color: var(--c-muted); margin-top: 3px; }
 .es-hero__side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.es-hint { font-size: 10.5px; color: var(--c-muted); }
+.es-hint { font-size: var(--fs-meta); color: var(--c-muted); }
 .es-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .es-chip {
-  font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 10px;
+  font-size: var(--fs-meta); font-weight: 600; padding: 2px 9px; border-radius: 10px;
   border: 1px solid var(--c-border);
 }
-.es-chip.is-on   { background: #E3F3E7; color: #1F6B36; border-color: #BFE3C8; }
+.es-chip.is-on   { background: var(--c-ok-bg); color: var(--c-ok-ink); border-color: #BFE3C8; }
 .es-chip.is-off  { background: var(--c-bg); color: var(--c-muted); }
-.es-chip.is-warn { background: #FDF3DD; color: #8A6410; border-color: #F0D9A6; }
+.es-chip.is-warn { background: var(--c-warn-bg); color: #8A6410; border-color: #F0D9A6; }
 
 /* Ami most számít: engedély, útlevél, nyitott ügy. Bal csík = állapot. */
 .es-tiles {
@@ -448,10 +442,10 @@
 .es-tile--case { cursor: default; border-left-color: var(--c-border); }
 .es-tile.is-soon { border-left-color: var(--c-amber); background: #FDF6E8; }
 .es-tile.is-late { border-left-color: var(--c-red);   background: #FCEDED; }
-.es-tile:not(.es-tile--case):hover { box-shadow: 0 0 0 2px rgba(61,166,140,.18); }
-.es-tile__k { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--c-muted); }
-.es-tile__v { font-size: 15px; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; user-select: text; }
-.es-tile__m { font-size: 11.5px; color: var(--c-muted); }
+.es-tile:not(.es-tile--case):hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-accent) 18%, transparent); }
+.es-tile__k { font-size: var(--fs-meta); font-weight: 700;color: var(--c-muted); }
+.es-tile__v { font-size: var(--fs-section); font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; user-select: text; }
+.es-tile__m { font-size: var(--fs-meta); color: var(--c-muted); }
 .es-tile.is-soon .es-tile__m { color: #8A5A12; }
 .es-tile.is-late .es-tile__m { color: #A33A3A; font-weight: 600; }
 
@@ -465,51 +459,50 @@
 .es-row {
   display: grid; grid-template-columns: minmax(96px, 42%) minmax(0, 1fr); gap: 10px;
   padding: 4px; border-top: 1px solid var(--c-bg); border-radius: 4px;
-  cursor: pointer; font-size: 12.5px; line-height: 1.35;
+  cursor: pointer; font-size: var(--fs-small); line-height: 1.35;
 }
 .es-card .es-row:first-of-type { border-top: 0; }
-.es-row:hover { background: rgba(61,166,140,.08); }
+.es-row:hover { background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
 .es-row:hover .es-value::after { content: ' ✎'; color: var(--c-teal); }
-.es-label { color: var(--c-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.es-label { color: var(--c-muted); font-size: var(--fs-meta); overflow-wrap: anywhere; }
 .es-value { color: var(--c-text); overflow-wrap: anywhere; user-select: text; }
 .es-none  { color: var(--c-muted); font-style: italic; }
 
 .es-cases { margin-bottom: 0; }
 .es-case {
   display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline;
-  padding: 5px 4px; font-size: 12.5px; border-top: 1px solid var(--c-bg);
+  padding: 5px 4px; font-size: var(--fs-small); border-top: 1px solid var(--c-bg);
 }
 .es-case.is-closed { opacity: .6; }
-.es-empty-toggle { margin-right: auto; font-size: 12px; }
+.es-empty-toggle { margin-right: auto; font-size: var(--fs-meta); }
 
 /* A szerkesztő ennél a mezőnél nyílt meg (az összesítőről) */
 .ef-focus {
-  outline: 2px solid var(--c-teal); outline-offset: 3px; border-radius: 4px;
-  animation: ef-focus-pulse 1.4s ease-out 1;
+  outline: 2px solid var(--c-accent); outline-offset: 3px; border-radius: 4px;
+  background: var(--c-accent-tint);
 }
-@keyframes ef-focus-pulse { from { background: rgba(43,170,170,.18); } to { background: transparent; } }
 
 /* ── Hiánypótló szerkesztő (csak a hiányzó-adat naplóból nyílik) ─────────── */
 /* Ragadós: a szerkesztő az első hiányzó mezőhöz görget, a lista mégis látsszon */
 .ef-hiany {
   position: sticky; top: -1px; z-index: 2;
   border: 1px solid #F0D9A6; background: #FDF6E6; border-radius: var(--radius-sm);
-  padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px;
+  padding: 10px 12px; margin-bottom: 12px; font-size: var(--fs-small);
   box-shadow: 0 4px 10px rgba(26,50,56,.08);
 }
 .ef-hiany__cim  { margin-bottom: 6px; }
 .ef-hiany__lista { display: flex; flex-wrap: wrap; gap: 5px; max-height: 84px; overflow-y: auto; }
 .ef-hiany__mezo {
-  border: 1px solid var(--c-amber); background: #fff; color: #7A4A0E;
-  border-radius: 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--c-amber); background: #fff; color: var(--c-warn-ink);
+  border-radius: 4px; padding: 2px 8px; font-size: var(--fs-meta); cursor: pointer;
 }
 .ef-hiany__mezo:hover { background: #FBE9C8; }
-.ef-hiany__szuro { margin-top: 8px; font-size: 12px; }
-.ef-hiany__egyeb, .ef-hiany__nincs { margin-top: 6px; color: var(--c-muted); font-size: 11.5px; }
+.ef-hiany__szuro { margin-top: 8px; font-size: var(--fs-meta); }
+.ef-hiany__egyeb, .ef-hiany__nincs { margin-top: 6px; color: var(--c-muted); font-size: var(--fs-meta); }
 .ef-field--hianyzo {
-  background: #FDF3DD; box-shadow: 0 0 0 2px var(--c-amber); border-radius: 4px; padding: 3px 5px;
+  background: var(--c-warn-bg); box-shadow: 0 0 0 2px var(--c-amber); border-radius: 4px; padding: 3px 5px;
 }
-.ef-field--hianyzo .ef-label { color: #7A4A0E; font-weight: 600; }
+.ef-field--hianyzo .ef-label { color: var(--c-warn-ink); font-weight: 600; }
 .ef-wrap.csak-hiany .ef-group:not(.has-hiany),
 .ef-wrap.csak-hiany .ef-field:not(.ef-field--hianyzo) { display: none; }
 
@@ -518,20 +511,20 @@
   background: var(--c-bg); border: 1px solid var(--c-border); border-radius: 3px; padding: 1px 5px;
 }
 .ml-tag.is-potolva { color: var(--c-green); border-color: var(--c-green); text-decoration: line-through; }
-.ml-ok { color: var(--c-green); font-weight: 600; font-size: 11px; margin-right: 6px; }
+.ml-ok { color: var(--c-green); font-weight: 600; font-size: var(--fs-meta); margin-right: 6px; }
 .ml-na { color: var(--c-muted); }
-.ml-pager { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--c-muted); }
+.ml-pager { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: var(--fs-meta); color: var(--c-muted); }
 
 /* Legutóbbi változások */
 .eh-recent-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .eh-recent-bar .field-input { max-width: 240px; }
 .eh-recent-bar .field-select { flex: 0 0 auto; width: auto; }
-.eh-recent-db { margin-left: auto; font-size: 11.5px; color: var(--c-muted); white-space: nowrap; }
+.eh-recent-db { margin-left: auto; font-size: var(--fs-meta); color: var(--c-muted); white-space: nowrap; }
 .eh-recent-wrap { max-height: 62vh; }
-.eh-recent td { font-size: 12px; vertical-align: top; }
+.eh-recent td { font-size: var(--fs-meta); vertical-align: top; }
 .eh-recent-row { cursor: pointer; }
-.eh-recent-row:hover, .eh-recent-row:focus { background: rgba(61,166,140,.08); outline: none; }
-.eh-more { color: var(--c-muted); font-size: 11px; }
+.eh-recent-row:hover, .eh-recent-row:focus { background: color-mix(in srgb, var(--c-accent) 8%, transparent); outline: none; }
+.eh-more { color: var(--c-muted); font-size: var(--fs-meta); }
 
 /* Tömeges szerkesztés (BulkEdit) */
 .be-add { margin: 10px 0; }
@@ -540,6 +533,6 @@
 .be-field { position: relative; }
 .be-del {
   position: absolute; top: -2px; right: 0; border: none; background: none; cursor: pointer;
-  color: var(--c-muted); font-size: 15px; line-height: 1; padding: 2px 4px;
+  color: var(--c-muted); font-size: var(--fs-section); line-height: 1; padding: 2px 4px;
 }
 .be-del:hover { color: var(--c-red); }
