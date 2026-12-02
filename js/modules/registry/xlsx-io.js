@@ -154,7 +154,7 @@ const RegistryXlsxIO = (() => {
           </label>
         </div>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="xio-apply">Import végrehajtása</button>`,
     });
 
@@ -287,7 +287,7 @@ const RegistryXlsxIO = (() => {
           : '<p>Nincs mit frissíteni: minden kitöltött cella egyezik a nyilvántartással.</p>'}
         </div>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="xu-apply" ${t.length ? '' : 'disabled'}>Kijelöltek rögzítése</button>`,
     });
 
@@ -334,7 +334,7 @@ const RegistryXlsxIO = (() => {
             `<li><b>${escHtml(h.nev)}</b>: ${escHtml(h.uzenet)}</li>`).join('')}</ul>` : ''}
           ${r.nemMentett.length ? `<p>⚠ Visszaolvasáskor eltérés — ezek NEM kerültek a tárolóba:
             ${r.nemMentett.map(escHtml).join(', ')}. Ellenőrizd az adatmappát, és töltsd újra.</p>` : ''}`,
-        footer: '<button class="btn btn-primary btn-sm" onclick="closeDialog()">Rendben</button>',
+        footer: '<button class="btn btn-primary btn-sm" data-zar>Rendben</button>',
       });
     });
   }

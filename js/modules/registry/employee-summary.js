@@ -66,7 +66,7 @@ const EmployeeSummary = (() => {
         </label>
         <button class="btn btn-ghost btn-sm" id="es-history">Előzmények</button>
         <button class="btn btn-ghost btn-sm" id="es-edit">Szerkesztés</button>
-        <button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>`,
+        <button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
 
     // A párbeszéd alapból a képernyő 90%-áig nő; egy adatlapnál a túl hosszú sor nehezen olvasható.

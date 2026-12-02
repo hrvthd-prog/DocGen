@@ -256,11 +256,11 @@ const RegistryModule = (() => {
                  <p class="muted">A módosításod még a képernyőn van, de NEM került
                     a fájlba. Írd fel, amit most változtattál, töltsd újra az
                     oldalt, és vidd be ismét — így nem írjátok felül egymást.</p>`,
-          footer: `<button type="button" class="btn btn-primary"
-                           onclick="location.reload()">Újratöltés</button>
-                   <button type="button" class="btn" onclick="closeDialog()">
+          footer: `<button type="button" class="btn btn-primary" id="rg-utkozes-reload">Újratöltés</button>
+                   <button type="button" class="btn" data-zar>
                      Később</button>`,
         });
+        document.getElementById('rg-utkozes-reload').addEventListener('click', () => location.reload());
         return;
       }
       toast('A mentés nem sikerült: ' + err.message, 'error');
@@ -747,7 +747,7 @@ const RegistryModule = (() => {
           dolgozóknak az ügyeit látja. A változás a dolgozók előzményeiben is megjelenik.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="rg-leader-save">Beállítás</button>`,
     });
     document.getElementById('rg-leader-save').addEventListener('click', () => {
@@ -813,7 +813,7 @@ const RegistryModule = (() => {
           napot vigye.${tobb ? ' A megadott nap <b>mindegyik</b> kijelölt rekordra érvényes.' : ''}
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="rg-exit-save">Kilépettnek jelölés</button>`,
     });
 
@@ -892,7 +892,7 @@ const RegistryModule = (() => {
           ? `<button class="btn btn-ghost btn-sm" id="rg-exit-case">Bejelentési ügy megnyitása${
                ugyNelkul.length > 1 ? ` (${ugyNelkul.length})` : ''}</button>`
           : ''}
-        <button class="btn btn-primary btn-sm" onclick="closeDialog()">Rendben</button>`,
+        <button class="btn btn-primary btn-sm" data-zar>Rendben</button>`,
     });
 
     // Egy figyelmeztetés, amit nem lehet elintézni, pár nap múlva zaj lesz:
@@ -950,7 +950,7 @@ const RegistryModule = (() => {
           állítható vissza, ha adatmappát használsz.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-danger btn-sm" id="rg-destroy-confirm">Végleges törlés</button>`,
     });
 
@@ -1083,7 +1083,7 @@ const RegistryModule = (() => {
                  Mentés minden módosításkor készül, a <code>backup</code> almappába.
                  Ha most először használod az appot ezzel a mappával, még nincs mit visszaállítani.
                </p>`,
-        footer: '<button class="btn btn-ghost btn-sm" onclick="closeDialog()">Bezárás</button>',
+        footer: '<button class="btn btn-ghost btn-sm" data-zar>Bezárás</button>',
       });
       return;
     }
@@ -1110,7 +1110,7 @@ const RegistryModule = (() => {
           A visszaállítás után az azóta rögzített változások eltűnnek.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="rg-do-restore">Visszaállítás</button>`,
     });
 

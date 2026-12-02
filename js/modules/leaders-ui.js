@@ -88,7 +88,7 @@ const LeadersUI = (() => {
         </div>
         <span class="ef-field-error" id="ld-dep-err"></span>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="ld-dep-save">Mentés</button>`,
     });
     document.getElementById('ld-dep-save').addEventListener('click', async () => {
@@ -163,7 +163,7 @@ const LeadersUI = (() => {
             title: 'Átvétel másik vezetőtől',
             body: `<p style="font-size:13px"><b>${atvett.length} dolgozónak</b> már van másik
                    közvetlen vezetője. Átkerülnek <b>${escHtml(acc.name)}</b> alá?</p>`,
-            footer: `<button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+            footer: `<button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
                      <button class="btn btn-primary btn-sm" id="ld-team-ok">Átvétel</button>`,
           });
           document.getElementById('ld-team-ok').addEventListener('click', () => {

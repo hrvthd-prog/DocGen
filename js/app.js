@@ -71,6 +71,8 @@ document.addEventListener('keydown', e => {
 window.toast = function(msg, type = '', opts = {}) {
   const c = document.getElementById('toast-container');
   const hiba = type === 'error';
+  // Hibánál egy kattintással menthető hibajelentés (TERV-felulet-es-kimenet.md 4.6)
+  if (hiba && !opts.action) opts = Object.assign({}, opts, { action: { label: 'Hibajelentés mentése', fn: () => hibajelentes(msg) } });
   const t = document.createElement('div');
   t.className = 'toast' + (type ? ' ' + type : '');
   t.setAttribute('role', hiba ? 'alert' : 'status');
@@ -107,6 +109,35 @@ window.toast = function(msg, type = '', opts = {}) {
   t.addEventListener('focusout', indit);
   indit();
 };
+
+/**
+ * Hibajelentés egy fájlban: a hibaüzenet, a verzió, a böngésző és a napló utolsó
+ * bejegyzései. A felhasználó elküldi a legfőbb adminnak (a szerveren ez
+ * automatikus gyűjtés lesz). A napló a munka közbeni üzeneteket tartalmazza —
+ * belső használatra készül, kifelé nem megy.
+ */
+function hibajelentes(uzenet) {
+  const v = window.APP_VERZIO || {};
+  const most = new Date();
+  const szoveg = [
+    'DocGen hibajelentés',
+    `Időpont: ${most.toLocaleString('hu-HU')}`,
+    `Verzió: ${v.verzio || '?'} (${v.datum || '?'})`,
+    `Fiók: ${(typeof Auth !== 'undefined' && Auth.currentUser && Auth.currentUser()) || '—'}`,
+    `Böngésző: ${navigator.userAgent}`,
+    `Hiba: ${uzenet}`,
+    '', '── A napló utolsó bejegyzései ──',
+    (typeof BevLogger !== 'undefined' ? BevLogger.dump() : '').split('\n').slice(-300).join('\n'),
+  ].join('\n');
+  const pad = n => String(n).padStart(2, '0');
+  const nev = `docgen-hibajelentes-${most.getFullYear()}${pad(most.getMonth() + 1)}${pad(most.getDate())}-${pad(most.getHours())}${pad(most.getMinutes())}.txt`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([szoveg], { type: 'text/plain;charset=utf-8' }));
+  a.download = nev;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`A hibajelentés mentve: ${nev}. Küldd el a legfőbb adminnak.`, 'success', { ms: 10000 });
+}
 
 // ── Dialógus (TERV-ux-felulvizsgalat.md 3.3, A2b) ──────────────────────────
 // Natív <dialog> + showModal(): fókuszcsapda, top layer, ::backdrop. A hívási
@@ -201,6 +232,8 @@ dialogEl.addEventListener('close', () => {
   const b = dialogMegseGomb();
   if (b && !b.disabled) b.click();
 });
+// `data-zar`: egyszerű bezáró gomb (az inline onclick helyett — CSP, A6)
+dialogEl.addEventListener('click', e => { if (e.target.closest('[data-zar]')) closeDialog(); });
 // A Mégse-gomb mentetlen beírásnál előbb kérdez (a hívó figyelője előtt fut)
 dialogEl.addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -415,4 +448,24 @@ function openViewAs() {
   }
   // Offline értesítés: belépéskor, ha van új tétel, megnyílik az Összesítő (3.9)
   HosszabbitasModule.indulaskor();
+  figyelTetlenseg();
 })();
+
+// ── Automatikus kilépés tétlenség után (TERV-felulet-es-kimenet.md 4.5) ──────
+// Közös irodában nyitva hagyott gépre. A Kilépés a függő mentést megvárja (A2b);
+// ha az nem sikerül, nem lép ki, és szól.
+const TETLEN_PERC = 15;
+function figyelTetlenseg() {
+  if (Auth.isProba() || !Auth.currentRole()) return;
+  let utolso = Date.now();
+  const friss = () => { utolso = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
+    document.addEventListener(ev, friss, { passive: true, capture: true }));
+  const ido = setInterval(async () => {
+    if (Date.now() - utolso < TETLEN_PERC * 60 * 1000) return;
+    clearInterval(ido);
+    BevLogger.info('AUTH', `Automatikus kilépés ${TETLEN_PERC} perc tétlenség után`, '', Auth.currentUser());
+    const ok = await LoginModule.logout();
+    if (!ok) { utolso = Date.now(); figyelTetlenseg(); }
+  }, 30 * 1000);
+}

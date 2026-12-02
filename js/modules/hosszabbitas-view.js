@@ -475,7 +475,7 @@ const HosszabbitasModule = (() => {
           <label class="cf-field"><span>A forrás megjegyzése <span class="muted">(opcionális)</span></span>
             <input type="text" id="hs-forras-megj" class="field-input" placeholder="pl. Kiss Anna e-mailje, 11. 04."></label>` : ''}`,
       footer: `<button class="btn btn-primary" id="hs-ok">Rögzítés</button>
-               <button class="btn" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn" data-zar>Mégse</button>`,
     });
     document.getElementById('hs-ok').addEventListener('click', async () => {
       const valasz = document.querySelector('input[name="hs-dontes"]:checked');
@@ -511,7 +511,7 @@ const HosszabbitasModule = (() => {
         <p class="ef-hint">A HR is látja. Röviden, tényszerűen — a napló nem törölhető.
           A jegyzet nem döntés: a dolgozó a „Döntésre vár” listán marad.</p>`,
       footer: `<button class="btn btn-primary" id="hs-j-ok">Mentés</button>
-               <button class="btn" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn" data-zar>Mégse</button>`,
     });
     document.getElementById('hs-j-ok').addEventListener('click', async () => {
       try {
@@ -555,7 +555,7 @@ const HosszabbitasModule = (() => {
           </table>` : ''}`).join('')}`,
       footer: `${mn ? `<button class="btn btn-primary btn-sm" id="hs-e-dont">Döntés…</button>
                        <button class="btn btn-ghost btn-sm" id="hs-e-jegyzet">Jegyzet…</button>` : ''}
-               <button class="btn btn-sm" onclick="closeDialog()">Bezárás</button>`,
+               <button class="btn btn-sm" data-zar>Bezárás</button>`,
     });
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
     on('hs-e-dont', () => dontesAblak(empId));
@@ -631,7 +631,7 @@ const HosszabbitasModule = (() => {
             </div>`).join('')}</div>`).join('')
           : '<div class="login-empty">Nincs új tétel. Minden rendben.</div>'}`,
       footer: `${l.length ? '<button class="btn btn-ghost btn-sm" id="hs-o-olvas">Mind olvasott</button>' : ''}
-               <button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>`,
+               <button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
     const aktualis = new Set(l.map(t => t.id));
     const olvas = ids => { const s = olvasottak(); ids.forEach(i => s.add(i)); mentOlvasott(s, aktualis); frissitCsengo(); };

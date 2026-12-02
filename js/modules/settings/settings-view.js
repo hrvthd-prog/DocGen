@@ -978,7 +978,7 @@ const SettingsModule = (() => {
            </p>`,
       footer: `
         ${osszes ? `<button class="btn btn-primary btn-sm" id="sv-scan-copy">Másolás vágólapra</button>` : ''}
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Bezárás</button>`,
+        <button class="btn btn-ghost btn-sm" data-zar>Bezárás</button>`,
     });
 
     const copyBtn = document.getElementById('sv-scan-copy');
@@ -1181,7 +1181,7 @@ const SettingsModule = (() => {
       footer: `
         <span id="fd-error" class="ef-error"></span>
         ${uj ? '' : '<button class="btn btn-danger btn-sm" id="fd-delete">Törlés</button>'}
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="fd-save">Mentés</button>`,
     });
 
@@ -1385,7 +1385,7 @@ const SettingsModule = (() => {
           ugyanezzel a kulccsal visszaveszed, az adat is visszatér.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-danger btn-sm" id="fd-del-confirm">Törlés</button>`,
     });
 
@@ -1424,7 +1424,7 @@ const SettingsModule = (() => {
         title: 'Séma összevetése',
         body: `<p style="font-size:13px">A(z) <b>${escHtml(analysis.sheetName)}</b> munkalap
                szerkezete megegyezik az aktuális sémával. Nincs teendő.</p>`,
-        footer: '<button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>',
+        footer: '<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>',
       });
       return;
     }
@@ -1485,7 +1485,7 @@ const SettingsModule = (() => {
       title: 'Séma összevetése adatbekérővel',
       body,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="sv-diff-apply">Kijelöltek alkalmazása</button>`,
     });
 

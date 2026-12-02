@@ -263,7 +263,7 @@ const TransfersView = (() => {
              <p style="font-size:12px;color:var(--c-muted);margin:0">
                A törlés bekerül a naplóba, tehát utólag is visszakereshető.</p>`,
       footer: `<button class="btn btn-danger btn-sm" id="tv-del-ok">Tétel törlése</button>
-               <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
     document.getElementById('tv-del-ok').addEventListener('click', () => {
       TransferRepo.removeRow(b.id, rowId);
@@ -283,7 +283,7 @@ const TransfersView = (() => {
                  ? 'Ez a köteg KIFIZETETT — a törlésével elvész a bizonyítéka annak, mi lett utalva. A napló megmarad.'
                  : 'A törlés bekerül a naplóba.'}</p>`,
       footer: `<button class="btn btn-danger btn-sm" id="tv-delb-ok">Köteg törlése (${b.rows.length} tétel)</button>
-               <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
     document.getElementById('tv-delb-ok').addEventListener('click', () => {
       TransferRepo.destroyBatch(b.id);
@@ -310,7 +310,7 @@ const TransfersView = (() => {
           Ezután a köteg azonosítói „már kifizetve" jelzést kapnak, ha egy másik kötegbe
           is bekerülnének — ez akadályozza meg a dupla utalást.</p>`,
       footer: `<button class="btn btn-primary btn-sm" id="tv-paid-ok">Rögzítés</button>
-               <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
     document.getElementById('tv-paid-ok').addEventListener('click', () => {
       try {
@@ -358,7 +358,7 @@ const TransfersView = (() => {
           : '<div style="font-size:12px;color:var(--c-muted)">Nincs nyitott ügy.</div>'}
         </div>`,
       footer: `<button class="btn btn-primary btn-sm" id="tv-pick-ok">Hozzáadás</button>
-               <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+               <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
 
     document.getElementById('tv-pick-ok').addEventListener('click', () => {
@@ -408,7 +408,7 @@ const TransfersView = (() => {
               </tr>`).join('')}
           </table>` : '<div style="font-size:12px;color:var(--c-muted)">Üres.</div>'}
         </div>`,
-      footer: `<button class="btn btn-ghost btn-sm" onclick="closeDialog()">Bezárás</button>`,
+      footer: `<button class="btn btn-ghost btn-sm" data-zar>Bezárás</button>`,
     });
   }
 

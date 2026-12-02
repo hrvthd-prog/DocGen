@@ -237,7 +237,7 @@ const DocgenMissingLog = (() => {
       `,
       footer: `
         ${torolhet ? `<button class="btn btn-danger btn-sm" id="dlg-clear-log">Napló törlése</button>` : ''}
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Bezárás</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Bezárás</button>
       `,
     });
 

@@ -106,7 +106,7 @@ const CaseForm = (() => {
         <div id="cf-window" class="cf-window"></div>
       `,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="cf-save">${szerkesztes ? 'Mentés' : 'Ügy megnyitása'}</button>
       `,
     });
@@ -260,7 +260,7 @@ const CaseForm = (() => {
         </div>
       `,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="cs-save">Rögzítés</button>
       `,
     });
@@ -367,7 +367,7 @@ const CaseForm = (() => {
           </label>
         </div>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Később</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Később</button>
         <button class="btn btn-primary btn-sm" id="ci-save">Rögzítés</button>`,
     });
 
@@ -425,7 +425,7 @@ const CaseForm = (() => {
           figyelmeztet. Bármikor törölhető.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Most nem</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Most nem</button>
         <button class="btn btn-primary btn-sm" id="cn-save">Előjegyzem</button>`,
     });
 
@@ -493,7 +493,7 @@ const CaseForm = (() => {
           „SAP-ticket leadva” még nincs kipipálva. Ha egynél több ügy van kijelölve, a
           táblázat letöltődik (egy dolgozó mappájába sem kerül, mert mindenki adata benne van).` : ''}</p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="sap-save">Táblázat mentése</button>`,
     });
     document.getElementById('sap-save').addEventListener('click', async () => {
@@ -581,7 +581,7 @@ const CaseForm = (() => {
           </label>
         </div>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="ce-save">Mentés</button>`,
     });
 
@@ -644,7 +644,7 @@ const CaseForm = (() => {
           Ebből lesz az ügy neve, pl. „Nemzeti Kártya meghosszabbítása”. A „később” sor
           változatlan marad; egy ügy célja az ügy adatainak szerkesztésében is megadható.</p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="cel-save">Mentés</button>`,
     });
     document.getElementById('cel-save').addEventListener('click', () => {

@@ -108,7 +108,7 @@ const DocgenNaming = (() => {
         <button class="btn btn-ghost btn-sm" id="npt-reset">Visszaállítás defaultra</button>
         ${isAdmin ? `<button class="btn btn-teal btn-sm" id="npt-save-global">Mentés: globálisan</button>` : ''}
         <button class="btn btn-primary btn-sm" id="npt-save-user">Mentés: fiókszintűen</button>
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
       `,
     });
 

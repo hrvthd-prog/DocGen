@@ -475,7 +475,7 @@ const BulkCase = (() => {
         <p class="ef-hint">Jóváhagyás után: a címek a nyilvántartásba íródnak (a változásnaplóban
           „tömeges ügyintézés” forrással), és dolgozónként megnyílik egy ügy közös kötegben.</p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="bk-confirm">Jóváhagyom és rögzítem</button>`,
     });
     const gomb = document.getElementById('bk-confirm');
@@ -568,7 +568,7 @@ const BulkCase = (() => {
         <div id="ct-info"></div>
         <div id="ct-body" class="bk-map-list"></div>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-primary btn-sm" id="ct-save">Mentés</button>`,
     });
 

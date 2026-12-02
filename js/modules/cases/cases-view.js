@@ -820,7 +820,7 @@ const CasesModule = (() => {
           ha adatmappát használsz.
         </p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-danger btn-sm" id="cv-delete-confirm">Végleges törlés</button>`,
     });
 
@@ -870,7 +870,7 @@ const CasesModule = (() => {
         <p class="ef-hint">A törlés a <code>data/backup/</code> mappából állítható vissza,
           ha adatmappát használsz.</p>`,
       footer: `
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
         <button class="btn btn-danger btn-sm" id="cv-batch-del-confirm">Végleges törlés (${ugyDb} ügy)</button>`,
     });
     document.getElementById('cv-batch-del-confirm').addEventListener('click', async () => {
@@ -943,7 +943,7 @@ const CasesModule = (() => {
               az adatok frissítése, dolgozónként egy ügy és az iratok generálása egy helyen.</span>
           </button>
         </div>`,
-      footer: '<button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>',
+      footer: '<button class="btn btn-ghost btn-sm" data-zar>Mégse</button>',
     });
     document.getElementById('nu-egy').addEventListener('click', () => {
       closeDialog();

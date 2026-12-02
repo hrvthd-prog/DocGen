@@ -1122,7 +1122,7 @@ const DocgenModule = (() => {
         </p>`,
       footer: `
         <button class="btn btn-primary btn-sm" id="dg-switch-confirm">Igen, váltok</button>
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
     document.getElementById('dg-switch-confirm').addEventListener('click', async () => {
       closeDialog();
@@ -1503,7 +1503,7 @@ const DocgenModule = (() => {
                  <p class="muted">A generált iratok a 09_OIF_kerelmek szerkezetébe kerülnek
                    (01_Hosszabbitasok, 02_Kiadasok, 03_Bejelentesek). Ezeket a program nem
                    hozza létre — amíg hiányoznak, a generálás megáll.</p>`,
-          footer: `<button type="button" class="btn btn-primary" onclick="closeDialog()">Értem</button>`,
+          footer: `<button type="button" class="btn btn-primary" data-zar>Értem</button>`,
         });
       }
       BevLogger.info('OUTPUT_DIR_SET', 'Kimenet mappa beállítva', h.name, currentUser);
@@ -1532,7 +1532,7 @@ const DocgenModule = (() => {
         </p>`,
       footer: `
         <button class="btn btn-primary btn-sm" id="dg-output-switch-confirm">Igen, váltok</button>
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>`,
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
     });
     document.getElementById('dg-output-switch-confirm').addEventListener('click', async () => {
       closeDialog();
@@ -2371,7 +2371,7 @@ const DocgenModule = (() => {
             showDialog({
               title: 'Generálási hibák',
               body: `<ul style="margin:0;padding-left:18px">${errors.map(e => `<li>${escHtml(e)}</li>`).join('')}</ul>`,
-              footer: `<button class="btn btn-ghost" onclick="closeDialog()">Bezárás</button>`,
+              footer: `<button class="btn btn-ghost" data-zar>Bezárás</button>`,
             });
           });
           ra.appendChild(errBtn);

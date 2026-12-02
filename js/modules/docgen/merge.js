@@ -416,7 +416,7 @@ const DocgenMerge = (() => {
       footer: `
         <button class="btn btn-primary btn-sm" id="dlg-merge-save">Mentés</button>
         <button class="btn btn-ghost btn-sm" id="dlg-merge-reset">Visszaállítás alapértelmezettre</button>
-        <button class="btn btn-ghost btn-sm" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
       `,
     });
     document.getElementById('dlg-merge-save').addEventListener('click', () => {

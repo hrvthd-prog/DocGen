@@ -237,7 +237,7 @@ const AllapotModule = (() => {
     showDialog({
       title: `${nev(emp)} — ${safe(() => CaseTypes.label(u.type)) || u.type}`,
       body: `<div class="al-detail">${CaseTimeline.render(u, emp.fields || {})}</div>`,
-      footer: `<button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>`,
+      footer: `<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
   }
 

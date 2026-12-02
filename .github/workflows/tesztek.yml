@@ -1,0 +1,24 @@
+# Folyamatos tesztelés (TERV-felulet-es-kimenet.md 4.2, TERV-ux-felulvizsgalat.md A6)
+# Minden pushra és PR-re: a Node-tesztek. A böngészős e2e (test/e2e-browser.js)
+# DevTools-konzolba illesztendő szkript — az a céges gépen, kézzel fut.
+# A Windows-only készletek (docx-pdf, frissit) Linuxon kihagyják magukat.
+name: Tesztek
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tesztek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: node test/run-all.js
+        run: node test/run-all.js

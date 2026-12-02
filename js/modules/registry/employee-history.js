@@ -100,7 +100,7 @@ const EmployeeHistory = (() => {
     showDialog({
       title: `Előzmények — ${nevOf(emp)}`,
       body: renderBody(emp),
-      footer: `<button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>`,
+      footer: `<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
   }
 
@@ -159,7 +159,7 @@ const EmployeeHistory = (() => {
             <tbody id="eh-r-body"></tbody>
           </table>
         </div>`,
-      footer: `<button class="btn btn-primary btn-sm" onclick="closeDialog()">Bezárás</button>`,
+      footer: `<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
 
     const rajzol = () => {

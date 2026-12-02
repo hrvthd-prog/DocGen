@@ -77,7 +77,7 @@ const DocgenGroups = (() => {
         </div>
       `,
       footer: `
-        <button class="btn btn-ghost" onclick="closeDialog()">Mégse</button>
+        <button class="btn btn-ghost" data-zar>Mégse</button>
         <button class="btn btn-primary" id="dlg-save-groups">Mentés</button>
       `,
     });
