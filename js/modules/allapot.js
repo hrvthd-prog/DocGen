@@ -89,12 +89,12 @@ const AllapotModule = (() => {
         out.push(Object.assign({ __id: u.id, __case: u.id, __emp: emp.id }, alap, {
           'Ügy':      safe(() => CaseTypes.label(u.type)) || u.type || '—',
           'Állás':    safe(() => CaseTypes.statusLabel(u.type, u.status)) || u.status || '—',
-          'Határidő': u.closedAt ? '' : safe(() => CaseRepo.deadlineText(u)) || '',
+          'Határidő': u.closedAt ? '' : safe(() => CaseRepo.deadlineText(u, null, { vezetonek: true })) || '',
           // „Mi hiányzik” helyett a KÖVETKEZŐ LÉPÉS: a tervben szereplő
           // „mi hiányzik” adatnak nincs forrása a DocGen-ben (azt a PDF Műhely
           // Áttekintője számolja az iratokból), és nem találunk ki egyet. A
           // határidő kezdő napja viszont valódi, meglévő jel.
-          'Következő lépés': u.dueAt || u.closedAt ? '' : safe(() => CaseTypes.triggerLabel(u.type)) || '',
+          'Következő lépés': u.dueAt || u.closedAt ? '' : 'Az ügyintéző beadja; a hatóság dönt',
           'Lezárva':  u.closedAt ? String(u.closedAt).slice(0, 10) : '',
           'Eredmény': u.closedAt ? safe(() => CaseTypes.outcomeLabel(u.outcome)) || '' : '',
         }));
@@ -323,8 +323,8 @@ const AllapotModule = (() => {
         nev:       nev(emp),
         ugy:       safe(() => CaseTypes.label(u.type)) || u.type || '',
         allapot:   safe(() => CaseTypes.statusLabel(u.type, u.status)) || u.status || '',
-        hatarido:  safe(() => CaseRepo.deadlineText(u)) || '',
-        kovetkezo: u.dueAt ? '' : safe(() => CaseTypes.triggerLabel(u.type)) || '',
+        hatarido:  safe(() => CaseRepo.deadlineText(u, null, { vezetonek: true })) || '',
+        kovetkezo: u.dueAt ? '' : 'Az ügyintéző beadja; a hatóság dönt',
       })) : [{ nev: nev(emp), ugy: '', allapot: 'nincs folyamatban lévő ügy',
                hatarido: '', kovetkezo: '' }];
       if (!perVezeto.has(vez)) perVezeto.set(vez, []);

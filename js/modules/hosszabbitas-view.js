@@ -107,7 +107,7 @@ const HosszabbitasModule = (() => {
             </div>
             <div class="ws-card-body">
               <p class="sv-intro">${bevezeto()}</p>
-              ${jelmagyarazat()}
+              ${jelmagyarazat(varo.map(varSor))}
               ${varo.length ? `<div id="hs-var"></div><div class="rg-bulk" id="hs-var-bulk"></div>`
                 : '<div class="login-empty">Nincs döntésre váró dolgozó.</div>'}
             </div>
@@ -145,7 +145,9 @@ const HosszabbitasModule = (() => {
       </div>`;
 
     const vis = mindent() ? null : ['K2', 'HRBP', 'Törzsszám'];
-    tabla('var', varo.map(varSor), VAR_OSZLOPOK, vis, r => `hs-sav--${r.__sav}`);
+    // A sor semleges; a sáv címkeként a saját cellájában, ≤ 44 napnál félkövér nap (A5b)
+    tabla('var', varo.map(varSor), VAR_OSZLOPOK, vis,
+      r => `hs-sav--${r.__sav}${Number(r['Hátralévő nap']) <= 44 ? ' hs-kozel' : ''}`);
     tabla('igen', igen.map(dontesSor), DONTES_OSZLOPOK, vis, dontesOsztaly);
     tabla('nem', nem.map(dontesSor), DONTES_OSZLOPOK, vis, dontesOsztaly);
     if (mindent()) tabla('naplo', Hosszabbitas.osszes().reverse().map(naploSor), NAPLO_OSZLOPOK, null);
@@ -165,13 +167,15 @@ const HosszabbitasModule = (() => {
       (vagy dupla kattintás). A döntés naplózva van, és bármikor módosítható.`;
   }
 
-  function jelmagyarazat() {
+  /** Egy sorban, csak a listában látott sávokkal (A5b). */
+  function jelmagyarazat(sorok = []) {
+    const latott = new Set(sorok.map(r => r.__sav));
     const h = Hosszabbitas.hatarok();
     const tart = { tajekoztato: `${h.lista}–${h.tajekoztato}`, kozeleg: `${h.tajekoztato - 1}–${h.kozeleg}`,
       esedekes: `${h.kozeleg - 1}–${h.esedekes}`, kesesben: `${h.esedekes - 1}–${h.kesesben}`,
       utolso: `${h.kesesben - 1}–${h.utolso}`, vismaior: `${h.utolso - 1}–${h.vismaior}`,
       nemadhato: `${h.vismaior - 1}–0`, lejart: '< 0' };
-    return `<div class="hs-legend">${Hosszabbitas.SAVOK.map(s =>
+    return `<div class="hs-legend">${Hosszabbitas.SAVOK.filter(s => latott.has(s.key)).map(s =>
       `<span class="hs-chip hs-sav--${s.key}" title="${tart[s.key]} nap">${escHtml(s.label)}
         <small>${tart[s.key]}</small></span>`).join('')}</div>`;
   }
@@ -265,6 +269,8 @@ const HosszabbitasModule = (() => {
       rowKey: r => r.__id,
       storageKey: Settings.userKey(`docgen-hossz-${kulcs}`),
       rowClass: rowClass || undefined,
+      // Egyszerű módban az eszköztár csak kereső (A5b)
+      egyszeru: !Auth.can('ui.expert'),
       onSelectionChange: keys => { kijelolt[kulcs] = keys; bulk(kulcs); },
       onRowOpen: r => (kulcs === 'var' && Hosszabbitas.minoseg(fiok(), EmployeeRepo.get(r.__emp)))
         ? dontesAblak(r.__emp) : elozmeny(r.__emp),

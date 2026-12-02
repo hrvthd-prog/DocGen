@@ -454,3 +454,6 @@ margin-right: 2px;
    ki, nem az egész oldal tágul. */
 .cp-inline .cp-table { table-layout: auto; }
 .cp-inline .cp-table tbody td { max-width: 280px; }
+
+/* Egyszerű eszköztár (opts.egyszeru): csak a kereső — TERV-ux-felulvizsgalat.md A5b */
+.cp-egyszeru .cp-tb-btn, .cp-egyszeru .cp-tb-sep { display: none; }

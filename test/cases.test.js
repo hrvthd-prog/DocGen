@@ -148,6 +148,9 @@ atest('a kérelemnek sincs határideje, amíg nem tudjuk az érkeztetés napját
   assertEq(CaseRepo.urgency(ugy, '2026-08-07'), 'nyitott');
   assert(/érkeztet/i.test(CaseRepo.deadlineText(ugy)),
     `nem az érkeztetést kéri: ${CaseRepo.deadlineText(ugy)}`);
+  // A vezető (Ügyállás) állapotot kap, nem utasítást: ő nem tud „megadni” semmit
+  const vez = CaseRepo.deadlineText(ugy, null, { vezetonek: true });
+  assert(!/add meg|érkeztet/i.test(vez), `utasítás vagy szakszó a vezetőnek: ${vez}`);
 });
 
 atest('az érkeztetés rögzítésekor magától megjelenik a határidő', async () => {

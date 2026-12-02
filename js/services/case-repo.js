@@ -271,12 +271,18 @@ const CaseRepo = (() => {
     return CaseTypes.isAdvisoryDeadline(c.type);
   }
 
-  /** Emberi szöveg a határidőhöz – a felület ezt írja ki. */
-  function deadlineText(c, ma = null) {
+  /**
+   * Emberi szöveg a határidőhöz – a felület ezt írja ki.
+   * `vezetonek`: az Ügyállás nézete — állapot, nem utasítás (a vezető nem tud
+   * „megadni” semmit; TERV-ux-felulvizsgalat.md 4.7).
+   */
+  function deadlineText(c, ma = null, { vezetonek = false } = {}) {
     if (c.closedAt) return 'Lezárva';
     // Határidő nélküli ügy nem hiányos: a kezdő nap csak akkor derül ki,
     // amikor megjön az iktatószám, illetve amikor tudjuk a tény napját.
-    if (!c.dueAt) return `Nincs határidő – add meg: ${CaseTypes.triggerLabel(c.type)}`;
+    if (!c.dueAt) return vezetonek
+      ? 'Még nincs határidő — a hatósági átvétellel indul'
+      : `Nincs határidő – add meg: ${CaseTypes.triggerLabel(c.type)}`;
     const n = daysLeft(c, ma);
     const elozetes = isAdvisory(c) ? 'a megadott nap szerint ' : '';
     if (n === null)  return c.dueAt;

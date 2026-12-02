@@ -397,7 +397,8 @@
         // A kézzel szűkített oszlop cellái is szűkülnek (auto layoutban a
         // th szélessége csak minimum, a nowrap cella szétfeszítené)
         const w = this.colWidths[col];
-        cells += `<td title="${esc(fmted)}"${w ? ` style="max-width:${w}px"` : ''}>${esc(fmted)}</td>`;
+        // data-col: a hívó oszlopra szabhat stílust (pl. a Sáv címkéje a saját cellájában)
+        cells += `<td data-col="${esc(col)}" title="${esc(fmted)}"${w ? ` style="max-width:${w}px"` : ''}>${esc(fmted)}</td>`;
       }
       html += `<tr data-i="${i}" class="${sel ? 'cp-selected ' : ''}${cur ? 'cp-cursor' : ''}${
           this.opts.rowClass ? ' ' + this.opts.rowClass(row) : ''}">
@@ -922,7 +923,7 @@
             </button>
           </div>`;
     return `
-      <div class="cp-dialog"${inline ? '' : ' role="dialog" aria-modal="true"'}>
+      <div class="cp-dialog${opts && opts.egyszeru ? ' cp-egyszeru' : ''}"${inline ? '' : ' role="dialog" aria-modal="true"'}>
         ${fejlec}
         <div class="cp-toolbar">
           ${kereso}

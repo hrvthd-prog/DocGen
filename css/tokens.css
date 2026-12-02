@@ -314,7 +314,7 @@ dialog.dialog-overlay::backdrop { background: rgba(22,38,42,.45); }
 /* „Hiányzik: …” a letiltás helyett (3.3) */
 .hiany-sor { margin-top: var(--sp-2); font-size: var(--fs-small); color: var(--c-warn-ink); }
 .hiany-sor:empty { display: none; }
-.btn.is-hianyos { opacity: .7; }
+.btn.is-hianyos { border-style: dashed; }   /* nem átlátszóság: az a kontrasztot rontaná */
 .toast.success { background: var(--c-green); }
 .toast.error   { background: var(--c-red); }
 .toast.warn    { background: var(--c-warn-ink); }
