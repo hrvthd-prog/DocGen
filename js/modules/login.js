@@ -345,11 +345,26 @@ const LoginModule = (() => {
   }
 
   /** Kilépés: a munkamenet törlődik, és újratöltjük a lapot — így egyetlen
-   *  modul sem marad a régi fiók állapotával a memóriában. */
-  function logout() {
+   *  modul sem marad a régi fiók állapotával a memóriában.
+   *  Előbb a függő (800 ms-ra időzített) mentések kiíródnak: az újratöltés
+   *  nem vihet el egy épp átírt mezőt. Ha a mentés nem sikerül, nem lépünk ki
+   *  (TERV-ux-felulvizsgalat.md 3.3 „Mentés-biztonság”). */
+  async function logout() {
+    try {
+      // A `const` modulok nem a globalThis tulajdonságai: típusvizsgálattal érjük el őket
+      const tarolok = [typeof EmployeeRepo !== 'undefined' && EmployeeRepo,
+                       typeof CaseRepo !== 'undefined' && CaseRepo,
+                       typeof TransferRepo !== 'undefined' && TransferRepo];
+      await Promise.all(tarolok.filter(r => r && r.flush).map(r => r.flush()));
+    } catch (e) {
+      BevLogger.error('AUTH', 'Kilépés előtti mentés nem sikerült', e.message, Auth.currentUser());
+      toast(`A mentés nem sikerült, ezért nem léptél ki: ${e.message}. A módosításod még itt van — próbáld újra, vagy töltsd újra az oldalt.`, 'error');
+      return false;
+    }
     BevLogger.info('AUTH', 'Kilépés', Auth.currentUser(), Auth.currentUser());
     Auth.logout();
     location.reload();
+    return true;
   }
 
   return { show, hide, gate, logout };

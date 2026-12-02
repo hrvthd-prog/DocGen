@@ -139,13 +139,18 @@ input, select, textarea {
   transition: width .3s ease;
 }
 
-/* ── Dialog overlay ───────────────────────────────────── */
-.dialog-overlay {
+/* ── Párbeszédablak: natív <dialog> (A2b) ─────────────────── */
+/* A <dialog> maga a teljes nézet, átlátszó; a doboz középen. Háttér-elmosás
+   nincs (üveg-hatás, 2.1), átméretezés és húzás nincs (D12). */
+dialog.dialog-overlay {
   position: fixed; inset: 0;
-  background: rgba(26,50,56,.45);
-  backdrop-filter: blur(3px);
-  z-index: 1000;
+  width: 100%; height: 100%;
+  max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  background: transparent;
+  overflow: visible;
 }
+dialog.dialog-overlay::backdrop { background: rgba(26,50,56,.45); }
 .dialog-overlay.hidden { display: none; }
 
 .dialog-box {
@@ -158,31 +163,35 @@ input, select, textarea {
   box-shadow: 0 8px 40px rgba(26,50,56,.22);
   padding: var(--sp-6);
   min-width: 340px;
-  max-width: 90vw;
   width: calc(100% - 48px);
+  max-width: 960px;
   max-height: 88vh;
   min-height: 160px;
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  resize: both;
   overflow: hidden;
 }
+.dialog-box:focus { outline: none; }
+.dialog-box--s { max-width: 420px; }
+.dialog-box--m { max-width: 640px; }
+.dialog-box--l { max-width: min(960px, 90vw); }
+.dialog-body { flex: 1; overflow-y: auto; }
 
 .dialog-title {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
   color: var(--c-text);
-  cursor: grab;
-  user-select: none;
 }
-.dialog-title:active { cursor: grabbing; }
 
 .dialog-footer {
   display: flex;
   gap: var(--sp-2);
   justify-content: flex-end;
 }
+.dialog-discard { align-items: center; }
+.dialog-discard__text { margin-right: auto; font-weight: 600; }
 
 /* ── Scrollbar ────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -207,6 +216,9 @@ input, select, textarea {
 #toast-container {
   position: fixed;
   bottom: 20px; right: 20px;
+  /* popover (top layer, a nyitott ablak fölött): a böngésző alapstílusa nélkül */
+  inset: auto 20px 20px auto; margin: 0; padding: 0; border: 0;
+  background: transparent; overflow: visible;
   display: flex; flex-direction: column; gap: var(--sp-2);
   z-index: 9999;
 }

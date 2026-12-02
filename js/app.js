@@ -68,63 +68,112 @@ window.toast = function(msg, type = '') {
   t.className = 'toast' + (type ? ' ' + type : '');
   t.textContent = msg;
   c.appendChild(t);
+  // A nyitott <dialog> a top layerben van: a toast csak popoverként látszik fölötte
+  if (c.showPopover) { try { if (c.matches(':popover-open')) c.hidePopover(); c.showPopover(); } catch {} }
   setTimeout(() => t.remove(), type === 'error' ? 4000 : 2800);
 };
 
-// ── Dialógus mozgatás ─────────────────────────────────────────────────────
-function makeDraggable(box) {
-  const handle = box.querySelector('.dialog-title');
-  if (!handle) return;
-  let dx = 0, dy = 0;
+// ── Dialógus (TERV-ux-felulvizsgalat.md 3.3, A2b) ──────────────────────────
+// Natív <dialog> + showModal(): fókuszcsapda, top layer, ::backdrop. A hívási
+// felület a régi: showDialog({ title, body, footer }) + closeDialog().
+// - Esc = Mégse: a hívó SAJÁT Mégse-gombja fut le, így a választ váró ablak
+//   (mappakérdés, megerősítés) is felel, és semmi nem akad meg.
+// - A háttérre kattintás nem zár.
+// - Ha az ablakban gépeltek, a Mégse és az Esc előbb rákérdez.
+// - Gombsorrend: [Fő művelet] [Mégse], jobbra (a Mégse a sor végére kerül).
+// - Húzás és átméretezés nincs (D12, WCAG 2.5.7); szélesség: S / M / L.
+// ponytail: a Mégse-gombot a felirata vagy a `data-megse` jelöli. Új ablaknál
+// elég a `data-megse`; a 60+ régi hívás így átírás nélkül igazodik.
+const MEGSE_RE = /^(Mégse|Mégsem|Bezárás|Kihagyás)(?!\p{L})/u;
+const dialogEl = document.getElementById('dialog-overlay');
+let dialogPiszkos = false;
+let dialogMentetlen = true;
 
-  handle.addEventListener('mousedown', e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const startX = e.clientX, startY = e.clientY;
-    const startDx = dx, startDy = dy;
-    handle.style.cursor = 'grabbing';
-
-    function onMove(e) {
-      dx = startDx + (e.clientX - startX);
-      dy = startDy + (e.clientY - startY);
-      box.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-    }
-    function onUp() {
-      handle.style.cursor = 'grab';
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    }
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-  });
+function dialogMegseGomb() {
+  const f = dialogEl.querySelector('.dialog-footer');
+  if (!f) return null;
+  return f.querySelector('[data-megse]')
+      || [...f.querySelectorAll('button')].find(b => MEGSE_RE.test(b.textContent.trim())) || null;
 }
 
-// ── Dialógus ──────────────────────────────────────────────────────────────
-window.showDialog = function({ title, body, footer }) {
-  const overlay = document.getElementById('dialog-overlay');
-  overlay.innerHTML = `
-    <div class="dialog-box">
-      <div class="dialog-title">${escHtml(title)}</div>
-      <div class="dialog-body" style="flex:1;overflow-y:auto;">${body}</div>
+/** Mentetlen beírásnál: „Elveted a beírtakat?” a gombsor helyén. */
+function dialogElvetesKerdes() {
+  const box = dialogEl.querySelector('.dialog-box');
+  const f = box && box.querySelector('.dialog-footer');
+  if (!f || box.querySelector('.dialog-discard')) return;
+  const sor = document.createElement('div');
+  sor.className = 'dialog-footer dialog-discard';
+  sor.innerHTML = `<span class="dialog-discard__text">Elveted a beírtakat?</span>
+    <button type="button" class="btn btn-danger" data-elvet>Elvetem</button>
+    <button type="button" class="btn btn-ghost" data-vissza>Vissza a szerkesztéshez</button>`;
+  f.hidden = true;
+  f.after(sor);
+  const vissza = () => { sor.remove(); f.hidden = false; };
+  sor.querySelector('[data-vissza]').addEventListener('click', vissza);
+  sor.querySelector('[data-elvet]').addEventListener('click', () => {
+    vissza();
+    dialogPiszkos = false;
+    dialogMegse();
+  });
+  sor.querySelector('[data-vissza]').focus();
+}
+
+/** Esc, natív zárás, vagy a Mégse megnyomása kérdés után. */
+function dialogMegse() {
+  if (dialogPiszkos && dialogMentetlen) { dialogElvetesKerdes(); return; }
+  const b = dialogMegseGomb();
+  if (b && !b.disabled) b.click(); else closeDialog();
+}
+
+window.showDialog = function({ title, body, footer, size = 'L', mentetlen = true }) {
+  dialogEl.innerHTML = `
+    <div class="dialog-box dialog-box--${String(size).toLowerCase()}" tabindex="-1"
+         role="document" aria-labelledby="dialog-title">
+      <h2 class="dialog-title" id="dialog-title">${escHtml(title)}</h2>
+      <div class="dialog-body">${body}</div>
       <div class="dialog-footer">${footer || ''}</div>
     </div>
   `;
-  overlay.classList.remove('hidden');
-  makeDraggable(overlay.querySelector('.dialog-box'));
+  dialogPiszkos = false;
+  dialogMentetlen = mentetlen;
+  const megse = dialogMegseGomb();
+  if (megse) megse.parentElement.appendChild(megse);
+  dialogEl.classList.remove('hidden');
+  if (!dialogEl.open) dialogEl.showModal();
+  // Fókusz az első mezőre; mező nélkül magára az ablakra (nem egy gombra —
+  // egy véletlen Enter ne indítson el semmit)
+  const box = dialogEl.querySelector('.dialog-box');
+  const mezo = box.querySelector('.dialog-body :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea):not([disabled]):not([readonly])');
+  (mezo || box).focus();
 };
 
 window.closeDialog = function() {
-  document.getElementById('dialog-overlay').classList.add('hidden');
+  dialogEl.classList.add('hidden');
+  dialogPiszkos = false;
+  if (dialogEl.open) dialogEl.close();
 };
 
-// Csak akkor zárul be, ha a mousedown is az overlay-en volt (szöveg drag nem zárja be)
-let _overlayMousedownOnBg = false;
-document.getElementById('dialog-overlay').addEventListener('mousedown', (e) => {
-  _overlayMousedownOnBg = (e.target === e.currentTarget);
+dialogEl.addEventListener('input',  () => { dialogPiszkos = true; });
+dialogEl.addEventListener('change', e => { if (!e.target.closest('.dialog-discard')) dialogPiszkos = true; });
+// Esc: a böngésző zárná — helyette a Mégse útja
+dialogEl.addEventListener('cancel', e => { e.preventDefault(); dialogMegse(); });
+// Ha a böngésző mégis bezárta (ismételt Esc felhasználói művelet nélkül), a
+// hívó akkor is megkapja a Mégse-választ
+dialogEl.addEventListener('close', () => {
+  if (dialogEl.classList.contains('hidden')) return;
+  dialogEl.classList.add('hidden');
+  dialogPiszkos = false;
+  const b = dialogMegseGomb();
+  if (b && !b.disabled) b.click();
 });
-document.getElementById('dialog-overlay').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget && _overlayMousedownOnBg) closeDialog();
-});
+// A Mégse-gomb mentetlen beírásnál előbb kérdez (a hívó figyelője előtt fut)
+dialogEl.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !dialogPiszkos || !dialogMentetlen || b !== dialogMegseGomb()) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  dialogElvetesKerdes();
+}, true);
 
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -196,6 +245,13 @@ window.updateHeaderBreadcrumb = function({ sourceName, clientCount, onSourceClic
       });
       repo.onSaveError?.(err => { fuggo.delete(nev); hibak.set(nev, err.message); rajzol(); });
     });
+  // A lap bezárása vagy újratöltése függő mentés mellett: a böngésző rákérdez
+  // (a 800 ms-os időzítő közben lefut, ha a felhasználó maradást választ)
+  window.addEventListener('beforeunload', e => {
+    if (!fuggo.size && !hibak.size) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
 })();
 
 // ── A szint érvényesítése a felületen ─────────────────────────────────────

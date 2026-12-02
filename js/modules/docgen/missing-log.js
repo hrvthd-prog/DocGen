@@ -261,10 +261,24 @@ const DocgenMissingLog = (() => {
     if (isAdmin) {
       const clearBtn = document.getElementById('dlg-clear-log');
       if (clearBtn) {
+        // Végleges és visszavonhatatlan: megerősítés a darabszámmal (3.3, 5.3)
         clearBtn.addEventListener('click', () => {
-          Settings.set(MISSING_LOG_KEY, []);
-          closeDialog();
-          toast('✓ Napló törölve', 'success');
+          const db = (Settings.get(MISSING_LOG_KEY) || []).length;
+          showDialog({
+            title: 'Törlöd a hiányzó-adat naplót?',
+            size: 'S',
+            body: `<p>Mind a ${db} bejegyzés végleg törlődik, minden fiókra. A dolgozók
+                   adatai és az elkészült iratok megmaradnak.</p>`,
+            footer: `<button class="btn btn-danger" id="ml-clear-ok">${db} bejegyzés törlése</button>
+                     <button class="btn btn-ghost" id="ml-clear-cancel" data-megse>Mégse</button>`,
+          });
+          document.getElementById('ml-clear-cancel').addEventListener('click',
+            () => showMissingLogDialog({ marad: true }));
+          document.getElementById('ml-clear-ok').addEventListener('click', () => {
+            Settings.set(MISSING_LOG_KEY, []);
+            closeDialog();
+            toast('✓ Napló törölve', 'success');
+          });
         });
       }
     }
