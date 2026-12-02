@@ -850,3 +850,9 @@ body:has(#tab-docgen.active) #toast-container { bottom: 68px; }
   color: var(--c-ink-2); line-height: 1;
 }
 .dg-tpl-more:hover { border-color: var(--c-field); color: var(--c-ink); }
+
+/* ── Beállítások: szakasz-navigáció és jogrács-csoportok (A5c) ── */
+#tab-settings .workspace { flex-direction: column; }
+.sv-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-line); margin-bottom: var(--sp-2); }
+.jog-csoport th { text-align: left; background: var(--c-page); font-weight: var(--fw-strong); padding-top: var(--sp-3); }

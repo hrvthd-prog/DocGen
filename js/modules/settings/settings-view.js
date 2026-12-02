@@ -145,6 +145,31 @@ const SettingsModule = (() => {
       bindFiokKartya();
       HosszabbitasModule.bindBeallitas();
     }
+    szakaszNav();
+  }
+
+  /**
+   * Szakasz-navigáció a fül tetején (A5c): a kártyák címeiből, ugrással. Így az
+   * EH-elérhetőség sem a 150 mezős lista alatt keresendő. Egy kártyánál nincs.
+   */
+  function szakaszNav() {
+    const ws = container.querySelector('.workspace');
+    const kartyak = [...container.querySelectorAll('.ws-card')];
+    if (!ws || kartyak.length < 2) return;
+    const nav = document.createElement('nav');
+    nav.className = 'sv-nav';
+    nav.setAttribute('aria-label', 'Beállítások szakaszai');
+    kartyak.forEach((k, i) => {
+      const cim = (k.querySelector('.ws-card-title') || {}).textContent || `Szakasz ${i + 1}`;
+      k.id = k.id || `sv-szakasz-${i}`;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn-link';
+      b.textContent = cim.trim();
+      b.addEventListener('click', () => { k.scrollIntoView({ block: 'start' }); k.querySelector('button, input, select, textarea')?.focus({ preventScroll: true }); });
+      nav.appendChild(b);
+    });
+    ws.prepend(nav);
   }
 
   // ── Szintek és jogosultságok (csak admin) ─────────────────────────────────
@@ -174,7 +199,18 @@ const SettingsModule = (() => {
         <br><span class="rg-count">${hasznal(r.key).length} fiók</span>
       </th>`).join('');
 
-    const sorok = muveletek.map(m => `
+    // Csoportok (A5c): a 20 művelet tagolva, a kód sorrendjét megtartva
+    const CSOPORT = [['Nyilvántartás', /^registry\./], ['Iratok', /^docgen\./],
+      ['Ügyek', /^(cases|transfers)\./], ['Hosszabbítás', /^renewals\./], ['Rendszer', /./]];
+    const csoportja = m => CSOPORT.find(([, re]) => re.test(m.key))[0];
+    const kulcsTartok = szintek.filter(r => r.can.includes(Roles.KEY_ACTION)).length;
+    const kulcsZarva = (r, m) => m.key === Roles.KEY_ACTION && r.can.includes(m.key)
+      && (kulcsTartok <= 1 || r.key === sajat);
+    const sorok = CSOPORT.map(([cs]) => {
+      const ms = muveletek.filter(m => csoportja(m) === cs);
+      if (!ms.length) return '';
+      return `<tr class="jog-csoport"><th colspan="${szintek.length + 1}" scope="rowgroup">${cs}</th></tr>`
+        + ms.map(m => `
       <tr>
         <td title="${escHtml(m.hint)}">
           ${escHtml(m.label)}
@@ -186,9 +222,14 @@ const SettingsModule = (() => {
           <td style="text-align:center">
             <input type="checkbox" class="jog-cb"
                    data-role="${escHtml(r.key)}" data-act="${escHtml(m.key)}"
-                   ${r.can.includes(m.key) ? 'checked' : ''}>
+                   aria-label="${escHtml(r.label)} — ${escHtml(m.label)}"
+                   ${r.can.includes(m.key) ? 'checked' : ''}
+                   ${kulcsZarva(r, m) ? `disabled title="${r.key === sajat
+                     ? 'A saját szintedtől nem veheted el: kizárnád magad.'
+                     : 'Az utolsó szint, amelyik fiókokat kezel: legalább egynél maradnia kell.'}"` : ''}>
           </td>`).join('')}
       </tr>`).join('');
+    }).join('');
 
     const muvOpts = muveletek.map(m =>
       `<label class="template-radio-item" style="font-size:12px">
@@ -271,25 +312,49 @@ const SettingsModule = (() => {
       catch (e) { state(e.message, true); render(); state(e.message, true); }
     };
 
+    // A jog adása/elvétele visszavonható (3.3, D8): az állapotsorban 10 s-ig
+    const jogValt = async (role, act, ertek, visszavonas = false) => {
+      try {
+        await Roles.setAction(role, act, ertek, { sajatRole: sajat });
+        render();
+        const cim = `${Roles.label(role)} — ${(Roles.actions().find(a => a.key === act) || {}).label || act}`;
+        toast(`${visszavonas ? 'Visszavonva: ' : ''}${ertek ? 'Jog megadva' : 'Jog elvéve'}: ${cim}`, 'success',
+          visszavonas ? {} : { ms: 10000, action: { label: 'Visszavonás', fn: () => jogValt(role, act, !ertek, true) } });
+      } catch (e) { render(); toast(e.message, 'error'); }
+    };
     document.querySelectorAll('.jog-cb').forEach(cb => {
-      cb.addEventListener('change', () => fut(
-        () => Roles.setAction(cb.dataset.role, cb.dataset.act, cb.checked, { sajatRole: sajat }),
-        cb.checked ? '✓ Jog megadva' : '✓ Jog elvéve'));
+      cb.addEventListener('change', () => jogValt(cb.dataset.role, cb.dataset.act, cb.checked));
     });
     document.querySelectorAll('.szint-ren').forEach(b => {
       b.addEventListener('click', () => promptDialog('A szint új neve:',
         Roles.label(b.dataset.key), (v) => fut(() => Roles.rename(b.dataset.key, v))));
     });
     document.querySelectorAll('.szint-seed').forEach(b => {
-      b.addEventListener('click', () => fut(() => Roles.resetToSeed(b.dataset.key),
-        '✓ Visszaállítva a kiadás szerinti jogokra'));
+      b.addEventListener('click', () => {
+        const most = (Roles.get(b.dataset.key) || { can: [] }).can;
+        const seed = ((Roles.SEED.roles.find(r => r.key === b.dataset.key)) || { can: [] }).can;
+        const nev = k => (Roles.actions().find(a => a.key === k) || {}).label || k;
+        const kap = seed.filter(k => !most.includes(k)).map(nev);
+        const veszit = most.filter(k => !seed.includes(k)).map(nev);
+        if (!kap.length && !veszit.length) { toast('A szint már a kiadás szerinti jogokkal él.', ''); return; }
+        megerosit(`Visszaállítod „${Roles.label(b.dataset.key)}” jogait a kiadás szerintire?`,
+          `${kap.length ? `<p><b>Megkapja:</b> ${kap.map(escHtml).join(', ')}</p>` : ''}
+           ${veszit.length ? `<p><b>Elveszíti:</b> ${veszit.map(escHtml).join(', ')}</p>` : ''}
+           <p>A szint minden fiókjára azonnal érvényes, és naplózódik.</p>`,
+          `Visszaállítás (${kap.length + veszit.length} változás)`,
+          () => fut(() => Roles.resetToSeed(b.dataset.key), 'Visszaállítva a kiadás szerinti jogokra'));
+      });
     });
     document.querySelectorAll('.szint-del').forEach(b => {
       b.addEventListener('click', () => {
         let usedBy = [];
         try { usedBy = Auth.accounts().filter(a => a.role === b.dataset.key).map(a => a.name); }
         catch {}
-        fut(() => Roles.remove(b.dataset.key, { usedBy, sajatRole: sajat }));
+        megerosit(`Törlöd a(z) „${Roles.label(b.dataset.key)}” szintet?`,
+          usedBy.length
+            ? `<p>${usedBy.length} fiók használja (${usedBy.slice(0, 3).map(escHtml).join(', ')}${usedBy.length > 3 ? '…' : ''}) — előbb tedd át őket másik szintre.</p>`
+            : '<p>A szintet egy fiók sem használja. A törlés naplózódik.</p>',
+          'Szint törlése', () => fut(() => Roles.remove(b.dataset.key, { usedBy, sajatRole: sajat })));
       });
     });
     const add = document.getElementById('szint-add');
@@ -361,7 +426,8 @@ const SettingsModule = (() => {
                       + '„Közvetlen vezető” mezője sem erre a névre szól — üres listát látna</span>' : ''}
                   </td>
                   <td>
-                    <select class="field-input fk-role" data-id="${escHtml(a.id)}">${opts(a.role)}</select>
+                    <select class="field-input fk-role" data-id="${escHtml(a.id)}"
+                            aria-label="${escHtml(a.name)} szintje">${opts(a.role)}</select>
                   </td>
                   <td style="white-space:nowrap">
                     <button class="btn btn-ghost btn-sm fk-ren"  data-id="${escHtml(a.id)}">Átnevezés</button>
@@ -412,6 +478,16 @@ const SettingsModule = (() => {
         const a = Auth.get(sel.dataset.id);
         const n = a && Auth.isLeader(a) && !Auth.isLeader({ role: sel.value })
           ? csapatMeret(a.name) : 0;
+        // Jogot ad a váltás? Akkor megerősítés a kapott jogok listájával (A5c)
+        const regiJog = (Roles.get(a && a.role) || { can: [] }).can;
+        const ujJog = ((Roles.get(sel.value) || { can: [] }).can).filter(k => !regiJog.includes(k))
+          .map(k => (Roles.actions().find(x => x.key === k) || {}).label || k);
+        if (!n && ujJog.length) {
+          megerosit(`${a.name} szintje: ${Roles.label(sel.value)}?`,
+            `<p><b>Új jogai:</b> ${ujJog.map(escHtml).join(', ')}.</p>`,
+            'Szintváltás', () => fut(() => Auth.setRole(sel.dataset.id, sel.value)), ujra);
+          return;
+        }
         if (!n) { fut(() => Auth.setRole(sel.dataset.id, sel.value)); return; }
         // Árva dolgozók (10.3 V7): a nem vezetői szint nem látja a csapatát.
         megerosit('Szintváltás',
@@ -447,7 +523,7 @@ const SettingsModule = (() => {
     document.querySelectorAll('.fk-pin').forEach(b => {
       b.addEventListener('click', () => {
         promptDialog(`Új PIN (${Auth.PIN_MIN}-${Auth.PIN_MAX} jegy):`, '', (v) =>
-          fut(() => Auth.setPin(b.dataset.id, v)));
+          fut(() => Auth.setPin(b.dataset.id, v)), { tipus: 'password' });
       });
     });
     document.querySelectorAll('.fk-del').forEach(b => {
@@ -577,10 +653,13 @@ const SettingsModule = (() => {
   }
 
   /** Egyszerű beviteli párbeszéd — a fiókkezelés átnevezéséhez és PIN-jéhez. */
-  function promptDialog(label, defaultVal, onOk) {
+  function promptDialog(label, defaultVal, onOk, { tipus = 'text' } = {}) {
     showDialog({
       title: label,
-      body: `<input id="pd-input" class="field-input" style="width:100%"
+      size: 'S',
+      body: `<input id="pd-input" class="field-input" style="width:100%" type="${tipus}"
+                    ${tipus === 'password' ? 'inputmode="numeric" autocomplete="new-password"' : ''}
+                    aria-label="${escHtml(label)}"
                     value="${escHtml(defaultVal || '')}" maxlength="40">`,
       footer: `<button class="btn" id="pd-cancel">Mégse</button>
                <button class="btn btn-primary" id="pd-ok">Mentés</button>`,
