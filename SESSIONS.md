@@ -95,6 +95,12 @@ Visszavonás, ↑↓, Ctrl+Enter, oldalsáv, menü, lap, keresés hiba nélkül;
 911×377 — vízszintes görgetés nincs.
 
 **Nyitott / következő:**
+0. **A felhasználó döntése (2026-12-08):** nincs több mockup. A **végleges felület** készüljön el
+   **teljesen (D1–D8)** az `ux-felulvizsgalat` ágon, külön ág nélkül, egy **új sessionben**. Az
+   E mockup a minta, de nem kötelező pixelre: „az elkészített új UI-t majd hozzáigazítjuk, ha megvan
+   minden”. Amit az E nem dolgozott ki (Új munkavállaló űrlap, Új köteg, Csoportok kezelése,
+   Tömeges szerkesztés, import ablakai, belépés), azt a mai ablakok átvételével kell megoldani, az új
+   stílusban. Elfogadási mérce: a terv 2. fejezetének minden sora működik.
 1. **D1 (keret)** a `TERV-ux-d-asztali.md` 4. fejezete szerint, a `plans/mockup-e/E-asztali.html`
    mockup alapján (a felhasználó kérte az E-t a terv után; a folyamatpróba: `_ux-audit/harness/mock-e.js`).
    A céges böngésző mindig a legfrissebb (a felhasználó szerint), a 117+ feltétel teljesül. Korábban: a céges Chrome/Edge
