@@ -18,6 +18,8 @@ const RegistryModule = (() => {
 
   // A „nem kerül meghosszabbításra" jelölés oszlopa a táblában
   const HOSSZABBITAS = 'Hosszabbítás';
+  // A dolgozó legsürgősebb nyitott ügyének állása (D6: a Lejáró engedélyek nézet kérdése)
+  const UGY = 'Nyitott ügy';
 
   let container = null;
   let picker    = null;   // a beágyazott ClientPicker-tábla példánya
@@ -27,7 +29,6 @@ const RegistryModule = (() => {
     dirHandle:       null,
     backendKind:     null,      // 'file' | 'idb'
     query:           '',
-    showExited:      false,
     nezet:           'aktiv',   // az oldalsáv eleme: aktiv | lejaro | kilepett
     selectedId:      null,
     selectedIds:     [],        // tömeges műveletekhez kijelölt rekordok
@@ -45,7 +46,9 @@ const RegistryModule = (() => {
     bind();
     await restore();
     window.addEventListener('docgenTabActivated', e => {
-      if (e.detail === 'registry' && state.ready) renderList();
+      if (e.detail !== 'registry') return;
+      eszkoztarRajz();
+      if (state.ready) renderList();
     });
     EmployeeRepo.onChange(() => { if (state.ready) renderList(); });
   }
@@ -341,141 +344,59 @@ const RegistryModule = (() => {
    */
   function applyRole() {
     if (!container) return;
-    container.querySelectorAll('[data-jog]').forEach(el => {
-      el.hidden = !el.dataset.jog.split('|').some(a => Auth.can(a));
-    });
     renderSidebar();
     renderList();
+    eszkoztarRajz();
   }
+
+  // ── D6: eszköztár, sávos tábla, adatlap (inspector) ────────────────────────
+  // Az adatok helye és a kivonat a „…” menüben; a rendkívüli állapot (sérült
+  // fájl, engedélyre váró mappa, böngésző-tároló) sávként a tábla fölött.
 
   function render() {
     container.innerHTML = `
-      <div class="sidebar" id="rg-sidebar"></div>
-      <div class="workspace">
-        <div class="workspace-col">
-          <div class="ws-card">
-            <div class="ws-card-header">
-              <span class="ws-card-title">Munkavállalók</span>
-              <span id="rg-count" class="rg-count"></span>
-            </div>
-            <div class="ws-card-body">
-              <div class="rg-toolbar">
-                <input type="text" class="field-input rg-search" id="rg-search"
-                       placeholder="Keresés név, cím vagy azonosító szerint…">
-                <label class="check-row rg-arch-toggle">
-                  <input type="checkbox" id="rg-show-exited">
-                  <span>Kilépettek is</span>
-                </label>
-                <label class="check-row rg-arch-toggle">
-                  <input type="checkbox" id="rg-lejaro">
-                  <span>Lejár 90 napon belül</span>
-                </label>
-                <button class="btn btn-primary btn-sm" id="rg-new" data-jog="registry.write" hidden>Új munkavállaló</button>
-              </div>
-              <div class="rg-toolbar rg-toolbar--io">
-                <label class="btn btn-ghost btn-sm sv-file-btn" data-jog="registry.write" hidden>
-                  Import adatbekérőből…
-                  <input type="file" id="rg-import" accept=".xlsx,.xlsm" hidden>
-                </label>
-                <label class="btn btn-ghost btn-sm sv-file-btn" data-jog="registry.write|registry.write.hr" hidden
-                       title="Meglévő dolgozók adatai egy táblázatból (pl. SAP-export): a törzsszám párosít, a felismert nevű oszlopok frissülnek — tételenként jóváhagyva">
-                  Frissítés törzsszám alapján…
-                  <input type="file" id="rg-update" accept=".xlsx,.xlsm" hidden>
-                </label>
-                <button class="btn btn-ghost btn-sm" id="rg-export-data">A lista letöltése (Excel)</button>
-                <button class="btn btn-ghost btn-sm" id="rg-export-template" data-jog="registry.write" hidden>Üres sablon letöltése</button>
-                <button class="btn btn-ghost btn-sm" id="rg-recent"
-                        title="Minden dolgozó változásai időrendben, legfrissebb elöl — import, űrlap, tömeges ügy…">Legutóbbi változások</button>
-                <span class="rg-io-note" id="rg-export-note"></span>
-              </div>
-              <div id="rg-list"></div>
-              <div class="rg-bulk" id="rg-bulk"></div>
-            </div>
-          </div>
-        </div>
-      </div>`;
+      <div class="rg-banner" id="rg-sidebar"></div>
+      <div class="rg-split" id="rg-split">
+        <div class="rg-lcol"><div id="rg-list" class="rg-list"></div></div>
+        <aside class="cv-akta rg-insp" id="rg-insp" aria-label="Adatlap" hidden></aside>
+      </div>
+      <input type="file" id="rg-import" accept=".xlsx,.xlsm" hidden>
+      <input type="file" id="rg-update" accept=".xlsx,.xlsm" hidden>`;
     renderSidebar();
   }
 
+  /** Rendkívüli adat-állapot sávként; rendben lévő fájl-tárolónál üres. */
   function renderSidebar() {
     const sb = document.getElementById('rg-sidebar');
     if (!sb) return;
-
-    let tarolo;
+    let html = '';
     if (state.corruptError) {
-      tarolo = `
-        <div class="info-row rg-error">Az adatfájl sérült</div>
-        <div class="rg-corrupt">
-          ${escHtml(state.corruptError.message)}
-        </div>
-        <button class="sidebar-btn sidebar-btn--primary" id="rg-restore">Visszaállítás mentésből</button>
-        <button class="sidebar-btn" id="rg-pick-dir">Másik adatmappa</button>`;
+      html = `<div class="note-box warn"><b>Az adatfájl sérült.</b> ${escHtml(state.corruptError.message)}
+        <span class="rg-banner__acts"><button class="btn btn-sm" id="rg-restore">Visszaállítás mentésből</button>
+        <button class="btn btn-sm" id="rg-pick-dir">Másik adatmappa</button></span></div>`;
     } else if (!state.ready && state.dirHandle) {
-      tarolo = `
-        <div class="info-row rg-warn">Az adatmappa engedélyre vár: ${escHtml(state.dirHandle.name)}</div>
-        <button class="sidebar-btn" id="rg-grant">Hozzáférés megadása</button>`;
-    } else if (state.backendKind === 'file') {
-      // A mappacsere mindenkit érint: rendszerszintű beállítás (settings.schema)
-      tarolo = `<div class="info-row" title="${escHtml(state.dirHandle.name)}">${escHtml(state.dirHandle.name)}</div>
-                ${Auth.can('settings.schema') ? '<button class="sidebar-btn" id="rg-pick-dir">Másik adatmappa</button>' : ''}`;
-    } else {
-      tarolo = `
-        <div class="info-row rg-warn">Böngésző tároló</div>
-        <p class="rg-note">
-          Az adatok jelenleg a böngészőben vannak. Válassz adatmappát, hogy
-          fájlban is meglegyenek – így menthetők és nem tűnnek el a böngésző
-          adatainak törlésével.
-        </p>
-        <button class="sidebar-btn" id="rg-pick-dir">Adatmappa kiválasztása</button>`;
+      html = `<div class="note-box warn">Az adatmappa engedélyre vár: <b>${escHtml(state.dirHandle.name)}</b>
+        <span class="rg-banner__acts"><button class="btn btn-sm" id="rg-grant">Hozzáférés megadása</button></span></div>`;
+    } else if (state.ready && state.backendKind !== 'file') {
+      html = `<div class="note-box warn">Az adatok jelenleg a böngészőben vannak. Válassz adatmappát, hogy fájlban
+        is meglegyenek — így menthetők, és nem tűnnek el a böngésző adatainak törlésével.
+        <span class="rg-banner__acts"><button class="btn btn-sm" id="rg-pick-dir">Adatmappa kiválasztása</button></span></div>`;
     }
-
-    sb.innerHTML = `
-      <div class="sidebar-section">
-        <div class="sidebar-section-title">Adatok helye</div>
-        ${tarolo}
-      </div>
-      ${Auth.can('registry.write') && state.backendKind === 'file' ? `
-      <div class="sidebar-section">
-        <div class="sidebar-section-title">Állapot-kivonat</div>
-        <p class="rg-note">
-          Vezetőnként egy szűkített fájl a <code>${escHtml(AllapotModule.KIVONAT_DIR)}\</code>
-          mappába: név, ügy, állás, határidő, következő lépés — személyes adat nélkül.
-          Ezt kaphatja meg a műszakvezető.
-        </p>
-        <button class="sidebar-btn" id="rg-kivonat">Kivonat kiírása</button>
-      </div>` : ''}
-      <div class="sidebar-section">
-        <div class="sidebar-section-title">Állapot</div>
-        <div class="rg-stat"><span>Aktív</span><b id="rg-stat-active">–</b></div>
-        <div class="rg-stat"><span>Kilépett</span><b id="rg-stat-exited">–</b></div>
-        <div class="rg-stat"><span>Séma verzió</span><b id="rg-stat-schema">–</b></div>
-      </div>`;
-
-    document.getElementById('rg-kivonat')?.addEventListener('click', async () => {
-      try {
-        const r = await AllapotModule.kivonatKiir(state.dirHandle);
-        toast(`✓ ${r.fajlok} kivonat (${r.sorok} sor) a ${AllapotModule.KIVONAT_DIR}\ mappában`,
-              'success');
-        BevLogger.info('KIVONAT', 'Állapot-kivonat kiírva',
-                       `${r.fajlok} fájl, ${r.sorok} sor`, Settings.currentUser());
-      } catch (e) {
-        toast(e.message, 'error');
-      }
-    });
+    sb.innerHTML = html;
+    sb.hidden = !html;
     document.getElementById('rg-pick-dir')?.addEventListener('click', () => pickDataDir());
     document.getElementById('rg-grant')?.addEventListener('click', grantAccess);
     document.getElementById('rg-restore')?.addEventListener('click', openRestoreDialog);
-    refreshStats();
   }
 
-  function refreshStats() {
-    if (!state.ready) return;
-    const a = document.getElementById('rg-stat-active');
-    const r = document.getElementById('rg-stat-exited');
-    const s = document.getElementById('rg-stat-schema');
-    if (a) a.textContent = EmployeeRepo.count();
-    if (r) r.textContent = EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count();
-    if (s) s.textContent = SchemaStore.version();
+  async function kivonatKiir() {
+    try {
+      const r = await AllapotModule.kivonatKiir(state.dirHandle);
+      toast(`✓ ${r.fajlok} kivonat (${r.sorok} sor) a ${AllapotModule.KIVONAT_DIR}\\ mappában`, 'success');
+      BevLogger.info('KIVONAT', 'Állapot-kivonat kiírva', `${r.fajlok} fájl, ${r.sorok} sor`, Settings.currentUser());
+    } catch (e) {
+      toast(e.message, 'error');
+    }
   }
 
   /**
@@ -495,6 +416,13 @@ const RegistryModule = (() => {
     return map;
   }
 
+  /** A dolgozó nyitott ügyei, a legkorábbi határidő elöl. */
+  function nyitottUgyek(empId) {
+    let l = [];
+    try { l = CaseRepo.forEmployee(empId, { includeClosed: false }); } catch { return []; }
+    return l.sort((a, b) => String(a.dueAt || '9999').localeCompare(String(b.dueAt || '9999')));
+  }
+
   /** Egy rekord a táblának: címke szerinti értékek + azonosító + állapot. */
   function tableRow(emp, labels) {
     const v = SchemaStore.resolveValues(emp.fields, 'hu');
@@ -506,27 +434,74 @@ const RegistryModule = (() => {
     row['Azonosító'] = idf ? idf.value : '';
     row['Állapot']   = emp.exited ? 'kilépett' : 'aktív';
     row[HOSSZABBITAS] = emp.noRenewal ? 'nem hosszabbítjuk' : '';
+    const u = nyitottUgyek(emp.id)[0];
+    row[UGY] = u ? CaseRepo.allapotSzoveg(u) : '';
     return row;
   }
 
-  /** Amit a felhasználó épp lát: keresés, kilépettek, lejárók (az export is ezt viszi). */
+  /** Amit a felhasználó épp lát: keresés, nézet (az export is ezt viszi). */
   function lathatoSorok() {
     const kilepett = state.nezet === 'kilepett';
-    let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited || kilepett });
+    let rows = EmployeeRepo.search(state.query, { includeExited: kilepett });
     if (kilepett) rows = rows.filter(e => e.exited);
-    if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
+    if (state.nezet === 'lejaro') rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
     return rows;
   }
 
   /** Mély link az oldalsávról (D1): aktiv | lejaro | kilepett. A fül aktiválása rajzol. */
   function mutat({ nezet }) {
+    if (state.nezet !== nezet && picker) picker.clearSelection();
     state.nezet = nezet;
-    state.lejaro = nezet === 'lejaro';
-    if (nezet !== 'kilepett') state.showExited = false;
-    const ki = document.getElementById('rg-show-exited');
-    const le = document.getElementById('rg-lejaro');
-    if (ki) { ki.checked = state.showExited; ki.closest('label').hidden = nezet === 'kilepett'; }
-    if (le) le.checked = state.lejaro;
+  }
+
+  const ikonGomb = (id, cim, lbl, svg) => `<button class="ib" id="${id}" type="button" title="${escHtml(cim)}"><svg class="i"><use href="#i-${svg}"/></svg><span class="lbl">${escHtml(lbl)}</span></button>`;
+
+  /** Az eszköztár (D1): kereső, Új, „…”. A keresés gépelés közben nem rajzolja újra. */
+  function eszkoztarRajz() {
+    if (!container || !container.classList.contains('active')) return;
+    const irhat = Auth.can('registry.write');
+    const slot = eszkoztar('registry', { al: alcim(), html: `
+      <label class="tsearch"><svg class="i"><use href="#i-search"/></svg><input type="search" id="rg-search"
+        placeholder="Keresés" aria-label="Keresés név, cím vagy azonosító szerint" value="${escHtml(state.query)}"></label>
+      ${irhat ? ikonGomb('rg-new', 'Új munkavállaló', 'Új', 'plus') : ''}
+      <button class="ib" id="rg-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>` });
+    if (!slot) return;
+    const search = slot.querySelector('#rg-search');
+    let t = null;
+    search.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { state.query = search.value; renderList(); }, 150);
+    });
+    slot.querySelector('#rg-new')?.addEventListener('click', () => openForm(null));
+    slot.querySelector('#rg-more').addEventListener('click', e => nyitMenu(e.currentTarget, tobbMenu(e.currentTarget)));
+  }
+
+  function alcim() {
+    if (!state.ready || !Auth.can('registry.read')) return '';
+    const n = lathatoSorok().length, k = selectedEmployees().length;
+    return k ? `${k} kijelölve a ${n}-ból` : `${n} dolgozó`;
+  }
+
+  function tobbMenu(gomb) {
+    const kesz = fn => () => { if (!state.ready) { toast('A nyilvántartás még nem töltődött be.', 'error'); return; } fn(); };
+    const m = [];
+    if (Auth.can('registry.write')) m.push({ label: 'Import adatbekérőből…', fn: kesz(() => document.getElementById('rg-import').click()) });
+    if (Auth.can('registry.write') || Auth.can('registry.write.hr')) m.push({ label: 'Frissítés törzsszám alapján…',
+      title: 'Meglévő dolgozók adatai egy táblázatból (pl. SAP-export): a törzsszám párosít, a felismert nevű oszlopok frissülnek — tételenként jóváhagyva',
+      fn: kesz(() => document.getElementById('rg-update').click()) });
+    m.push({ label: `A lista letöltése (Excel)${state.query || state.nezet !== 'aktiv' ? ` — ${lathatoSorok().length} látható` : ''}`,
+      fn: () => RegistryXlsxIO.exportData(lathatoSorok()) });
+    if (Auth.can('registry.write')) m.push({ label: 'Üres adatbekérő letöltése', fn: () => RegistryXlsxIO.exportTemplate() });
+    if (picker) m.push('-', { label: 'Oszlopok…', fn: () => picker.oszlopok(gomb) }, { label: 'Nézetek…', fn: () => picker.nezetek(gomb) });
+    m.push('-', { label: 'Legutóbbi változások', title: 'Minden dolgozó változásai időrendben, legfrissebb elöl', fn: kesz(() =>
+      EmployeeHistory.openRecent({
+        onOpen: (id, vissza) => EmployeeForm.open({ id, onSave: vissza, onCancel: vissza, cancelLabel: 'Vissza a listához' }),
+      })) });
+    const adat = [];
+    if (Auth.can('registry.write') && state.backendKind === 'file') adat.push({ label: 'Állapot-kivonat kiírása',
+      title: `Vezetőnként egy szűkített fájl a ${AllapotModule.KIVONAT_DIR}\\ mappába, személyes adat nélkül`, fn: kivonatKiir });
+    if (state.backendKind === 'file' && Auth.can('settings.schema')) adat.push({ label: `Másik adatmappa… (most: ${state.dirHandle.name})`, fn: () => pickDataDir() });
+    return adat.length ? [...m, '-', ...adat] : m;
   }
 
   function renderList() {
@@ -534,33 +509,24 @@ const RegistryModule = (() => {
     if (!box || !state.ready) return;
     // Olvasási jog nélkül (és a belépés előtt) a tábla fel sem épül: a rejtett
     // fül DOM-ja sem hordozhat személyes adatot (TERV-ux-felulvizsgalat.md 4.1.3)
-    if (!Auth.can('registry.read')) { box.innerHTML = ''; picker = null; return; }
+    if (!Auth.can('registry.read')) { box.innerHTML = ''; picker = null; renderInsp(); return; }
 
     const rows = lathatoSorok();
-    const cnt = document.getElementById('rg-count');
-    if (cnt) cnt.textContent = `${rows.length} személy`;
-    refreshStats();
-
-    // Az export mindig azt viszi, amit a felhasználó épp lát
-    const note = document.getElementById('rg-export-note');
-    if (note) {
-      note.textContent = (state.query || state.showExited || state.lejaro)
-        ? `az export a ${rows.length} látható rekordot viszi`
-        : '';
-    }
+    const al = document.getElementById('tb-al');
+    if (al && container.classList.contains('active')) al.textContent = alcim();
 
     // Teljesen üres nyilvántartás: ide táblázat helyett útba igazítás kell
     if (!rows.length && !state.query && !EmployeeRepo.count({ includeExited: true })) {
       picker = null;
       state.selectedIds = [];
-      renderBulkBar();
+      renderInsp();
       box.innerHTML = bevEmptyState(
-        'Még nincs felvett munkavállaló. Kezdd az „Új munkavállaló" gombbal, vagy importálj egy adatbekérő táblázatot.');
+        'Még nincs felvett munkavállaló. Kezdd az „Új” gombbal, vagy importálj egy adatbekérő táblázatot (… menü).');
       return;
     }
 
     const labels   = columnLabels();
-    const oszlopok = [...labels.values()].concat(['Azonosító', 'Állapot', HOSSZABBITAS]);
+    const oszlopok = [...labels.values()].concat(['Azonosító', 'Állapot', HOSSZABBITAS, UGY]);
     byId = new Map(rows.map(e => [e.id, e]));
     const tRows = rows.map(e => tableRow(e, labels));
 
@@ -579,64 +545,25 @@ const RegistryModule = (() => {
       rows:       tRows,
       columns:    oszlopok,
       visibleColumns: LIST_COLUMNS.map(k => labels.get(k)).filter(Boolean)
-                        .concat(['Azonosító', HOSSZABBITAS]),
+                        .concat(['Azonosító', UGY, HOSSZABBITAS]),
       rowKey:     r => r.__id,
       storageKey: Settings.userKey('docgen-registry'),
-      search:     false,          // a fenti rg-search a tárolóban keres, ez csak zavarna
+      search:     false,          // a kereső az eszköztárban van
+      egyKattintas: true,         // D6: kattintás = ez a sor, Ctrl/Shift = több
       rowClass:   r => {
         const e = byId.get(r.__id);
         return !e ? '' : [e.exited ? 'rg-exited' : '', e.noRenewal ? 'rg-norenewal' : '']
           .filter(Boolean).join(' ');
       },
-      onSelectionChange: keys => { state.selectedIds = keys; renderBulkBar(); },
+      onSelectionChange: keys => {
+        state.selectedIds = keys;
+        renderInsp();
+        const t = document.getElementById('tb-al');
+        if (t && container.classList.contains('active')) t.textContent = alcim();
+      },
       onRowOpen:  r => openSummary(r.__id),
     });
     picker._oszlopok = alairas;
-  }
-
-  /**
-   * Műveleti sáv a táblázat alatt.
-   *
-   * A gombok nem soronként ismétlődnek, hanem a kijelölésre vonatkoznak: egy
-   * soronkénti gombsor négy oszlopnyi helyet vitt el minden sorban, és tömeges
-   * munkára használhatatlan volt. Ami egyszerre csak egy rekordra értelmes
-   * (előzmények, szerkesztés), az egy kijelöltnél él, a többi bármennyinél.
-   */
-  function renderBulkBar() {
-    const bar = document.getElementById('rg-bulk');
-    if (!bar) return;
-    const emps = selectedEmployees();
-    const n    = emps.length;
-    const egy  = n === 1;
-    const mind = n > 0 && emps.every(e => e.exited);
-    const nemHossz = n > 0 && emps.every(e => e.noRenewal);
-    const irhat = Auth.can('registry.write') || Auth.can('registry.write.hr');
-    const teljes = Auth.can('registry.write');
-
-    bar.innerHTML = `
-      <span class="rg-bulk-count">${
-        n ? `<b>${n}</b> kijelölve` : 'Jelölj ki sorokat a művelethez'}</span>
-      <button class="btn btn-ghost btn-sm" data-bulk="summary" ${egy ? '' : 'disabled'}
-              title="Egy kijelölt dolgozó adatai egy lapon (dupla kattintás a soron)">Adatlap</button>
-      <button class="btn btn-ghost btn-sm" data-bulk="history" ${egy ? '' : 'disabled'}
-              title="Egy kijelölt rekord előzményei">Előzmények</button>
-      <button class="btn btn-ghost btn-sm" data-bulk="edit" ${egy ? '' : 'disabled'}
-              title="Egy kijelölt rekord szerkesztése">Szerkesztés</button>
-      ${irhat ? `<button class="btn btn-ghost btn-sm" data-bulk="bulkedit" ${n ? '' : 'disabled'}
-              title="Ugyanaz az érték minden kijelöltnél — összesítő és jóváhagyás után">Tömeges szerkesztés…</button>` : ''}
-      ${teljes ? `<button class="btn btn-ghost btn-sm" data-bulk="exit" ${n ? '' : 'disabled'}>${
-        mind ? 'Visszavétel' : 'Kilépettnek jelölés'}</button>
-      <button class="btn btn-ghost btn-sm" data-bulk="norenewal" ${n ? '' : 'disabled'}
-              title="${nemHossz
-                ? 'A jelölés törlése: a lejáró engedély újra teendőként jelenik meg'
-                : 'Az engedélye nem kerül meghosszabbításra — kimarad a „Nincs még ügye” listából'}">${
-        nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk'}</button>` : ''}
-      ${vezetotIrhat() ? `<button class="btn btn-ghost btn-sm" data-bulk="leader" ${n ? '' : 'disabled'}
-              title="A kijelölt dolgozók közvetlen vezetője — a vezetői fiókok közül">Közvetlen vezető…</button>` : ''}
-      <button class="btn btn-ghost btn-sm" data-bulk="export" ${n ? '' : 'disabled'}>A kijelöltek letöltése (Excel)</button>
-      ${Auth.can('records.delete') ? `<button class="btn btn-ghost btn-sm rg-del" data-bulk="destroy" ${n ? '' : 'disabled'}
-              title="Végleges törlés – téves felvitel javítására">Törlés</button>` : ''}
-      <button class="btn btn-ghost btn-sm" data-bulk="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
   }
 
   /** A kijelölt (és még létező) rekordok. */
@@ -644,25 +571,166 @@ const RegistryModule = (() => {
     return state.selectedIds.map(id => EmployeeRepo.get(id)).filter(Boolean);
   }
 
+  // ── Adatlap (inspector) ────────────────────────────────────────────────────
+
+  // Olvasási sorrend, mint a teljes adatlapon (EmployeeSummary)
+  const SORREND = ['alap', 'szuletes', 'okmany', 'azonosito', 'foglalkoztatas', 'hr_belso',
+                   'lakcim', 'kapcsolat', 'vegzettseg', 'korabbi', 'csalad'];
+  const kv = (k, v) => `<div class="kv"><span class="lab">${k}</span><span class="v">${v}</span></div>`;
+
+  /** Helyben szerkeszthető-e: szöveg/szám/dátum, nem azonosító-mező, írható csoport. */
+  function helybenIrhato(f) {
+    return ['text', 'number', 'date'].includes(f.type) && !f.computed
+      && !Object.values(EmployeeRepo.IDENTIFIER_FIELD_MAP).includes(f.key) && Auth.canWriteGroup(f.group);
+  }
+
+  function renderInsp() {
+    const el = document.getElementById('rg-insp');
+    const split = document.getElementById('rg-split');
+    if (!el) return;
+    const emps = Auth.can('registry.read') ? selectedEmployees() : [];
+    const fokusz = el.contains(document.activeElement) ? document.activeElement.id : null;
+    el.hidden = !emps.length;
+    split.classList.toggle('insp-on', emps.length > 0);
+    el.innerHTML = !emps.length ? '' : `<div class="akta">${emps.length > 1 ? tobbesInspHtml(emps) : egyInspHtml(emps[0])}</div>`;
+    if (fokusz) document.getElementById(fokusz)?.focus();
+  }
+
+  function fejHtml(mono, cim, al) {
+    return `<button type="button" class="ib akta-back" id="rg-insp-zar"><svg class="i"><use href="#i-back"/></svg>Lista</button>
+      <div class="akta-fej"><span class="mono">${escHtml(mono)}</span><div><h2>${escHtml(cim)}</h2><p>${al}</p></div></div>`;
+  }
+
+  function egyInspHtml(emp) {
+    const v = SchemaStore.resolveValues(emp.fields, 'hu');
+    const nev = nevOf(emp);
+    const tenyek = [v.personnel_reg_number && `törzsszám ${v.personnel_reg_number}`, v.citizenship, v.position,
+      emp.exited ? `kilépett${emp.exitDate ? ' ' + emp.exitDate : ''}` : '', emp.noRenewal ? 'nem hosszabbítjuk' : '']
+      .filter(Boolean).map(escHtml).join(' · ');
+    const u = nyitottUgyek(emp.id)[0];
+    const ugy = u ? `<button class="btn" type="button" data-rg="ugy" data-case="${escHtml(u.id)}">Az ügye: ${escHtml(CaseRepo.allapotSzoveg(u))}</button>`
+      : Auth.can('cases.write') && !emp.exited ? '<button class="btn btn-primary" type="button" data-rg="ujugy">Új ügy…</button>' : '';
+    const iratok = Auth.can('docgen.generate') ? '<button class="btn" type="button" data-rg="iratok">Iratok…</button>' : '';
+
+    // Tartózkodás: a napi kérdés („mikor jár le?”) elöl, színnel
+    const ma = CaseTypes.isoDate(new Date());
+    const lejar = emp.fields.expiration_of_rp || '';
+    const nap = lejar ? Math.round((Date.parse(lejar) - Date.parse(ma)) / 86400000) : null;
+    const tonus = nap === null ? '' : nap < 0 ? 'late' : nap <= 90 ? 'soon' : '';
+    const tart = `<div class="grp-t"><span>Tartózkodás</span></div><div class="group">
+      ${kv('Engedély lejár', lejar ? `<span class="${tonus}">${escHtml(v.expiration_of_rp)}${tonus ? ` (${escHtml(CaseTimeline.napSzoveg(lejar, ma))})` : ''}</span>` : '<span class="miss">nincs megadva</span>')}
+      ${kv('Engedély száma', escHtml(v.number_of_rp || '—'))}
+      ${kv('Közvetlen vezető', escHtml(v[Leaders.FIELD] || '—'))}</div>`;
+
+    // Az adatok csoportonként; a nem üres mezők, helyben szerkeszthetően
+    const csoportok = SchemaStore.byGroup({ includeComputed: false });
+    const hely = k => { const i = SORREND.indexOf(k); return i < 0 ? SORREND.length : i; };
+    csoportok.sort((a, b) => hely(a.group.key) - hely(b.group.key));
+    let vanIrhato = false;
+    const adatok = csoportok.map(g => {
+      const sorok = g.fields.filter(f => SchemaStore.renderValue(f, emp.fields[f.key], 'hu')).map(f => {
+        const cimke = escHtml(f.label.hu || f.key);
+        if (!helybenIrhato(f)) {
+          return `<div class="kv click" data-rg-mezo="${escHtml(f.key)}" title="Szerkesztés az űrlapon"><span class="lab">${cimke}</span>
+            <span class="v">${escHtml(SchemaStore.renderValue(f, emp.fields[f.key], 'hu'))}</span></div>`;
+        }
+        vanIrhato = true;
+        const raw = emp.fields[f.key] == null ? '' : String(emp.fields[f.key]);
+        return `<div class="kv"><label class="lab" for="rg-m-${escHtml(f.key)}">${cimke}</label>
+          <input class="in" id="rg-m-${escHtml(f.key)}" data-mezo="${escHtml(f.key)}" data-emp="${escHtml(emp.id)}"
+            type="${f.type === 'date' ? 'date' : 'text'}" value="${escHtml(raw)}" autocomplete="off"></div>`;
+      });
+      return sorok.length ? `<div class="grp-t"><span>${escHtml(g.group.label)}</span></div><div class="group">${sorok.join('')}</div>` : '';
+    }).join('');
+
+    return fejHtml(DocgenKeret.monogram(nev), nev, tenyek)
+      + `<div class="acts">${ugy}${iratok}<button class="ib" id="rg-insp-menu" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button></div>`
+      + tart
+      + (vanIrhato ? '<p class="hint rg-hint">Kattints egy adatra, írd át, Enter — Esc elveti.</p>' : '')
+      + adatok;
+  }
+
+  function tobbesInspHtml(emps) {
+    const nevek = emps.map(nevOf);
+    return fejHtml(String(emps.length), `${emps.length} dolgozó kijelölve`,
+      escHtml(nevek.slice(0, 6).join(', ') + (nevek.length > 6 ? ` és még ${nevek.length - 6}` : '')))
+      + `<div class="acts">${Auth.can('docgen.generate') ? `<button class="btn btn-primary" type="button" data-rg="iratok">Iratok (${emps.length})…</button>` : ''}
+        <button class="ib" id="rg-insp-menu" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button></div>`;
+  }
+
+  /** A kijelölésre vonatkozó műveletek (D6: az adatlap „…” menüje). */
+  function kijelolesMenu(emps) {
+    const egy = emps.length === 1;
+    const irhat = Auth.can('registry.write') || Auth.can('registry.write.hr');
+    const teljes = Auth.can('registry.write');
+    const mind = emps.every(e => e.exited);
+    const nemHossz = emps.every(e => e.noRenewal);
+    const m = [];
+    if (egy) m.push({ label: 'Teljes adatlap', k: 'dupla katt.', fn: () => openSummary(emps[0].id) },
+      { label: 'Szerkesztés az űrlapon…', fn: () => openForm(emps[0].id) },
+      { label: 'Előzmények', fn: () => EmployeeHistory.open(emps[0]) });
+    else if (irhat) m.push({ label: 'Tömeges szerkesztés…', title: 'Ugyanaz az érték minden kijelöltnél — összesítő és jóváhagyás után',
+      fn: () => BulkEdit.open(emps.map(e => e.id)) });
+    m.push('-');
+    if (teljes) m.push({ label: mind ? 'Visszavétel az aktív állományba' : 'Kilépettnek jelölés…', fn: () => muvelet('exit', emps) },
+      { label: nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk', fn: () => muvelet('norenewal', emps),
+        title: nemHossz ? 'A jelölés törlése: a lejáró engedély újra teendőként jelenik meg'
+          : 'Az engedélye nem kerül meghosszabbításra — kimarad a „Nincs még ügye” listából' });
+    if (vezetotIrhat()) m.push({ label: 'Közvetlen vezető…', fn: () => openLeaderDialog(emps) });
+    m.push({ label: `Letöltés (Excel)${egy ? '' : ` — ${emps.length} dolgozó`}`, fn: () => RegistryXlsxIO.exportData(emps) });
+    if (Auth.can('records.delete')) m.push('-', { label: 'Végleges törlés…', danger: true, title: 'Téves felvitel javítására',
+      fn: () => confirmDestroy(emps.map(e => e.id)) });
+    if (!egy) m.push('-', { label: 'Kijelölés megszüntetése', k: 'Esc', fn: () => picker && picker.clearSelection() });
+    return m.filter((x, i, a) => x !== '-' || (i > 0 && a[i - 1] !== '-' && i < a.length - 1));
+  }
+
+  function muvelet(kod, emps) {
+    if (kod === 'norenewal') {
+      const ertek = !emps.every(e => e.noRenewal);
+      emps.forEach(e => EmployeeRepo.setNoRenewal(e.id, ertek, { source: 'tomeges' }));
+      toast(ertek ? `${emps.length} dolgozó: az engedélye nem kerül meghosszabbításra`
+                  : `${emps.length} dolgozó: a jelölés törölve`, 'success', {
+        undo: () => emps.forEach(e => EmployeeRepo.setNoRenewal(e.id, !ertek, { source: 'tomeges' })) });
+    } else if (kod === 'exit') {
+      // Csupa kilépett kijelölés → visszavétel; különben a még aktívak jelölése
+      if (emps.every(e => e.exited)) {
+        emps.forEach(e => EmployeeRepo.setExited(e.id, false));
+        toast(`${emps.length} rekord visszavéve az aktív állományba`, 'success');
+        renderList();
+      } else {
+        openExitDialog(emps.filter(e => !e.exited));
+      }
+    }
+  }
+
+  /**
+   * Helyben szerkesztett mező mentése (Enter vagy a mező elhagyása). A séma
+   * szabályait külön nézzük (mint az EH-panel): az `EmployeeRepo.update` csak
+   * az azonosítókat ellenőrzi.
+   */
+  function mezoMent(inp) {
+    const emp = EmployeeRepo.get(inp.dataset.emp);
+    const k = inp.dataset.mezo;
+    if (!emp || inp.value === inp.defaultValue) return;
+    const uj = inp.value.trim();
+    const regi = emp.fields[k] == null ? '' : emp.fields[k];
+    const gond = SchemaStore.validateValues(Object.assign({}, emp.fields, { [k]: uj })).find(p => p.key === k);
+    if (gond) { inp.value = inp.defaultValue; toast(gond.message, 'error'); return; }
+    const f = SchemaStore.field(k);
+    try {
+      inp.defaultValue = inp.value;
+      EmployeeRepo.update(emp.id, { fields: { [k]: uj }, source: 'adatlap' });
+      toast(`${nevOf(emp)}: ${(f && f.label.hu) || k} mentve`, 'success', {
+        undo: () => EmployeeRepo.update(emp.id, { fields: { [k]: regi }, source: 'adatlap' }) });
+    } catch (e) {
+      inp.value = inp.defaultValue = String(regi);
+      toast(e.message, 'error');
+    }
+  }
+
   // ── Műveletek ──────────────────────────────────────────────────────────────
 
   function bind() {
-    const search = document.getElementById('rg-search');
-    let t = null;
-    search.addEventListener('input', () => {
-      clearTimeout(t);
-      t = setTimeout(() => { state.query = search.value; renderList(); }, 150);
-    });
-    document.getElementById('rg-show-exited').addEventListener('change', e => {
-      state.showExited = e.target.checked;
-      renderList();
-    });
-    document.getElementById('rg-lejaro').addEventListener('change', e => {
-      state.lejaro = e.target.checked;
-      renderList();
-    });
-    document.getElementById('rg-new').addEventListener('click', () => openForm(null));
-
     document.getElementById('rg-import').addEventListener('change', ev => {
       const file = ev.target.files[0];
       ev.target.value = '';
@@ -677,56 +745,36 @@ const RegistryModule = (() => {
       if (!state.ready) { toast('A nyilvántartás még nem töltődött be.', 'error'); return; }
       RegistryXlsxIO.updateFile(file, renderList);
     });
-    document.getElementById('rg-export-data').addEventListener('click', () => {
-      // A szűrt (látható) halmazt exportáljuk – amit a felhasználó épp lát
-      RegistryXlsxIO.exportData(lathatoSorok());
-    });
-    document.getElementById('rg-export-template').addEventListener('click',
-      () => RegistryXlsxIO.exportTemplate());
-    document.getElementById('rg-recent').addEventListener('click', () => {
-      if (!state.ready) { toast('A nyilvántartás még nem töltődött be.', 'error'); return; }
-      // Egyenesen a szerkesztő (mint a hiánynaplóból); mentés vagy Mégse után
-      // vissza a listára, ugyanott.
-      EmployeeHistory.openRecent({
-        onOpen: (id, vissza) => EmployeeForm.open({ id, onSave: vissza, onCancel: vissza,
-                                                     cancelLabel: 'Vissza a listához' }),
-      });
+    // Esc a táblában: a kijelölés megszűnik, az adatlap bezárul
+    document.getElementById('rg-list').addEventListener('keydown', e => {
+      if (e.key === 'Escape' && picker && state.selectedIds.length) picker.clearSelection();
     });
 
-    // Minden rekord-művelet a kijelölésre vonatkozik, egy helyről
-    document.getElementById('rg-bulk').addEventListener('click', ev => {
-      const b = ev.target.closest('[data-bulk]:not([disabled])');
-      if (!b) return;
-      if (b.dataset.bulk === 'clear') { if (picker) picker.clearSelection(); return; }
+    const insp = document.getElementById('rg-insp');
+    insp.addEventListener('click', e => {
       const emps = selectedEmployees();
-      if (!emps.length) { toast('Nincs kijelölt rekord.', 'warn'); return; }
-      switch (b.dataset.bulk) {
-        case 'summary': openSummary(emps[0].id); break;
-        case 'history': EmployeeHistory.open(emps[0]); break;
-        case 'norenewal': {
-          const ertek = !emps.every(e => e.noRenewal);
-          emps.forEach(e => EmployeeRepo.setNoRenewal(e.id, ertek, { source: 'tomeges' }));
-          toast(ertek ? `${emps.length} dolgozó: az engedélye nem kerül meghosszabbításra`
-                      : `${emps.length} dolgozó: a jelölés törölve`, 'success');
-          break;
-        }
-        case 'edit':    openForm(emps[0].id); break;
-        case 'bulkedit': BulkEdit.open(emps.map(e => e.id)); break;
-        case 'export':  RegistryXlsxIO.exportData(emps); break;
-        case 'leader':  openLeaderDialog(emps); break;
-        case 'destroy': confirmDestroy(emps.map(e => e.id)); break;
-        case 'exit':
-          // Csupa kilépett kijelölés → visszavétel; különben a még aktívak jelölése
-          if (emps.every(e => e.exited)) {
-            emps.forEach(e => EmployeeRepo.setExited(e.id, false));
-            toast(`${emps.length} rekord visszavéve az aktív állományba`, 'success');
-            renderList();
-          } else {
-            openExitDialog(emps.filter(e => !e.exited));
-          }
-          break;
+      if (e.target.closest('#rg-insp-zar')) { if (picker) picker.clearSelection(); return; }
+      if (e.target.closest('#rg-insp-menu')) { nyitMenu(e.target.closest('#rg-insp-menu'), kijelolesMenu(emps)); return; }
+      const sor = e.target.closest('[data-rg-mezo]');
+      if (sor && emps.length === 1) {
+        if (window.getSelection && String(window.getSelection()).trim()) return;   // másolás, nem szerkesztés
+        EmployeeForm.open({ id: emps[0].id, focus: sor.dataset.rgMezo, onSave: renderList });
+        return;
       }
+      const b = e.target.closest('[data-rg]');
+      if (!b || !emps.length) return;
+      if (b.dataset.rg === 'iratok') DocgenModule.lap(emps.map(x => x.id));
+      if (b.dataset.rg === 'ugy') CasesModule.megnyit(b.dataset.case);
+      if (b.dataset.rg === 'ujugy') CaseForm.open({ employeeId: emps[0].id,
+        type: state.nezet === 'lejaro' ? 'rp_hosszabbitas' : null, onSaved: id => CasesModule.megnyit(id) });
     });
+    insp.addEventListener('keydown', e => {
+      const inp = e.target.closest('input[data-mezo]');
+      if (!inp) return;
+      if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); mezoMent(inp); }
+      if (e.key === 'Escape') { inp.value = inp.defaultValue; inp.blur(); e.stopPropagation(); }
+    });
+    insp.addEventListener('change', e => { const inp = e.target.closest('input[data-mezo]'); if (inp) mezoMent(inp); });
   }
 
   /**
@@ -1179,7 +1227,9 @@ const RegistryModule = (() => {
     pendingDir: () => (state.engedelyKell ? state.dirHandle : null),
     applyRole,
     mutat,
-    nezetAllapot: () => ({ nezet: state.lejaro && state.nezet !== 'kilepett' ? 'lejaro' : state.nezet }),
+    nezetAllapot: () => ({ nezet: state.nezet }),
+    /** Az Iratok-lap kontextusa (D5–D6): a kijelölt dolgozók. */
+    iratokhoz: () => (state.selectedIds.length ? [...state.selectedIds] : null),
     grantAccess,
     probaMode,
     valasztMappa,

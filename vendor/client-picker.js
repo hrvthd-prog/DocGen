@@ -474,6 +474,9 @@
     const i = Number(tr.dataset.i);
     if (e.shiftKey && this.state.cursorIdx != null) {
       this._rangeSelect(this.state.cursorIdx, i, true);
+    } else if (this.opts.egyKattintas && !e.ctrlKey && !e.metaKey && !e.target.closest('.cp-col-check')) {
+      // Finder-szerű (D6): a kattintás csak ezt a sort jelöli ki; Ctrl = hozzáad, Shift = tartomány
+      this.state.selected = new Set([i]);
     } else {
       this._toggle(i);
     }
@@ -697,7 +700,11 @@
     });
   };
 
-  Picker.prototype._openColsPopup = function () {
+  /** Az oszlop- és nézetválasztó egy külső gomb alól (D6: a „…” menüből). */
+  Picker.prototype.oszlopok = function (anchor) { this._openColsPopup(anchor); };
+  Picker.prototype.nezetek  = function (anchor) { this._openViewsPopup(anchor); };
+
+  Picker.prototype._openColsPopup = function (anchor) {
     this._closePopup();
     const popup = document.createElement('div');
     popup.className = 'cp-popup cp-cols-popup cp-root';
@@ -722,7 +729,7 @@
       </div>
     `;
     this._openedPopup = popup;
-    this._positionPopup(popup, this.el.colsBtn);
+    this._positionPopup(popup, anchor || this.el.colsBtn);
     setTimeout(() => document.addEventListener('click', this._onDocClickClose, true), 0);
 
     popup.querySelector('.cp-cols-search').addEventListener('input', e => {
@@ -743,7 +750,7 @@
     });
   };
 
-  Picker.prototype._openViewsPopup = function () {
+  Picker.prototype._openViewsPopup = function (anchor) {
     this._closePopup();
     const popup = document.createElement('div');
     popup.className = 'cp-popup cp-views-popup cp-root';
@@ -763,7 +770,7 @@
       </div>
     `;
     this._openedPopup = popup;
-    this._positionPopup(popup, this.el.viewsBtn);
+    this._positionPopup(popup, anchor || this.el.viewsBtn);
     setTimeout(() => document.addEventListener('click', this._onDocClickClose, true), 0);
 
     popup.querySelectorAll('[data-view-idx]').forEach(el => {
@@ -881,6 +888,7 @@
       if (next >= 0 && next < this._lastFiltered.length) {
         this.state.cursorIdx = this._lastFiltered[next];
         if (e.shiftKey) this.state.selected.add(this.state.cursorIdx);
+        else if (this.opts.egyKattintas) this.state.selected = new Set([this.state.cursorIdx]);
         this._render();
         const tr = this.el.tbody.querySelector(`tr[data-i="${this.state.cursorIdx}"]`);
         if (tr) tr.scrollIntoView({ block: 'nearest' });
@@ -953,7 +961,7 @@
           </button>
         </div>
         <div class="cp-filterbar cp-hidden"></div>
-        <div class="cp-table-wrap">
+        <div class="cp-table-wrap"${inline ? ' tabindex="0" aria-label="Táblázat: ↑↓ lépked, Szóköz jelöl"' : ''}>
           <table class="cp-table">
             <thead class="cp-thead"></thead>
             <tbody class="cp-tbody"></tbody>

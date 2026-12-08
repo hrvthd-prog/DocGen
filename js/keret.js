@@ -22,8 +22,7 @@ const DocgenKeret = (() => {
     ] },
     { szakasz: 'Nyilvántartás', elemek: [
       { id: 'dolgozok', cim: 'Aktív dolgozók',    ikon: 'people', tab: 'registry', nezet: 'aktiv' },
-      // ponytail: D1-ben az Ügyek › Dolgozók nézetre mutat (lejárat + „Új ügy”); D6-ban a Nyilvántartásra költözik
-      { id: 'lejaro',   cim: 'Lejáró engedélyek', ikon: 'clock',  tab: 'cases', nezet: 'dolgozok' },
+      { id: 'lejaro',   cim: 'Lejáró engedélyek', ikon: 'clock',  tab: 'registry', nezet: 'lejaro' },
       { id: 'kilepett', cim: 'Kilépettek',        ikon: 'exit',   tab: 'registry', nezet: 'kilepett' },
     ] },
     { szakasz: 'Ügytípusok', tipusok: true, elemek: [] },

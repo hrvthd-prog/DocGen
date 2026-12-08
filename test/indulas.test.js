@@ -74,7 +74,7 @@ function fakeEl() {
   const el = {
     innerHTML: '', textContent: '', value: '', hidden: false, disabled: false,
     dataset: {}, files: [], style: {},
-    addEventListener() {}, removeEventListener() {}, remove() {}, appendChild() {},
+    addEventListener() {}, removeEventListener() {}, remove() {}, appendChild() {}, contains: () => false,
     querySelector: () => fakeEl(), querySelectorAll: () => [], closest: () => null,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
   };

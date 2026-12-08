@@ -49,8 +49,6 @@ const CasesModule = (() => {
                            // aki EH-t tölt, sorra veszi a dolgozókat
     rend:    'hatarido',   // hatarido | nev | allapot
     irany:   1,
-    dRend:   'nap',        // nap | nev
-    dIrany:  1,
     // Nyitva a tömeges ügyintézés oldala (BulkCase)? Amíg igen, a fül nem
     // rajzol újra: az `onChange`-ek nem tüntethetik el a félig kitöltött lépést.
     tomeges: false,
@@ -69,10 +67,10 @@ const CasesModule = (() => {
   function init(el) {
     container = el;
     state.nezet  = Settings.getUser('cases_view', 'attekintes');
+    // A régi Dolgozók nézet a Nyilvántartás › Lejáró engedélyek lett (D6)
+    if (state.nezet === 'dolgozok') state.nezet = 'attekintes';
     state.rend   = Settings.getUser('cases_sort', 'hatarido');
     state.irany  = Settings.getUser('cases_sort_dir', 1);
-    state.dRend  = Settings.getUser('cases_emp_sort', 'nap');
-    state.dIrany = Settings.getUser('cases_emp_sort_dir', 1);
     CasesDashboard.init({ dolgozoNeve });
     render();
     frissitJelzo();
@@ -248,9 +246,9 @@ const CasesModule = (() => {
     const listas = ['attekintes', 'ugyek', 'tomeges'].includes(n);
     const html = [
       n === 'ugyek' ? ikonGomb('cv-szuro', 'Szűrés és rendezés', `Szűrő: ${szuroCimke()}`, 'filter') : '',
-      irhat() && ['attekintes', 'ugyek', 'dolgozok'].includes(n) ? ikonGomb('cv-new', 'Új ügy', 'Új ügy', 'plus') : '',
+      irhat() && ['attekintes', 'ugyek'].includes(n) ? ikonGomb('cv-new', 'Új ügy', 'Új ügy', 'plus') : '',
       irhat() && n === 'tomeges' && BulkCase.hasznalhato() ? ikonGomb('cv-new-bulk', 'Új tömeges ügy', 'Új tömeges ügy', 'plus') : '',
-      listas || n === 'dolgozok' ? '<button class="ib" id="cv-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>' : '',
+      listas ? '<button class="ib" id="cv-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>' : '',
     ].join('');
     const slot = eszkoztar('cases', { al, html });
     if (!slot) return;
@@ -504,106 +502,6 @@ const CasesModule = (() => {
     return fej(String(nevek.length), cim, escHtml(nevek.slice(0, 6).join(', ') + (nevek.length > 6 ? ` és még ${nevek.length - 6}` : ''))) +
       `<div class="acts">${gombok}<button class="btn" type="button" id="cv-jeloles-torol">Kijelölés megszüntetése</button></div>
        <p class="hint" style="margin-top:-14px">Ctrl+kattintás: egy sor hozzáadása vagy elvétele · Shift+kattintás: tartomány.</p>`;
-  }
-
-  // ── Dolgozók (Lejáró engedélyek, D6-ig) ────────────────────────────────────
-
-  /** A dolgozó nyitott meghosszabbítási ügye, ha van. */
-  function nyitottHosszabbitas(employeeId) {
-    try {
-      return CaseRepo.forEmployee(employeeId)
-        .find(c => !c.closedAt && c.type === 'rp_hosszabbitas') || null;
-    } catch { return null; }
-  }
-
-  /**
-   * MINDEN dolgozó, nem csak a 90 napon belül lejárók — ez a nézet a belépő
-   * ahhoz, hogy valakire egyáltalán ügyet lehessen nyitni. Nyitott ügyű
-   * dolgozóra kattintva az ÜGY nyílik meg, nem egy új.
-   */
-  function dolgozoLista() {
-    let mind = [];
-    try { mind = EmployeeRepo.all(); } catch { return []; }
-    let sorok = [];
-    try { sorok = CaseRepo.suggestRenewals(mind, { belul: Infinity }); }
-    catch { sorok = []; }
-    const megvan = new Set(sorok.map(j => j.employee.id));
-    for (const emp of mind) {
-      if (megvan.has(emp.id)) continue;
-      sorok.push({ employee: emp, expiresAt: null, daysLeft: null });
-    }
-    for (const j of sorok) j.nyitottUgy = nyitottHosszabbitas(j.employee.id);
-    if (state.kereses) {
-      const needle = state.kereses.toLowerCase();
-      sorok = sorok.filter(j => dolgozoNeve(j.employee.id).toLowerCase().includes(needle));
-    }
-    if (state.dRend === 'nev') {
-      const nev = new Map(sorok.map(j => [j.employee.id, dolgozoNeve(j.employee.id)]));
-      sorok.sort((a, b) => nev.get(a.employee.id).localeCompare(nev.get(b.employee.id), 'hu'));
-    }
-    return state.dIrany > 0 ? sorok : sorok.reverse();
-  }
-
-  function napSzoveg(n) {
-    if (n == null)  return 'nincs lejárat';
-    if (n < 0)      return `${-n} napja lejárt`;
-    if (n === 0)    return 'ma jár le';
-    return `${n} nap`;
-  }
-
-  function ugyAllapot(c) {
-    try {
-      return CaseTypes.statusLabel(c.type, c.status || CaseTypes.firstStatus(c.type));
-    } catch { return 'nyitott ügy'; }
-  }
-
-  function dFejlecHtml(oszlop, cimke) {
-    const aktiv = state.dRend === oszlop;
-    return `
-      <th class="cv-th cv-th--sort ${aktiv ? 'is-sorted' : ''}"
-          aria-sort="${aktiv ? (state.dIrany > 0 ? 'ascending' : 'descending') : 'none'}"><button
-          type="button" class="cv-th__btn" data-dsort="${oszlop}">${escHtml(cimke)}<span
-          class="cv-th__arrow" aria-hidden="true">${aktiv ? (state.dIrany > 0 ? '▲' : '▼') : ''}</span></button></th>`;
-  }
-
-  function dolgozoSorHtml(j) {
-    const lejart = j.daysLeft != null && j.daysLeft < 0;
-    return `
-      <tr class="cv-tr ${lejart ? 'cv-tr--lejart' : ''}" tabindex="0"
-          ${j.nyitottUgy ? `data-open-case="${escHtml(j.nyitottUgy.id)}" title="Nyitott meghosszabbítási ügy — megnyitás"`
-                         : `data-new-for="${escHtml(j.employee.id)}" title="Új ügy nyitása"`}>
-        <td class="cv-td--nev"><span class="cv-t__nev">${escHtml(dolgozoNeve(j.employee.id))}</span></td>
-        <td class="cv-td--date">${escHtml(j.expiresAt || '—')}</td>
-        <td class="cv-td--due ${lejart ? 'is-late' : ''}">${escHtml(napSzoveg(j.daysLeft))}</td>
-        <td>${j.nyitottUgy ? escHtml(ugyAllapot(j.nyitottUgy))
-             : j.employee.noRenewal ? '<span class="cv-id">nem hosszabbítjuk</span>'
-             : '<span class="cv-id is-none">nincs nyitott ügy</span>'}</td>
-        <td class="cv-td--go">${j.nyitottUgy ? 'Megnyitás' : (irhat() ? 'Ügy nyitása' : '')}</td>
-      </tr>`;
-  }
-
-  function dolgozokHtml(sorok) {
-    return `
-      <div class="cv-page">
-        <div class="cv-toolbar">
-          <input type="search" id="cv-search" class="field-input cv-search"
-                 placeholder="Keresés név szerint" value="${escHtml(state.kereses)}">
-        </div>
-        <div class="cv-table-wrap">
-          ${sorok.length ? `
-            <table class="data-table cv-table cv-table--emp">
-              <thead><tr>
-                ${dFejlecHtml('nev', 'Név')}
-                <th class="cv-th">Engedély lejárata</th>
-                ${dFejlecHtml('nap', 'Hátralévő idő')}
-                <th class="cv-th">Meghosszabbítás</th>
-                <th class="cv-th cv-th--go"></th>
-              </tr></thead>
-              <tbody>${sorok.map(dolgozoSorHtml).join('')}</tbody>
-            </table>`
-          : '<div class="cv-empty">Nincs a keresésnek megfelelő dolgozó.</div>'}
-        </div>
-      </div>`;
   }
 
   // ── Kimutatás ──────────────────────────────────────────────────────────────
@@ -906,11 +804,7 @@ const CasesModule = (() => {
     }
 
     let lista = '', akta = '', al = '';
-    if (state.nezet === 'dolgozok') {
-      const sorok = dolgozoLista();
-      eszkoztarRajz(`${sorok.length} dolgozó`);
-      el.innerHTML = dolgozokHtml(sorok);
-    } else {
+    {
       if (state.nezet === 'attekintes') {
         const l = teendoSorok();
         igazit(l, 'tSel');
@@ -1087,29 +981,6 @@ const CasesModule = (() => {
       CaseForm.openEvent({ caseId: c.id, index: Number(b.dataset.eventIndex), onSaved: () => render() });
     }));
 
-    // ── Lejáró engedélyek (táblázat)
-    qa('[data-dsort]', th => th.addEventListener('click', () => {
-      if (state.dRend === th.dataset.dsort) state.dIrany = -state.dIrany;
-      else { state.dRend = th.dataset.dsort; state.dIrany = 1; }
-      Settings.setUser('cases_emp_sort', state.dRend);
-      Settings.setUser('cases_emp_sort_dir', state.dIrany);
-      render();
-    }));
-    // A `<tr>` nem gomb, ezért a billentyűkezelés a miénk
-    const sorAktival = (el, fn) => {
-      el.addEventListener('click', fn);
-      el.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        fn();
-      });
-    };
-    qa('[data-open-case]', el => sorAktival(el, () => megnyit(el.dataset.openCase)));
-    qa('[data-new-for]', el => sorAktival(el, () => {
-      if (!irhat()) return;
-      CaseForm.open({ employeeId: el.dataset.newFor, type: 'rp_hosszabbitas', onSaved: id => megnyit(id) });
-    }));
-
     if (state.lap === 'eh') {
       const c = aktaUgy();
       const emp = c && EmployeeRepo.get(c.employeeId);
@@ -1188,5 +1059,5 @@ const CasesModule = (() => {
     }
   }
 
-  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, iratokhoz, _render: render, _badge: frissitJelzo };
+  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, iratokhoz, megnyit, _render: render, _badge: frissitJelzo };
 })();

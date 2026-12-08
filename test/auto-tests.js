@@ -347,19 +347,20 @@ test('Az összesítő nevet mutat, nem belső azonosítót', () => {
     'a chip-sor nyers azonosítókat listáz');
 });
 
-// A nyilvántartás-tábla a ClientPicker beágyazott módja: kijelölhető sorok,
-// oszlopválasztó, és a rekord-műveletek EGY helyen, a tábla alatti sávban —
-// nem soronként ismételve, ami szűk ablakban levágódott.
-test('A nyilvántartás-tábla kijelölhető és a műveletek a tábla alatt vannak', () => {
+// A nyilvántartás-tábla a ClientPicker beágyazott módja (D6): egy kattintás a
+// soron = az adatlap a jobb oldalon; a rekord-műveletek EGY helyen, az adatlap
+// „…” menüjében — nem soronként ismételve, ami szűk ablakban levágódott.
+test('A nyilvántartás-tábla kijelölhető, a műveletek az adatlap menüjében vannak', () => {
   const rg = fs.readFileSync(path.join(__dirname, '../js/modules/registry/registry-view.js'), 'utf8');
   assert(/ClientPicker\.inline\(/.test(rg), 'a tábla nem a ClientPicker beágyazott módja');
   assert(/onSelectionChange/.test(rg), 'nincs kijelölés-visszajelzés');
+  assert(/egyKattintas: true/.test(rg), 'a kattintás nem egy sort jelöl ki');
   assert(!/rowActions/.test(rg), 'maradt soronkénti gombsor');
-  // A műveleti sáv a lista UTÁN áll a markupban
-  assert(rg.indexOf('id="rg-list"') < rg.indexOf('id="rg-bulk"'),
-    'a műveleti sáv nem a táblázat alatt van');
-  for (const m of ['history', 'edit', 'exit', 'export', 'destroy']) {
-    assert(new RegExp(`data-bulk="${m}"`).test(rg), `hiányzó művelet a sávban: ${m}`);
+  assert(/id="rg-insp"/.test(rg), 'nincs adatlap (inspector) a tábla mellett');
+  const menu = fvTorzs(rg, 'kijelolesMenu');
+  for (const m of ['openSummary', 'openForm', 'EmployeeHistory.open', 'BulkEdit.open', "'exit'", "'norenewal'",
+                   'openLeaderDialog', 'exportData', 'confirmDestroy']) {
+    assert(menu.includes(m), `hiányzó művelet a kijelölés menüjében: ${m}`);
   }
   const cp = fs.readFileSync(path.join(__dirname, '../vendor/client-picker.js'), 'utf8');
   assert(/inline\(opts\)/.test(cp), 'a ClientPickernek nincs inline belépőpontja');

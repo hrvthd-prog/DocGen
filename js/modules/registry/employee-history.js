@@ -33,6 +33,7 @@ const EmployeeHistory = (() => {
     tomeges_szerk: 'tömeges szerkesztés',
     hianynaplo:  'hiányzó-adat napló',
     hosszabbitas: 'hosszabbítási ügy (iratok)',
+    adatlap:     'adatlap (helyben)',
   };
 
   function huDatum(iso) {
