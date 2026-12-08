@@ -152,6 +152,8 @@ window.addEventListener('docgenNav', rajzNav);
 
 /** Iratok készítése (Ctrl+I, eszköztár). D5-ig a Dokumentumok fül. */
 function iratok() {
+  // Az Ügyekben a kijelölt ügy(ek) iratai (D3: „Iratok a kijelöltekhez” = Ctrl+I)
+  if (aktivTab === 'cases' && CasesModule.iratokKijeloltre()) return;
   if (typeof window.iratokLap === 'function') window.iratokLap();
   else switchTab('docgen');
 }

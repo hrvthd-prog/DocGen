@@ -1237,6 +1237,22 @@ const CaseRepo = (() => {
     return true;
   }
 
+  /**
+   * Visszavonás (D3, HUD): az ügy egy korábbi másolatát teszi vissza. A hívó
+   * a művelet ELŐTT vett másolatot adja (`JSON.parse(JSON.stringify(get(id)))`).
+   * Csak az ügyet állítja vissza — a dolgozóra átírt adatot (lejárat) nem,
+   * ezért a lezárásnak nincs Visszavonása.
+   */
+  function restore(masolat) {
+    ensureLoaded();
+    const i = cache.cases.findIndex(c => c.id === masolat.id);
+    if (i === -1) throw new Error('Az ügy közben törlődött.');
+    cache.cases[i] = JSON.parse(JSON.stringify(masolat));
+    scheduleSave();
+    emit();
+    return cache.cases[i];
+  }
+
   /** Egy dolgozó törlésekor az ügyei is mennek – ne maradjanak árván. */
   function destroyForEmployee(employeeId) {
     ensureLoaded();
@@ -1317,7 +1333,7 @@ const CaseRepo = (() => {
     create, update, setStatus, addEvent, updateEvent, recordProducedIdentifier,
     teendok, nyitottTeendok, teendoLejart, setTeendo, bejelentesUgye, bejelentesInditasa, setSap,
     openNextCase, hasOpenCaseOfType, batch, newId, isBackdated, summary, EXPIRY_FIELD_MAP,
-    destroy, destroyForEmployee, suggestRenewals,
+    destroy, destroyForEmployee, suggestRenewals, restore,
     _validate: validate,
   };
 })();

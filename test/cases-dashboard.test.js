@@ -449,6 +449,27 @@ function d(extra = {}) { return CasesDashboard.adatok(Object.assign({ ma: MA }, 
     assertEq(CasesDashboard.surgosseg(null), 'info');
   });
 
+  section('Teendők lista (TERV-ux-d-asztali.md D3)');
+  await test('a blokkok egy listában, a sürgős elöl, soronként egy fajta', async () => {
+    await tisztaAllapot();
+    const e1 = ujDolgozo({ expiration_of_rp: nap(30) });               // nincs ügye
+    const e2 = ujDolgozo({ surname: 'Kiss' });
+    CaseRepo.create({ employeeId: e2.id, type: 'szallashely_valtozas', dueAt: nap(-2) });   // lejárt
+    const l = CasesDashboard.teendoLista(d());
+    const csop = l.map(x => x.csopCim);
+    assert(csop.indexOf('Lejárt határidő') < csop.indexOf('Nincs még ügye'), csop.join(' | '));
+    const uj = l.find(x => x.fajta === 'uj');
+    assertEq(uj.empId, e1.id);
+    assertEq(uj.jobb, '30 nap');
+    const lej = l.find(x => x.csopCim === 'Lejárt határidő');
+    assertEq([lej.fajta, lej.jobb, lej.jobbCls].join(','), 'ugy,2 napja lejárt,late');
+    assertEq(new Set(l.map(x => x.id)).size, l.length, 'ismétlődő sorazonosító');
+  });
+  await test('üres állapotban üres lista', async () => {
+    await tisztaAllapot();
+    assertEq(CasesDashboard.teendoLista(d()).length, 0);
+  });
+
   // ── Összegzés ─────────────────────────────────────────────────────────────
   console.log(`\n${'─'.repeat(60)}`);
   console.log(`${passed} sikeres, ${failed} hibás`);

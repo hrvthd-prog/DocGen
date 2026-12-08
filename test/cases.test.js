@@ -1500,6 +1500,40 @@ atest('az idővonal: teendőlista, érvényesség a fejlécben és a záró beje
   assertEq(zaro.validUntil, '2027-12-01');
 });
 
+asection('Akta: fő gomb és Visszavonás (TERV-ux-d-asztali.md D3)');
+
+atest('a következő lépés: a hiánypótlás mellékút, nem fő gomb', () => {
+  const k = (t, s) => { const r = CaseTypes.kovetkezoLepes(t, s); return [r.fo && r.fo.key, r.mellek && r.mellek.key]; };
+  assertEq(JSON.stringify(k('rp_elso', 'elokeszites')), '["beadva",null]');
+  assertEq(JSON.stringify(k('rp_elso', 'beadva')), '["elbiralas","hianypotlas"]');
+  assertEq(JSON.stringify(k('rp_elso', 'hianypotlas')), '["elbiralas",null]');
+  assertEq(JSON.stringify(k('rp_elso', 'elbiralas')), '["lezarva",null]');
+  assertEq(JSON.stringify(k('rp_elso', 'lezarva')), '[null,null]');
+  assertEq(JSON.stringify(k('szallashely_valtozas', 'beadva')), '["lezarva",null]');
+});
+
+atest('restore: a státuszváltás előtti másolat visszaáll', async () => {
+  await tisztaAllapot();
+  const emp = ujDolgozo();
+  const u = CaseRepo.create({ employeeId: emp.id, type: 'rp_elso' });
+  const elotte = JSON.parse(JSON.stringify(CaseRepo.get(u.id)));
+  CaseRepo.setStatus(u.id, 'beadva', { ehNumber: 'EH1' });
+  assertEq(CaseRepo.get(u.id).status, 'beadva');
+  CaseRepo.restore(elotte);
+  assertEq(CaseRepo.get(u.id).status, 'elokeszites');
+  assertEq(CaseRepo.get(u.id).ehNumber || '', '');
+  assertEq(CaseRepo.get(u.id).events.length, elotte.events.length);
+});
+
+atest('restore: törölt ügyre hibát ad', async () => {
+  await tisztaAllapot();
+  const emp = ujDolgozo();
+  const u = CaseRepo.create({ employeeId: emp.id, type: 'rp_elso' });
+  const m = JSON.parse(JSON.stringify(u));
+  CaseRepo.destroy(u.id);
+  await assertThrows(() => CaseRepo.restore(m), /törlődött/);
+});
+
 // ── Futtatás ────────────────────────────────────────────────────────────────
 (async () => {
   for (const item of queue) {

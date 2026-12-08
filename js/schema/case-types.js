@@ -350,6 +350,21 @@ const CaseTypes = (() => {
     return s.length ? s[0].key : 'elokeszites';
   }
 
+  /**
+   * Az akta fő gombja (D3): a következő státusz. A riasztó (`alert`) állapot —
+   * a hiánypótlás — nem a fő út: mellékgomb lesz, a fő gomb átugorja. Ha épp
+   * abban állunk, a következő a fő út folytatása.
+   * → { fo, mellek } (státusz-objektumok vagy null); lezárt ügynél mindkettő null.
+   */
+  function kovetkezoLepes(typeKey, statusKey) {
+    const s = statusesOf(typeKey);
+    const i = s.findIndex(x => x.key === statusKey);
+    if (i === -1 || s[i].terminal) return { fo: null, mellek: null };
+    const kov = s[i + 1] || null;
+    if (kov && kov.alert) return { fo: s[i + 2] || null, mellek: kov };
+    return { fo: kov, mellek: null };
+  }
+
   function outcomes() { return CASE_OUTCOMES.slice(); }
 
   function purposes() { return CASE_PURPOSES.slice(); }
@@ -512,7 +527,7 @@ const CaseTypes = (() => {
     DEFAULT_APPLICATION_DAYS, DEADLINE_KIND,
     useBackend, load, loadFrom, save, get,
     all, version, byKey, label,
-    statusesOf, statusLabel, isTerminal, firstStatus,
+    statusesOf, statusLabel, isTerminal, firstStatus, kovetkezoLepes,
     outcomes, outcomeLabel, purposes, needsPurpose, title,
     templatesFor, setTemplatesFor, hasOwnTemplates, templateLists,
     suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate,

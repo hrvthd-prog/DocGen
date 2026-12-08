@@ -230,41 +230,7 @@ const CasesDashboard = (() => {
     return `${n} nap múlva`;
   }
 
-  // ── Megjelenítés ───────────────────────────────────────────────────────────
-
-  let irhatMost = true;
-
-  /**
-   * Műveletes sor. Írási jog nélkül csak olvasható sor — a néma gomb rosszabb,
-   * mint a hiányzó (TERV-ux-felulvizsgalat.md 3.3).
-   */
-  function muveletSor(attr, title, belso, go) {
-    if (!irhatMost) return `<div class="dash-row dash-row--static">${belso}</div>`;
-    return `<button class="dash-row" ${attr} type="button"${title ? ` title="${title}"` : ''}>
-            ${belso}<span class="dash-row__go">${go}</span></button>`;
-  }
-
-  /** @param {{irhat?: boolean}} [opts] — `irhat: false`: a teendő-sorok nem kattinthatók. */
-  function render(opts = {}) {
-    irhatMost = opts.irhat !== false;
-    const d = adatok();
-    // Teendők (TERV-ux-felulvizsgalat.md A5a): a nagy számok egy összefoglaló
-    // sorban, utána sürgősség szerint — a legsürgősebb az első sor.
-    const most = [utkozesHtml(d), surgosUgyekHtml(d), k2TeendoHtml(d)].join('');
-    const kesobb = [indithatoHtml(d), hianyzoHtml(d), csuszasHtml(d), ablakHtml(d)].join('');
-    const info = [azonositoHtml(d), hataridoNelkulHtml(d), vezetoNelkulHtml(d)].join('');
-    const csoport = (cim, tartalom) => tartalom.trim()
-      ? `<h2 class="dash-csoport">${cim}</h2>${tartalom}` : '';
-
-    return `
-      <div class="dash">
-        ${szamlalokHtml(d)}
-        ${d.vanTeendo ? '' : rendbenHtml(d)}
-        ${csoport('Most — lejárt vagy ezen a héten', most)}
-        ${csoport('Később', kesobb)}
-        ${csoport('Tájékoztató', info)}
-      </div>`;
-  }
+  // ── Teendők lista (TERV-ux-d-asztali.md D3) ────────────────────────────────
 
   /**
    * Sürgősségi csoport a hátralévő napok szerint (A5a). `null` = nincs
@@ -278,266 +244,73 @@ const CasesDashboard = (() => {
     return 'kesobb';
   }
 
-  /** A lejárt és az ezen a héten lejáró nyitott ügyek, a legsürgősebb elöl. */
-  function surgosUgyekHtml(d) {
-    const l = d.surgosUgyek || [];
-    if (!l.length) return '';
-    return blokk(
-      `Határidő — ${l.length}`,
-      'A lejárt és a hét napon belül lejáró nyitott ügyek. A sorra kattintva megnyílik az ügy.',
-      `<div class="dash-list">${l.map(({ c, napok }) => `
-        <button class="dash-row" data-open-case="${escHtml(c.id)}" type="button">
-          <span class="dash-row__main">${escHtml(nev(c.employeeId))}</span>
-          <span class="dash-row__meta ${napok < 0 ? 'is-late' : ''}">${escHtml(
-            [(typeof CaseTypes !== 'undefined' ? CaseTypes.label(c.type) : ''), napSzoveg(napok)]
-              .filter(Boolean).join(' · '))}</span>
-          <span class="dash-row__go">Megnyitás</span>
-        </button>`).join('')}</div>`);
+  /** Rövid napszöveg a sor jobb oldalára. */
+  function napRovid(n) {
+    if (n == null) return '';
+    if (n < 0) return `${-n} napja lejárt`;
+    return n === 0 ? 'ma' : `${n} nap`;
   }
+  const napCls = (n, kozel = 7) => n == null ? '' : n < 0 ? 'late' : n <= kozel ? 'soon' : '';
 
-  function rendbenHtml(d) {
-    return `
-      <div class="dash-ok">
-        <div class="dash-ok__title">Nincs teendő</div>
-        <div class="dash-ok__sub">
-          ${d.ugyekSzama
-            ? `${d.ugyekSzama} nyitott ügy, mind határidőn belül, és nincs olyan lejáró
-               engedély, amihez ne indult volna el az ügy.`
-            : 'Nincs nyitott ügy.'}
-        </div>
-      </div>`;
-  }
+  /** A csoportok sorrendje és címe: előbb ami ég, a végén a tájékoztató. */
+  const CSOPORT = ['Ütköző számok', 'Lejárt határidő', 'Ezen a héten', 'K2-döntés — teendő',
+    'Indítható — a K2 jóváhagyta', 'Nincs még ügye', 'A hatóság csúszik', 'Benyújtási ablak',
+    'Azonosító hiányzik', 'Határidő nélkül', 'Vezető nélkül'];
 
-  /** A három szám a lista szűrőjét állítja — enélkül csak dísz lenne. */
-  /** Összefoglaló sor (a korábbi nagy számok helyett); mindegyik a listát szűri. */
-  function szamlalokHtml(d) {
-    const link = (kulcs, cimke, ertek) => `<button class="btn-link dash-osszeg__elem${ertek ? '' : ' is-zero'}"
-        data-filter="${kulcs}" type="button">${ertek} ${escHtml(cimke)}</button>`;
-    return `
-      <p class="dash-osszeg">
-        ${link('nyitott', 'nyitott ügy', d.szamok.nyitott)},
-        ${link('lejart', 'lejárt határidejű', d.szamok.lejart)},
-        ${link('surgos', 'sürgős (14 napon belül)', d.szamok.surgos)}.
-      </p>`;
-  }
+  /**
+   * Az áttekintő blokkjai egy listában (a Teendők nézet sorai). Tiszta: az
+   * `adatok()` eredményéből dolgozik. Egy ügy több csoportban is lehet (pl.
+   * lejárt ÉS azonosító hiányzik) — a sor azonosítója ezért csoport + ügy.
+   * → [{ id, csop, csopCim, nev, jobb, jobbCls, al, fajta, caseId?, empId?, ok? }]
+   *   fajta: ugy | uj | k2start | k2nr | k2nroff | vez; `ok`: miért van itt (az akta mondja)
+   */
+  function teendoLista(d) {
+    const out = [];
+    const tesz = (csop, x) => out.push(Object.assign({ csop, csopCim: CSOPORT[csop],
+      id: `${csop}:${x.caseId || x.empId}`, jobb: '', jobbCls: '', al: '' }, x));
+    const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type);
+    const dnap = a => `${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`;
 
-  function blokk(cim, leiras, tartalom, stilus = '') {
-    return `
-      <section class="dash-block ${stilus}">
-        <div class="dash-block__title">${cim}</div>
-        ${leiras ? `<div class="dash-block__sub">${leiras}</div>` : ''}
-        ${tartalom}
-      </section>`;
-  }
-
-  function utkozesHtml(d) {
-    if (!d.utkozes.length) return '';
-    return blokk(
-      `Ütköző számok — ${d.utkozes.length}`,
-      `Minden EH szám és iktatószám csak egy ügyé lehet. Ezek közül legalább az
-       egyik elírás vagy rossz ügyhöz került — nyisd meg, és javítsd.`,
-      d.utkozes.map(u => `
-        <div class="dash-block__sub"><strong>${escHtml(u.label)}: ${escHtml(u.value)}</strong></div>
-        <div class="dash-list">
-          ${u.cases.map(c => `
-            <button class="dash-row" data-open-case="${escHtml(c.id)}" type="button">
-              <span class="dash-row__main">${escHtml(nev(c.employeeId))}</span>
-              <span class="dash-row__meta">${escHtml(CaseTypes.title(c) || c.type)}${c.closedAt ? ' · lezárt' : ''}</span>
-              <span class="dash-row__go">Megnyitás</span>
-            </button>`).join('')}
-        </div>`).join(''),
-      'dash-block--red');
-  }
-
-  function vezetoNelkulHtml(d) {
-    if (!d.vezetoNelkul.length) return '';
-    const MAX = 40;
-    const sor = e => {
-      const vez = Leaders.leaderOf(e);
-      return `<div class="dash-row dash-row--static">
-        <span class="dash-row__main">${escHtml(nev(e.id))}</span>
-        <span class="dash-row__meta">${vez ? `„${escHtml(vez)}” — nem vezetői fiók` : 'nincs megadva'}</span>
-      </div>`;
-    };
-    return blokk(
-      `Vezető nélkül — ${d.vezetoNelkul.length}`,
-      `Ezeknek az aktív dolgozóknak az ügyállását egyetlen vezető sem látja.
-       Beállítás: Nyilvántartás → sorok kijelölése → <b>Közvetlen vezető…</b>,
-       vagy Beállítások → Vezetők és csapatok.`,
-      `<div class="dash-list">${d.vezetoNelkul.slice(0, MAX).map(sor).join('')}</div>
-       ${d.vezetoNelkul.length > MAX ? `<div class="dash-block__sub">… és még
-         ${d.vezetoNelkul.length - MAX}</div>` : ''}`);
-  }
-
-  function hianyzoHtml(d) {
-    if (!d.hianyzo.length) return '';
+    for (const u of d.utkozes) for (const c of u.cases) tesz(0, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
+      jobb: 'ütközik', jobbCls: 'late', al: `${u.label}: ${u.value} · ${tip(c)}${c.closedAt ? ' · lezárt' : ''}`,
+      ok: `A(z) ${u.label} (${u.value}) egy másik ügynél is szerepel — legalább az egyik elírás. Javítsd az Adatok szerkesztésében.` });
+    for (const { c, napok } of d.surgosUgyek) tesz(napok < 0 ? 1 : 2, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
+      jobb: napRovid(napok), jobbCls: napCls(napok), al: tip(c) });
+    for (const a of d.k2.visszavonas) tesz(3, { fajta: 'ugy', caseId: a.ugy.id, nev: nev(a.emp.id), jobb: 'visszavonta',
+      al: `A K2 visszavonta (${dnap(a)})`, ok: `A K2 visszavonta a hosszabbítást (${dnap(a)}) — a kérelem visszavonása?` });
+    for (const a of d.k2.visszavetel) tesz(3, { fajta: 'k2nroff', empId: a.emp.id, nev: nev(a.emp.id),
+      al: `A K2 Igenre módosított (${dnap(a)})`,
+      ok: 'A K2 mégis hosszabbít: a „nem hosszabbítjuk” jelölést vissza kell venni.' });
+    for (const a of d.k2.atvetel) tesz(3, { fajta: 'k2nr', empId: a.emp.id, nev: nev(a.emp.id),
+      al: `Nem hosszabbít (${dnap(a)})`,
+      ok: 'A K2 nem hosszabbít. A „nem hosszabbítjuk” jelölés veszi át (innen indulnak a kilépés teendői); a K2 nem ír a nyilvántartásba, ezért ez a te kattintásod.' });
+    for (const a of d.k2.indithato) tesz(4, { fajta: 'k2start', empId: a.emp.id, nev: nev(a.emp.id),
+      jobb: napRovid(a.napok), jobbCls: napCls(a.napok, 44), al: `Jóváhagyta: ${dnap(a)}`,
+      ok: 'A K2 a hosszabbítás mellett döntött, ügy még nincs. Az ügy a döntésre hivatkozva nyílik.' });
     const sav = n => (typeof Hosszabbitas !== 'undefined' && Hosszabbitas.sav(n))
       ? ` · ${Hosszabbitas.savLabel(Hosszabbitas.sav(n))}` : '';
-    return blokk(
-      `Nincs még ügye — K2 döntésre vár — ${d.hianyzo.length}`,
-      `Lejáró tartózkodási engedély, amihez nem indult meghosszabbítás, és a K2
-       még nem döntött (Hosszabbítások fül). A benyújtási ablak ${HORIZONT} nappal
-       a lejárat előtt nyílik.`,
-      `<div class="dash-list">
-        ${d.hianyzo.map(j => muveletSor(`data-new-for="${escHtml(j.employee.id)}"`,
-          'Meghosszabbítási ügy nyitása', `
-            <span class="dash-row__main">${escHtml(nev(j.employee.id))}</span>
-            <span class="dash-row__meta ${j.daysLeft < 0 ? 'is-late' : ''}">
-              ${escHtml(napSzoveg(j.daysLeft) + sav(j.daysLeft))}
-            </span>`, 'Ügy nyitása')).join('')}
-      </div>`,
-      'dash-block--red');
+    for (const j of d.hianyzo) tesz(5, { fajta: 'uj', empId: j.employee.id, nev: nev(j.employee.id),
+      jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, 44), al: `Lejár: ${j.expiresAt}${sav(j.daysLeft)}`,
+      ok: `Lejáró tartózkodási engedély, és még nincs meghosszabbítási ügye; a K2 sem döntött. A benyújtási ablak ${HORIZONT} nappal a lejárat előtt nyílik.` });
+    for (const t of d.csuszas) tesz(6, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
+      jobb: `${t.nap} napja`, jobbCls: 'late', al: tip(t.ugy),
+      ok: `Letelt az ügyintézési határidő (${t.ugy.dueAt}), döntés viszont nincs — ${t.nap} napja csúszik. A hatóságot kell sürgetni.` });
+    const FAZIS = { lekesve: ['lekésve', 'late'], siess: ['záródik', 'soon'], idealis: ['beadható', 'ok'] };
+    for (const f of ['lekesve', 'siess', 'idealis']) for (const t of d.ablak[f]) tesz(7, { fajta: 'ugy', caseId: t.ugy.id,
+      nev: nev(t.ugy.employeeId), jobb: FAZIS[f][0], jobbCls: FAZIS[f][1], al: t.allapot.text, ok: t.allapot.text });
+    for (const t of d.azonositoHiany) tesz(8, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
+      al: `${t.megvan.length ? t.megvan.join(' · ') + ' — ' : ''}hiányzik: ${t.hianyzik.join(', ')}`,
+      ok: 'Beadott ügy, amihez még nem jött meg a hatósági azonosító. Az EH szám a benyújtáskor, az iktatószám az OIF érkeztetésekor keletkezik.' });
+    for (const c of d.hataridoNelkul) tesz(9, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
+      al: `hiányzik: ${typeof CaseTypes !== 'undefined' ? CaseTypes.triggerLabel(c.type) || CaseTypes.label(c.type) : ''}`,
+      ok: 'Se határideje, se benyújtási ablaka — sosem jelez magától. Add meg a kiváltó napot (Adatok szerkesztése).' });
+    for (const e of d.vezetoNelkul) {
+      const vez = typeof Leaders !== 'undefined' ? Leaders.leaderOf(e) : '';
+      tesz(10, { fajta: 'vez', empId: e.id, nev: nev(e.id), al: vez ? `„${vez}” — nem vezetői fiók` : 'nincs megadva',
+        ok: 'Az ügyállását egyetlen vezető sem látja. Beállítás: Nyilvántartás → a sor → Közvetlen vezető…, vagy Beállítások → Vezetők és csapatok.' });
+    }
+    return out;
   }
 
-  /** „Indítható — a K2 jóváhagyta”: a horizonttól függetlenül, mert az Igen
-   *  általában ~120 napnál születik, és az előkészítés heteket vesz igénybe. */
-  function indithatoHtml(d) {
-    const l = d.k2.indithato;
-    if (!l.length) return '';
-    return blokk(
-      `Indítható — a K2 jóváhagyta — ${l.length}`,
-      `A K2 a hosszabbítás mellett döntött, ügy még nincs. Egy kattintással megnyílik
-       a hosszabbítási ügy, a döntésre hivatkozva.`,
-      `<div class="dash-list">
-        ${l.map(a => muveletSor(`data-k2-start="${escHtml(a.emp.id)}"`,
-          'Meghosszabbítási ügy nyitása a döntés alapján', `
-            <span class="dash-row__main">${escHtml(nev(a.emp.id))}</span>
-            <span class="dash-row__meta ${a.napok < 0 ? 'is-late' : ''}">
-              ${escHtml(`${napSzoveg(a.napok)} · jóváhagyta: ${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`)}
-            </span>`, 'Ügy nyitása')).join('')}
-      </div>`,
-      'dash-block--green');
-  }
-
-  /** A „Nem” döntések átvétele és a módosítások következményei. */
-  function k2TeendoHtml(d) {
-    const { atvetel, visszavetel, visszavonas } = d.k2;
-    const n = atvetel.length + visszavetel.length + visszavonas.length;
-    if (!n) return '';
-    const belso = (a, meta) => `
-        <span class="dash-row__main">${escHtml(nev(a.emp.id))}</span>
-        <span class="dash-row__meta">${escHtml(meta)}</span>`;
-    const sor = (a, attr, meta, go) => muveletSor(attr, '', belso(a, meta), go);
-    // Az ügy megnyitása olvasás: jog nélkül is kattintható marad
-    const nyitSor = (a, attr, meta, go) => `
-      <button class="dash-row" ${attr} type="button">${belso(a, meta)}
-        <span class="dash-row__go">${go}</span>
-      </button>`;
-    const nap = a => `${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`;
-    return blokk(
-      `K2-döntés — teendő — ${n}`,
-      `A „Nem hosszabbít” döntést a „nem hosszabbítjuk” jelölés veszi át (innen
-       indulnak a kilépés teendői). A K2 nem ír a nyilvántartásba, ezért ez a te
-       kattintásod.`,
-      `<div class="dash-list">
-        ${visszavonas.map(a => nyitSor(a, `data-open-case="${escHtml(a.ugy.id)}"`,
-          `A K2 visszavonta (${nap(a)}) — a kérelem visszavonása?`, 'Ügy megnyitása')).join('')}
-        ${visszavetel.map(a => sor(a, `data-k2-nr-off="${escHtml(a.emp.id)}"`,
-          `A K2 Igenre módosított (${nap(a)}) — a jelölés visszavétele`, 'Visszavétel')).join('')}
-        ${atvetel.map(a => sor(a, `data-k2-nr="${escHtml(a.emp.id)}"`,
-          `Nem hosszabbít (${nap(a)})`, 'Átvétel')).join('')}
-      </div>`,
-      'dash-block--amber');
-  }
-
-  function ablakHtml(d) {
-    const surgeto = d.surgetoAblak;
-    const beadhato = d.ablak.idealis.length;
-    if (!surgeto.length && !beadhato) return '';
-
-    // A sürgetők elöl, de a „most beadható" is listázódik: az is cselekvés, és
-    // a pill önmagában csak annyit mondana, HOGY van ilyen — azt nem, hogy ki.
-    const listazando = [...d.ablak.lekesve, ...d.ablak.siess, ...d.ablak.idealis];
-
-    const fej = [];
-    if (beadhato) fej.push(`<span class="dash-pill dash-pill--green">${beadhato} most beadható</span>`);
-    if (d.ablak.siess.length)   fej.push(`<span class="dash-pill dash-pill--amber">${d.ablak.siess.length} ablak záródik</span>`);
-    if (d.ablak.lekesve.length) fej.push(`<span class="dash-pill dash-pill--red">${d.ablak.lekesve.length} lekésve</span>`);
-
-    return blokk(
-      'Benyújtási ablak',
-      `Meghosszabbításnál nem a határidő a kérdés, hanem hogy mikor lehet
-       egyáltalán beadni.`,
-      `<div class="dash-pills">${fej.join('')}</div>
-       ${listazando.length ? `<div class="dash-list">
-         ${listazando.map(t => `
-           <button class="dash-row" data-open-case="${escHtml(t.ugy.id)}" type="button">
-             <span class="dash-row__main">${escHtml(nev(t.ugy.employeeId))}</span>
-             <span class="dash-row__meta ${t.allapot.phase === 'lekesve' ? 'is-late' : ''}">
-               ${escHtml(t.allapot.text)}
-             </span>
-             <span class="dash-row__go">Megnyitás</span>
-           </button>`).join('')}
-       </div>` : ''}`,
-      surgeto.length ? 'dash-block--amber' : '');
-  }
-
-  /**
-   * A hatóság csúszása. Külön blokk, mert a teendő is más: itt nem nekünk
-   * van dolgunk a kérelemmel, hanem a hatóságot kell sürgetni — és a napok
-   * száma az, amire hivatkozni lehet.
-   */
-  function csuszasHtml(d) {
-    if (!d.csuszas.length) return '';
-    return blokk(
-      `A hatóság csúszik — ${d.csuszas.length}`,
-      `Letelt az ügyintézési határidő (kérelmeknél alapértelmezés szerint
-       ${CaseTypes.DEFAULT_APPLICATION_DAYS} nap az OIF érkeztetésétől), döntés
-       viszont nincs. A napok száma a lejárat óta telt el.`,
-      `<div class="dash-list">
-        ${d.csuszas.map(t => `
-          <button class="dash-row" data-open-case="${escHtml(t.ugy.id)}" type="button">
-            <span class="dash-row__main">${escHtml(nev(t.ugy.employeeId))}</span>
-            <span class="dash-row__meta is-late">
-              ${t.nap} napja csúszik · határidő volt: ${escHtml(t.ugy.dueAt)}
-            </span>
-            <span class="dash-row__go">Megnyitás</span>
-          </button>`).join('')}
-      </div>`,
-      'dash-block--red');
-  }
-
-  /**
-   * Beadott ügy hiányzó azonosítóval — nevesítve.
-   *
-   * A puszta szám nem volt ellenőrizhető: nem derült ki, kinél hiányzik, és
-   * az sem, hogy a felvitt szám melyik mezőbe került. Ez a lista mindkettőt
-   * megmutatja.
-   */
-  function azonositoHtml(d) {
-    if (!d.azonositoHiany.length) return '';
-    return blokk(
-      `Azonosító hiányzik — ${d.azonositoHiany.length}`,
-      `Beadott ügy, amihez még nem jött meg a hatósági azonosító. Az EH szám a
-       benyújtáskor keletkezik, az iktatószám az OIF érkeztetésekor — addig a
-       hiány nem hiba, csak nyitott szál.`,
-      `<div class="dash-list">
-        ${d.azonositoHiany.map(t => `
-          <button class="dash-row" data-open-case="${escHtml(t.ugy.id)}" type="button">
-            <span class="dash-row__main">${escHtml(nev(t.ugy.employeeId))}</span>
-            <span class="dash-row__meta">
-              ${t.megvan.length ? `${escHtml(t.megvan.join(' · '))} — ` : ''}hiányzik: ${escHtml(t.hianyzik.join(', '))}
-            </span>
-            <span class="dash-row__go">Megnyitás</span>
-          </button>`).join('')}
-      </div>`);
-  }
-
-  function hataridoNelkulHtml(d) {
-    if (!d.hataridoNelkul.length) return '';
-    return blokk(
-      `Határidő nélkül — ${d.hataridoNelkul.length}`,
-      `Sem határidejük, sem benyújtási ablakuk nincs, ezért sosem jeleznek
-       maguktól. Add meg a kiváltó napot.`,
-      `<div class="dash-list">
-        ${d.hataridoNelkul.map(c => `
-          <button class="dash-row" data-open-case="${escHtml(c.id)}" type="button">
-            <span class="dash-row__main">${escHtml(nev(c.employeeId))}</span>
-            <span class="dash-row__meta">hiányzik: ${escHtml(CaseTypes.triggerLabel(c.type) || CaseTypes.label(c.type))}</span>
-            <span class="dash-row__go">Megnyitás</span>
-          </button>`).join('')}
-      </div>`);
-  }
-
-  return { init, render, adatok, allapotBontas, surgosseg, HORIZONT };
+  return { init, adatok, allapotBontas, surgosseg, teendoLista, napRovid, HORIZONT };
 })();
