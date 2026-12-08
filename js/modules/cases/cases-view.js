@@ -29,16 +29,6 @@ const CasesModule = (() => {
 
   let container = null;
 
-  /** A fül nézetei. A sorrend a belépés sorrendje: a nap az áttekintővel kezd. */
-  const NEZETEK = [
-    { key: 'attekintes', label: 'Teendők' },
-    { key: 'ugyek',      label: 'Ügyek' },
-    // A tömeges kötegek közvetlenül — eddig csak egy köteges ügy részletezőjéből
-    { key: 'tomeges',    label: 'Tömeges ügyek' },
-    { key: 'dolgozok',   label: 'Dolgozók' },
-    { key: 'atutalasok', label: 'Átutalások' },
-  ];
-
   const SZUROK = [
     { key: 'nyitott', label: 'Nyitott' },
     { key: 'lejart',  label: 'Lejárt' },
@@ -158,22 +148,8 @@ const CasesModule = (() => {
    * pötty megjelenése tényleg jelent valamit.
    */
   function frissitJelzo() {
-    const gomb = document.querySelector('.tab-btn[data-tab="cases"]');
-    if (!gomb) return;
-
-    let db = 0;
-    try { db = CaseRepo.summary().lejart; } catch { db = 0; }
-
-    let jelzo = gomb.querySelector('.tab-btn__badge');
-    if (!db) { if (jelzo) jelzo.remove(); return; }
-
-    if (!jelzo) {
-      jelzo = document.createElement('span');
-      jelzo.className = 'tab-btn__badge';
-      gomb.appendChild(jelzo);
-    }
-    jelzo.textContent = db > 99 ? '99+' : String(db);
-    jelzo.title = `${db} lejárt határidejű ügy`;
+    // A számlálót az oldalsáv rajzolja (app.js, rajzNav): itt csak szólunk neki.
+    window.dispatchEvent(new Event('docgenNav'));
   }
 
   /** Hány tétel vár az előkészítés alatti átutalási kötegben? */
@@ -281,25 +257,16 @@ const CasesModule = (() => {
 
   // ── Nézetváltó sáv ─────────────────────────────────────────────────────────
 
-  function navHtml() {
-    let ugyDb = 0, dolgozoDb = 0;
-    try { ugyDb = CaseRepo.summary().nyitott; } catch { /* marad 0 */ }
-    try { dolgozoDb = EmployeeRepo.all().length; } catch { /* marad 0 */ }
-    let kotegDb = 0;
-    try { kotegDb = BulkCase.kotegek().filter(k => k.nyitott).length; } catch { /* marad 0 */ }
-    const atDb = atutalasDb();
-    const szam = { ugyek: ugyDb, dolgozok: dolgozoDb, tomeges: kotegDb };
-
-    return `
-      <div class="cv-viewbar">
-        ${NEZETEK.filter(n => n.key !== 'atutalasok' || atutalhat()).map(n => `
-          <button class="cv-viewbtn ${state.nezet === n.key ? 'is-active' : ''}"
-                  data-nezet="${n.key}" type="button">${n.label}${
-            n.key === 'atutalasok' && atDb ? `<span class="cv-viewbtn__badge">${atDb}</span>` : ''}${
-            szam[n.key] ? `<span class="cv-viewbtn__db">${szam[n.key]}</span>` : ''}</button>`).join('')}
-        ${exportalhat() ? `<button class="cv-export" id="cv-export" type="button"
-                title="Ügyszámok, iktatószámok és a dolgozói adatok egy Excel-táblázatban">Táblázat letöltése (Excel)</button>` : ''}
-      </div>`;
+  /**
+   * A nézetváltó gombsor megszűnt (D1): a nézeteket az oldalsáv váltja
+   * (DocgenKeret.NAV). A fül saját művelete az eszköztárba kerül.
+   */
+  function eszkoztarRajz() {
+    const slot = eszkoztar('cases', { html: exportalhat() ? `
+      <button class="ib" id="cv-export" type="button"
+              title="Ügyszámok, iktatószámok és a dolgozói adatok egy Excel-táblázatban"><span class="lbl">Excel</span></button>` : '' });
+    const g = slot && slot.querySelector('#cv-export');
+    if (g) g.addEventListener('click', () => exportXlsx(g));
   }
 
   // ── Ügylista (táblázat) ────────────────────────────────────────────────────
@@ -894,6 +861,24 @@ const CasesModule = (() => {
     state.kivalasztott = null;
     Settings.setUser('cases_view', nezet);
     render();
+    window.dispatchEvent(new Event('docgenNav'));
+  }
+
+  /**
+   * Mély link az oldalsávról (D1): nézet és ügytípus-szűrő, rajzolás nélkül —
+   * a fül aktiválása rajzol. A `tipus` nélküli „Minden ügy” a típusszűrőt törli.
+   */
+  function mutat({ nezet, tipus = null }) {
+    state.nezet = nezet;
+    state.kivalasztott = null;
+    if (state.tomeges) { state.tomeges = false; }
+    if (nezet === 'ugyek') state.tipusok = new Set(tipus ? [tipus] : []);
+    Settings.setUser('cases_view', nezet);
+  }
+
+  /** Az oldalsáv kiemeléséhez: melyik nézet és (egy) típus látszik most. */
+  function nezetAllapot() {
+    return { nezet: state.nezet, tipus: state.nezet === 'ugyek' && state.tipusok.size === 1 ? [...state.tipusok][0] : null };
   }
 
   /** Ügy megnyitása — a nézet marad, a részletező kerül fölé. */
@@ -985,13 +970,8 @@ const CasesModule = (() => {
       ? [...container.querySelectorAll(GORGETOK)].map(g => g.scrollTop) : null;
     utolsoNezet = nezetKulcs;
 
-    container.innerHTML = `${navHtml()}<div class="cv-view" id="cv-view"></div>`;
-
-    container.querySelectorAll('.cv-viewbtn').forEach(gomb => {
-      gomb.addEventListener('click', () => valt(gomb.dataset.nezet));
-    });
-    const exportGomb = container.querySelector('#cv-export');
-    if (exportGomb) exportGomb.addEventListener('click', () => exportXlsx(exportGomb));
+    container.innerHTML = '<div class="cv-view" id="cv-view"></div>';
+    eszkoztarRajz();
 
     const el = container.querySelector('#cv-view');
 
@@ -1265,5 +1245,5 @@ const CasesModule = (() => {
     }
   }
 
-  return { init, _render: render, _badge: frissitJelzo };
+  return { init, mutat, nezetAllapot, atutalasDb, _render: render, _badge: frissitJelzo };
 })();

@@ -28,6 +28,7 @@ const RegistryModule = (() => {
     backendKind:     null,      // 'file' | 'idb'
     query:           '',
     showExited:      false,
+    nezet:           'aktiv',   // az oldalsáv eleme: aktiv | lejaro | kilepett
     selectedId:      null,
     selectedIds:     [],        // tömeges műveletekhez kijelölt rekordok
     // Sérült adatfájl esetén ide kerül a hiba – ilyenkor NEM indulunk üresen
@@ -508,6 +509,26 @@ const RegistryModule = (() => {
     return row;
   }
 
+  /** Amit a felhasználó épp lát: keresés, kilépettek, lejárók (az export is ezt viszi). */
+  function lathatoSorok() {
+    const kilepett = state.nezet === 'kilepett';
+    let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited || kilepett });
+    if (kilepett) rows = rows.filter(e => e.exited);
+    if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
+    return rows;
+  }
+
+  /** Mély link az oldalsávról (D1): aktiv | lejaro | kilepett. A fül aktiválása rajzol. */
+  function mutat({ nezet }) {
+    state.nezet = nezet;
+    state.lejaro = nezet === 'lejaro';
+    if (nezet !== 'kilepett') state.showExited = false;
+    const ki = document.getElementById('rg-show-exited');
+    const le = document.getElementById('rg-lejaro');
+    if (ki) { ki.checked = state.showExited; ki.closest('label').hidden = nezet === 'kilepett'; }
+    if (le) le.checked = state.lejaro;
+  }
+
   function renderList() {
     const box = document.getElementById('rg-list');
     if (!box || !state.ready) return;
@@ -515,8 +536,7 @@ const RegistryModule = (() => {
     // fül DOM-ja sem hordozhat személyes adatot (TERV-ux-felulvizsgalat.md 4.1.3)
     if (!Auth.can('registry.read')) { box.innerHTML = ''; picker = null; return; }
 
-    let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
-    if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
+    const rows = lathatoSorok();
     const cnt = document.getElementById('rg-count');
     if (cnt) cnt.textContent = `${rows.length} személy`;
     refreshStats();
@@ -659,9 +679,7 @@ const RegistryModule = (() => {
     });
     document.getElementById('rg-export-data').addEventListener('click', () => {
       // A szűrt (látható) halmazt exportáljuk – amit a felhasználó épp lát
-      let rows = EmployeeRepo.search(state.query, { includeExited: state.showExited });
-      if (state.lejaro) rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
-      RegistryXlsxIO.exportData(rows);
+      RegistryXlsxIO.exportData(lathatoSorok());
     });
     document.getElementById('rg-export-template').addEventListener('click',
       () => RegistryXlsxIO.exportTemplate());
@@ -1160,6 +1178,8 @@ const RegistryModule = (() => {
     /** A mentett adatmappa, ami engedélyre vár – egyébként null. */
     pendingDir: () => (state.engedelyKell ? state.dirHandle : null),
     applyRole,
+    mutat,
+    nezetAllapot: () => ({ nezet: state.lejaro && state.nezet !== 'kilepett' ? 'lejaro' : state.nezet }),
     grantAccess,
     probaMode,
     valasztMappa,

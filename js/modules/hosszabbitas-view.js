@@ -688,6 +688,13 @@ const HosszabbitasModule = (() => {
     });
   }
 
-  return { init, render, indulaskor, frissitCsengo, osszesito, elozmeny,
+  /** Az oldalsáv számlálója: hány dolgozó vár döntésre (és van-e köztük lejárt). */
+  function varDb() {
+    if (!lathat()) return { n: 0 };
+    const v = safe(() => Hosszabbitas.dontesreVar(fiok(), Auth.today()), []) || [];
+    return { n: v.length, alert: v.some(a => a.sav === 'lejart') };
+  }
+
+  return { init, render, indulaskor, frissitCsengo, osszesito, elozmeny, varDb,
            beallitasKartya, bindBeallitas };
 })();

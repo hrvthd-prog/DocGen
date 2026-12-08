@@ -96,8 +96,25 @@
   --row-h:     32px;
 
   --sidebar-w: 228px;
-  --header-h:  44px;   /* egyetlen sáv: logó, fülek, mentés, csengő, fiók (A3b) */
+  --header-h:  52px;   /* az eszköztár magassága (D1): ez alá tapadnak a modulok sávjai */
   --tabnav-h:  0px;
+
+  /* Asztali keret (TERV-ux-d-asztali.md, mockup E) */
+  --c-side:    #ECEFEF;   /* oldalsáv */
+  --c-grouped: #F2F3F4;   /* akta, csoportosított sorok háttere */
+  --c-label:   #1D1F20;
+  --c-label-2: #5B6265;   /* másodlagos felirat a csoportos háttéren: 5,6:1 */
+  --c-orange:  #9A4A00;
+  --c-green-ink: #1E7B3A;
+  --c-sep:     rgb(60 67 70 / .16);
+  --c-fill:    rgb(118 128 130 / .13);
+  --c-fill-2:  rgb(118 128 130 / .22);
+  --c-accent-soft: rgb(11 107 94 / .13);
+  --tb:        52px;
+  --side-w:    232px;
+  --f-disp:    "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --shadow-sheet: 0 24px 64px rgb(0 0 0 / .22), 0 4px 16px rgb(0 0 0 / .10);
+  --shadow-menu:  0 10px 30px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .10);
 
   /* Csak rendszerbetűk – az app hálózat nélkül, céges gépen is helyesen jelenik meg */
   --font-sans:  "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;

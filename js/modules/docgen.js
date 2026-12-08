@@ -803,7 +803,7 @@ const DocgenModule = (() => {
     // így a handlert mindig hozzácsatoljuk; a klick csak aktív lépésen sül el.
     const obRegistry = q('#dg-ob-registry');
     if (obRegistry) obRegistry.addEventListener('click', () => {
-      document.querySelector('.tab-btn[data-tab="registry"]')?.click();
+      navValt('dolgozok');
     });
     const obDir = q('#dg-ob-dir');
     if (obDir) obDir.addEventListener('click', onSetTemplatesDir);

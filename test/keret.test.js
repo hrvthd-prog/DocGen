@@ -41,6 +41,40 @@ test('admin: Alt+6 a hatodik fül; nem számjegy nem vált', () => {
   assertEq(K.altFul('0', mind), null);
 });
 
+console.log('\n[Oldalsáv: a jogok szerint látható elemek (D1)]');
+const ids = sz => sz.flatMap(s => s.elemek.map(e => e.id));
+const MIND_TAB = ['docgen', 'registry', 'cases', 'settings', 'allapot', 'hosszabbitas'];
+test('admin szakértő: minden elem, az Ügytípusok a nyitott ügyek típusaival', () => {
+  const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: () => true, tipusok: [{ key: 'th', label: 'Hosszabbítás' }] });
+  assertEq(ids(sz), ['teendok', 'ugyek', 'tomeges', 'atutal', 'hossz', 'dolgozok', 'lejaro', 'kilepett',
+                     'tipus:th', 'allapot', 'iratok']);
+  assertEq(sz.map(s => s.szakasz), ['Munka', 'Nyilvántartás', 'Ügytípusok', 'Vezetőknek', 'Eszközök']);
+});
+test('Átutalások csak transfers.use-zal, Iratok (szakértő) csak ui.expert-tel', () => {
+  const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: a => !['transfers.use', 'ui.expert'].includes(a) });
+  assertEq(ids(sz).includes('atutal'), false);
+  assertEq(ids(sz).includes('iratok'), false);
+  assertEq(sz.some(s => s.szakasz === 'Ügytípusok'), false, 'üres szakasz nem látszik');
+});
+test('vezető: csak az Ügyállás és a Hosszabbítások', () => {
+  const sz = K.lathatoNav({ lathatoTab: ['allapot', 'hosszabbitas'], can: () => false });
+  assertEq(ids(sz), ['hossz', 'allapot']);
+});
+test('aktív elem: típusszűrős lista a típusé, különben a nézeté; Beállítások külön', () => {
+  const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: () => true, tipusok: [{ key: 'th', label: 'H' }] });
+  assertEq(K.aktivElem(sz, 'cases', 'ugyek', 'th'), 'tipus:th');
+  assertEq(K.aktivElem(sz, 'cases', 'ugyek', 'xx'), 'ugyek');
+  assertEq(K.aktivElem(sz, 'cases', 'tomeges', null), 'tomeges');
+  assertEq(K.aktivElem(sz, 'registry', 'ismeretlen', null), 'dolgozok');
+  assertEq(K.aktivElem(sz, 'settings'), 'beall');
+  assertEq(K.elem(sz, 'beall').tab, 'settings');
+});
+test('monogram', () => {
+  assertEq(K.monogram('Kiss Anna'), 'KA');
+  assertEq(K.monogram('  dela Cruz Angelica '), 'DC');
+  assertEq(K.monogram(''), '');
+});
+
 console.log('\n[A belépő fióksorrendje]');
 const F = [{ name: 'Szabó Éva' }, { name: 'Ábel Tamás' }, { name: 'Kiss Anna' }];
 test('az utoljára használt elöl, a többi ábécében', () => {

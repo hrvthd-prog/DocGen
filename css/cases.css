@@ -138,11 +138,6 @@
 
 /* ── Ügyek fül ───────────────────────────────────────────────────────────── */
 
-/* Az `.app-root { min-width: 920px }` (app.css) a Nyilvántartás táblázatáért
-   van. Az Ügyek fülön nincs rá szükség: itt nem két oszlop osztozik a helyen,
-   és a nézetek maguk görgetnek. */
-.app-root:has(.tab-btn[data-tab="cases"].active) { min-width: 0; }
-
 /* A BELSŐ panel görget, nem az egész oldal.
    A `.tab-content.active` csak `min-height`-ot kap (app.css), ezért a fül
    tartalma korlátlanul nőne: 15 nyitott ügynél az oldal 3700 px lett, az
@@ -154,7 +149,7 @@
    a tartalom. A `.tab-content.active` sor-irányú flexet ad (app.css) —
    enélkül a sáv a tartalom MELLÉ kerülne. */
 #tab-cases.active {
-  height: calc(100vh - var(--header-h) - var(--tabnav-h));
+  height: calc(100vh - var(--tb));
   min-height: 0;
   overflow: hidden;
   flex-direction: column;
@@ -171,10 +166,6 @@
 }
 /* Az áttekintő egyben görög: ott nincs külön fejléc és lábléc. */
 .cv-page--scroll { overflow-y: auto; }
-
-/* A nézetváltó sávban a nyitott ügyek / dolgozók száma. Halvány, mert
-   tájékoztat, nem figyelmeztet – a figyelmeztetés a piros fül-jelző dolga. */
-.cv-viewbtn__db { font-size: var(--fs-meta); color: var(--c-muted); margin-left: 5px; }
 
 /* ── Eszköztár ───────────────────────────────────────────────────────────── */
 
@@ -373,12 +364,13 @@
 .eh-fokusz-btn { margin-bottom: 4px; }
 
 /* ── EH fókusz nézet ─────────────────────────────────────────────────────── */
-/* Nagyítva az app fejléce, a fülsor, a nézetváltó, az ügy fejléce és a
+/* Nagyítva az oldalsáv, az eszköztár, a sávok, az ügy fejléce és a
    részletező fülei a magasság felét vitték el — és mind a helyén marad
    görgetéskor. Fókuszban csak a panel látszik; a dolgozó neve a panel saját
    fejlécébe kerül, hogy kiderüljön, kinél tartunk. */
-.app-root:has(#tab-cases.active .eh-wrap.is-fokusz) :is(.app-header, .tab-nav, .proba-bar),
-#tab-cases:has(.eh-wrap.is-fokusz) :is(.cv-viewbar, .cv-dhead, .cv-tabs) { display: none; }
+body:has(#tab-cases.active .eh-wrap.is-fokusz) :is(.side, .tb, .banner),
+#tab-cases:has(.eh-wrap.is-fokusz) :is(.cv-dhead, .cv-tabs) { display: none; }
+body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
 #tab-cases.active:has(.eh-wrap.is-fokusz) { height: 100vh; }
 .eh-who { display: none; }
 .eh-wrap.is-fokusz .eh-who {
@@ -500,14 +492,6 @@
 .ct-item:hover .ct-edit,
 .ct-edit:focus { opacity: 1; }
 .ct-edit:hover { color: var(--c-teal); }
-
-/* Fül-jelző: hány ügy lejárt */
-.tab-btn__badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 17px; height: 17px; padding: 0 5px; margin-left: 6px;
-  border-radius: 9px; background: var(--c-red); color: #fff;
-  font-size: var(--fs-meta); font-weight: 700; line-height: 1;
-}
 
 /* ── Ügyek áttekintő ─────────────────────────────────────────────────────── */
 /* Önálló nézet, nem a részletező üres állapota: az első megnyitott üggyel

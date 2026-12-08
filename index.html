@@ -15,125 +15,105 @@
        lépteti minden commitnál; a főverziót a kiadás: node tools/kiadas.js
        A verziólépés nélkül a böngésző a gyorsítótárból veszi a régi JS-t, és a
        felhasználók a frissítés után is a régi kódot futtatják. -->
-  <link rel="stylesheet" href="css/app.css?v=10.143">
-  <link rel="stylesheet" href="css/login.css?v=10.143">
-  <link rel="stylesheet" href="css/registry.css?v=10.143">
-  <link rel="stylesheet" href="css/cases.css?v=10.143">
-  <link rel="stylesheet" href="css/transfers.css?v=10.143">
-  <link rel="stylesheet" href="css/hosszabbitas.css?v=10.143">
-  <link rel="stylesheet" href="vendor/client-picker.css?v=10.143">
+  <link rel="stylesheet" href="css/app.css?v=10.144">
+  <link rel="stylesheet" href="css/login.css?v=10.144">
+  <link rel="stylesheet" href="css/registry.css?v=10.144">
+  <link rel="stylesheet" href="css/cases.css?v=10.144">
+  <link rel="stylesheet" href="css/transfers.css?v=10.144">
+  <link rel="stylesheet" href="css/hosszabbitas.css?v=10.144">
+  <link rel="stylesheet" href="css/keret.css?v=10.144">
+  <link rel="stylesheet" href="vendor/client-picker.css?v=10.144">
 </head>
 <body>
+  <!-- Ikonok (16 px, vonalas — TERV-ux-d-asztali.md, mockup E) -->
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="bev-sprite" style="position:absolute;overflow:hidden" aria-hidden="true">
-    <symbol id="ic-tab-docgen" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6 3h8l4 4v14H6z"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M14 3v4h4"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 12h6M9 15.5h6M9 8.5h2"/>
-    </symbol>
-    <symbol id="ic-tab-registry" viewBox="0 0 24 24">
-      <circle cx="9" cy="8.5" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M3.5 19c0-3 2.5-4.8 5.5-4.8s5.5 1.8 5.5 4.8"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M17 9.5h4M17 13h4M17 16.5h3"/>
-    </symbol>
-    <symbol id="ic-tab-cases" viewBox="0 0 24 24">
-      <rect x="3" y="6" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 6V4.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4.5V6M3 11h18"/>
-      <circle cx="12" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-    </symbol>
-    <symbol id="ic-tab-hossz" viewBox="0 0 24 24">
-      <rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M3.5 9.5h17M8 3v4M16 3v4"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M9 14.5l2 2 4-4"/>
-    </symbol>
-    <symbol id="ic-bell" viewBox="0 0 24 24">
-      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M10 20.5a2 2 0 0 0 4 0"/>
-    </symbol>
-    <symbol id="ic-tab-settings" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/>
-    </symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.6 8.2 1.7 1.7 3.2-3.4"/></symbol>
+    <symbol id="i-case" viewBox="0 0 16 16"><rect x="2" y="4.5" width="12" height="9" rx="1.6"/><path d="M6 4.5V3.4c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9v1.1M2 8.5h12"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 16 16"><rect x="2.5" y="6" width="11" height="7.5" rx="1.5"/><path d="M4 4h8M5.5 2h5"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 16 16"><path d="M2 6.2 8 2.5l6 3.7M3 6.5v6M6.3 6.5v6M9.7 6.5v6M13 6.5v6M2 13.5h12"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6"/><path d="M2.2 6.4h11.6M5.4 1.8v2.6M10.6 1.8v2.6M6 10l1.4 1.4L10.2 8.6"/></symbol>
+    <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5.6" r="2.3"/><path d="M1.8 13.2c0-2.3 1.9-3.6 4.2-3.6s4.2 1.3 4.2 3.6"/><path d="M10.6 3.6a2.1 2.1 0 1 1 0 4.1M11.6 9.7c1.6.3 2.6 1.5 2.6 3.3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.2 1.5"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 16 16"><path d="M6.5 2.5h-3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 5l3 3-3 3M13 8H6"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z"/><circle cx="5.4" cy="5.4" r=".9"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.5 5v9.2H4z"/><path d="M9 1.8V5h3.5M6.2 8.2h4M6.2 10.8h4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><path d="M6 2.8v10.4M3.6 5.4h.8M3.6 7.4h.8"/></symbol>
+    <symbol id="i-compose" viewBox="0 0 16 16"><path d="M7.5 2.8H4a1.5 1.5 0 0 0-1.5 1.5V12A1.5 1.5 0 0 0 4 13.5h7.7a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M12.2 1.9a1.3 1.3 0 0 1 1.9 1.9L8.3 9.6l-2.5.6.6-2.5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4"/><path d="m10.3 10.3 3.2 3.2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.6" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.4" cy="8" r=".6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v3.6M8 11h0"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m6 3.5 4.5 4.5L6 12.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7.3a4 4 0 0 1 8 0V11l1 1.4H3z"/><path d="M6.6 14a1.5 1.5 0 0 0 2.8 0"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol>
   </svg>
 
-  <div class="app-root">
-
-    <!-- Header -->
-    <header class="app-header">
-      <div class="app-logo">
-        <svg class="app-logo__mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-          <rect x="4" y="3" width="19" height="26" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M9 10h9M9 15h9M9 20h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="24" cy="23" r="6" fill="var(--bg, #fff)" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M21.5 23.2l1.9 1.9 3.4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="app-logo__text">DocGen <span class="app-logo__sub">Dokumentumkezelő</span></span>
+  <!-- Ablak: oldalsáv | fő terület (TERV-ux-d-asztali.md D1). A fülek modulja
+       változatlan: a #tab-* tárolókba rajzolnak, egyszerre egy látszik. -->
+  <div class="win" id="win">
+    <aside class="side" id="side" aria-label="Oldalsáv">
+      <div class="side-in">
+        <div class="side-top">DocGen</div>
+        <nav id="nav" aria-label="Nézetek"></nav>
+        <div class="side-foot">
+          <!-- Fiókmenü: név, szint, „Megnézem úgy…”, verzió, Kilépés -->
+          <button type="button" class="acct" id="fiok-btn" popovertarget="fiok-menu" aria-haspopup="true" hidden>
+            <span class="mono" id="fiok-mono" aria-hidden="true"></span>
+            <span class="who"><b id="fiok-nev"></b><span id="header-mentes" hidden></span></span>
+          </button>
+          <!-- Az offline értesítések összesítője (Hosszabbítások, 3.9) -->
+          <button type="button" class="ib header-bell" id="header-bell" hidden title="Értesítések" aria-label="Értesítések">
+            <svg class="i"><use href="#i-bell"/></svg>
+            <span class="header-bell__n" id="header-bell-n" hidden></span>
+          </button>
+          <button type="button" class="ib" id="nav-beall" aria-label="Beállítások" title="Beállítások" hidden>
+            <svg class="i"><use href="#i-gear"/></svg>
+          </button>
+        </div>
       </div>
-      <!-- Tab navigáció -->
-      <nav class="tab-nav" role="tablist" aria-label="Fülek">
-        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="docgen">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-docgen"/></svg>
-          <span>Dokumentumok</span>
-        </button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="registry">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-registry"/></svg>
-          <span>Nyilvántartás</span>
-        </button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="cases">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-cases"/></svg>
-          <span>Ügyek</span>
-        </button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-settings"/></svg>
-          <span>Beállítások</span>
-        </button>
-        <!-- Csak a „megtekintő" szint látja: külön, kicsi nézet, nem szűkített
-             Ügyek fül (TERV-fiokok.md 3.4) -->
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="allapot">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-cases"/></svg>
-          <span>Ügyállás</span>
-        </button>
-        <!-- K2-döntések az engedély-hosszabbításról (TERV-hosszabbitasi-dontesek.md) -->
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="hosszabbitas">
-          <svg class="tab-btn__icon" width="18" height="18" aria-hidden="true"><use href="#ic-tab-hossz"/></svg>
-          <span>Hosszabbítások</span>
-        </button>
-      </nav>
-      <div class="header-user">
-        <span id="header-verzio" class="header-verzio"></span>
-        <!-- Az offline értesítések összesítője (Hosszabbítások, 3.9) -->
-        <button type="button" class="header-bell" id="header-bell" hidden title="Értesítések">
-          <svg width="18" height="18" aria-hidden="true"><use href="#ic-bell"/></svg>
-          <span class="header-bell__n" id="header-bell-n" hidden></span>
-        </button>
-        <span id="header-mentes" class="header-mentes" hidden></span>
-        <!-- Fiókmenü (4.3): név, szint, „Megnézem úgy…”, Kilépés -->
-        <button type="button" class="header-fiok" id="fiok-btn" popovertarget="fiok-menu"
-                aria-haspopup="true" hidden><span id="fiok-nev"></span> <span aria-hidden="true">▾</span></button>
-      </div>
-    </header>
+    </aside>
 
-    <div id="proba-bar" class="proba-bar" hidden></div>
-    <div id="viewas-bar" class="proba-bar viewas-bar" hidden></div>
+    <main class="main" id="main">
+      <!-- Egybefüggő eszköztár: oldalsáv-kapcsoló, cím + alcím, a modul gombjai -->
+      <header class="tb" id="tb">
+        <button type="button" class="ib" id="sb-btn" aria-label="Oldalsáv (Ctrl+\)" title="Oldalsáv (Ctrl+\)" aria-controls="side">
+          <svg class="i"><use href="#i-sidebar"/></svg>
+        </button>
+        <div class="ttl"><h1 id="tb-cim"></h1><p id="tb-al"></p></div>
+        <span class="grow"></span>
+        <div class="tb-slot" id="tb-slot"></div>
+        <button type="button" class="ib" id="tb-iratok" title="Iratok készítése (Ctrl+I)" hidden>
+          <svg class="i"><use href="#i-compose"/></svg><span class="lbl">Iratok</span>
+        </button>
+      </header>
+      <!-- Sávok: próba mód, „Megnézem úgy” (egy komponens, az eszköztár alatt) -->
+      <div id="proba-bar" class="banner proba-bar" hidden></div>
+      <div id="viewas-bar" class="banner viewas-bar" hidden></div>
 
-
-    <!-- Tab tartalmak -->
-    <div id="tab-docgen"   class="tab-content active"></div>
-    <div id="tab-registry" class="tab-content"></div>
-    <div id="tab-cases"    class="tab-content"></div>
-    <div id="tab-settings" class="tab-content"></div>
-    <div id="tab-allapot"  class="tab-content"></div>
-    <div id="tab-hosszabbitas" class="tab-content"></div>
-
+      <div id="tab-docgen"   class="tab-content active"></div>
+      <div id="tab-registry" class="tab-content"></div>
+      <div id="tab-cases"    class="tab-content"></div>
+      <div id="tab-settings" class="tab-content"></div>
+      <div id="tab-allapot"  class="tab-content"></div>
+      <div id="tab-hosszabbitas" class="tab-content"></div>
+    </main>
   </div>
+  <div class="side-scrim" id="side-scrim" hidden></div>
 
   <!-- Belépőképernyő: overlay, hogy az appnak EGY belépési pontja maradjon -->
   <div id="login-overlay" class="login-overlay hidden"></div>
 
   <div id="fiok-menu" class="fiok-menu" popover>
     <div id="header-username" class="fiok-menu__nev"></div>
-    <button type="button" class="btn btn-secondary" id="viewas-btn" hidden
+    <button type="button" id="viewas-btn" hidden
             title="Egy másik szint felülete, kilépés nélkül">Megnézem úgy, mint…</button>
-    <button type="button" class="btn btn-secondary" id="logout-btn" hidden
+    <hr>
+    <div class="fiok-menu__meta" id="header-verzio"></div>
+    <button type="button" id="logout-btn" hidden
             title="Kilépés — a lap újratöltődik">Kilépés</button>
   </div>
 
@@ -141,91 +121,91 @@
   <dialog id="dialog-overlay" class="dialog-overlay hidden" aria-labelledby="dialog-title"></dialog>
 
   <!-- Vendor -->
-  <script src="vendor/pdf-lib.min.js?v=10.143"></script>
+  <script src="vendor/pdf-lib.min.js?v=10.144"></script>
   <!-- A fontkit nélkül a pdf-lib nem tud saját betűkészletet beágyazni, a beépített
        betűiben pedig nincs ő és ű. A betűkészlet maga (vendor/carlito-fonts.js,
        1,7 MB) szándékosan NEM itt töltődik: a PdfService az első PDF-készítéskor
        szúrja be, hogy ne lassítsa minden indulást. -->
-  <script src="vendor/fontkit.umd.min.js?v=10.143"></script>
-  <script src="vendor/client-picker.js?v=10.143"></script>
-  <script src="vendor/xlsx.full.min.js?v=10.143"></script>
-  <script src="vendor/pizzip.min.js?v=10.143"></script>
-  <script src="vendor/docxtemplater.js?v=10.143"></script>
-  <script src="vendor/FileSaver.min.js?v=10.143"></script>
-  <script src="vendor/exceljs.min.js?v=10.143"></script>
+  <script src="vendor/fontkit.umd.min.js?v=10.144"></script>
+  <script src="vendor/client-picker.js?v=10.144"></script>
+  <script src="vendor/xlsx.full.min.js?v=10.144"></script>
+  <script src="vendor/pizzip.min.js?v=10.144"></script>
+  <script src="vendor/docxtemplater.js?v=10.144"></script>
+  <script src="vendor/FileSaver.min.js?v=10.144"></script>
+  <script src="vendor/exceljs.min.js?v=10.144"></script>
 
   <!-- Verzió (a tools/verzio.js írja minden commitnál) -->
-  <script src="js/version.js?v=10.143"></script>
+  <script src="js/version.js?v=10.144"></script>
 
   <!-- Naplózás -->
-  <script src="js/logger.js?v=10.143"></script>
+  <script src="js/logger.js?v=10.144"></script>
 
   <!-- Service réteg -->
-  <script src="js/services/settings-service.js?v=10.143"></script>
-  <script src="js/services/fs-service.js?v=10.143"></script>
-  <script src="js/services/docx-service.js?v=10.143"></script>
-  <script src="js/services/pdf-service.js?v=10.143"></script>
-  <script src="js/services/form-pdf.js?v=10.143"></script>
-  <script src="js/services/employee-repo.js?v=10.143"></script>
-  <script src="js/services/auth-service.js?v=10.143"></script>
-  <script src="js/services/xlsx-write.js?v=10.143"></script>
-  <script src="js/services/xlsx-read.js?v=10.143"></script>
+  <script src="js/services/settings-service.js?v=10.144"></script>
+  <script src="js/services/fs-service.js?v=10.144"></script>
+  <script src="js/services/docx-service.js?v=10.144"></script>
+  <script src="js/services/pdf-service.js?v=10.144"></script>
+  <script src="js/services/form-pdf.js?v=10.144"></script>
+  <script src="js/services/employee-repo.js?v=10.144"></script>
+  <script src="js/services/auth-service.js?v=10.144"></script>
+  <script src="js/services/xlsx-write.js?v=10.144"></script>
+  <script src="js/services/xlsx-read.js?v=10.144"></script>
 
   <!-- Séma-réteg (a séma adat, nem kód – lásd js/schema/seed-schema.js) -->
-  <script src="js/schema/value-codec.js?v=10.143"></script>
-  <script src="js/schema/seed-schema.js?v=10.143"></script>
-  <script src="js/schema/roles.js?v=10.143"></script>
-  <script src="js/services/leaders.js?v=10.143"></script>
-  <script src="js/schema/schema-store.js?v=10.143"></script>
-  <script src="js/schema/schema-from-xlsx.js?v=10.143"></script>
-  <script src="js/schema/export-profiles.js?v=10.143"></script>
-  <script src="js/schema/eh-forms.js?v=10.143"></script>
+  <script src="js/schema/value-codec.js?v=10.144"></script>
+  <script src="js/schema/seed-schema.js?v=10.144"></script>
+  <script src="js/schema/roles.js?v=10.144"></script>
+  <script src="js/services/leaders.js?v=10.144"></script>
+  <script src="js/schema/schema-store.js?v=10.144"></script>
+  <script src="js/schema/schema-from-xlsx.js?v=10.144"></script>
+  <script src="js/schema/export-profiles.js?v=10.144"></script>
+  <script src="js/schema/eh-forms.js?v=10.144"></script>
 
   <!-- Megosztott segédfüggvények -->
-  <script src="js/keret.js?v=10.143"></script>
-  <script src="js/utils.js?v=10.143"></script>
+  <script src="js/keret.js?v=10.144"></script>
+  <script src="js/utils.js?v=10.144"></script>
 
   <!-- Modulok -->
   <!-- Dokumentumgenerálás: alegységek a mag előtt töltődnek -->
-  <script src="js/modules/docgen/missing-log.js?v=10.143"></script>
-  <script src="js/modules/docgen/naming.js?v=10.143"></script>
-  <script src="js/modules/docgen/pdf-chain.js?v=10.143"></script>
-  <script src="js/modules/docgen/merge.js?v=10.143"></script>
-  <script src="js/modules/docgen/groups.js?v=10.143"></script>
-  <script src="js/modules/docgen/celmappa.js?v=10.143"></script>
-  <script src="js/modules/docgen/egyszeru.js?v=10.143"></script>
-  <script src="js/modules/docgen.js?v=10.143"></script>
-  <script src="js/modules/registry/employee-form.js?v=10.143"></script>
-  <script src="js/modules/registry/bulk-edit.js?v=10.143"></script>
-  <script src="js/modules/registry/employee-history.js?v=10.143"></script>
-  <script src="js/modules/registry/employee-summary.js?v=10.143"></script>
-  <script src="js/modules/registry/xlsx-io.js?v=10.143"></script>
-  <script src="js/modules/registry/registry-view.js?v=10.143"></script>
+  <script src="js/modules/docgen/missing-log.js?v=10.144"></script>
+  <script src="js/modules/docgen/naming.js?v=10.144"></script>
+  <script src="js/modules/docgen/pdf-chain.js?v=10.144"></script>
+  <script src="js/modules/docgen/merge.js?v=10.144"></script>
+  <script src="js/modules/docgen/groups.js?v=10.144"></script>
+  <script src="js/modules/docgen/celmappa.js?v=10.144"></script>
+  <script src="js/modules/docgen/egyszeru.js?v=10.144"></script>
+  <script src="js/modules/docgen.js?v=10.144"></script>
+  <script src="js/modules/registry/employee-form.js?v=10.144"></script>
+  <script src="js/modules/registry/bulk-edit.js?v=10.144"></script>
+  <script src="js/modules/registry/employee-history.js?v=10.144"></script>
+  <script src="js/modules/registry/employee-summary.js?v=10.144"></script>
+  <script src="js/modules/registry/xlsx-io.js?v=10.144"></script>
+  <script src="js/modules/registry/registry-view.js?v=10.144"></script>
 
   <!-- Ügykövetés: a típusok a séma-réteghez, a tároló a service-réteghez tartozik,
        de a betöltési sorrend miatt itt, a felhasználóik előtt szerepelnek -->
-  <script src="js/schema/case-types.js?v=10.143"></script>
-  <script src="js/services/case-repo.js?v=10.143"></script>
-  <script src="js/services/hosszabbitas.js?v=10.143"></script>
-  <script src="js/services/case-xlsx.js?v=10.143"></script>
-  <script src="js/services/transfer-repo.js?v=10.143"></script>
-  <script src="js/services/transfer-pdf.js?v=10.143"></script>
-  <script src="js/modules/cases/cases-dashboard.js?v=10.143"></script>
-  <script src="js/modules/cases/case-timeline.js?v=10.143"></script>
-  <script src="js/modules/cases/case-form.js?v=10.143"></script>
-  <script src="js/modules/cases/case-eh.js?v=10.143"></script>
-  <script src="js/modules/cases/transfers-view.js?v=10.143"></script>
-  <script src="js/modules/cases/bulk-case.js?v=10.143"></script>
-  <script src="js/modules/cases/case-docs.js?v=10.143"></script>
-  <script src="js/modules/cases/cases-view.js?v=10.143"></script>
+  <script src="js/schema/case-types.js?v=10.144"></script>
+  <script src="js/services/case-repo.js?v=10.144"></script>
+  <script src="js/services/hosszabbitas.js?v=10.144"></script>
+  <script src="js/services/case-xlsx.js?v=10.144"></script>
+  <script src="js/services/transfer-repo.js?v=10.144"></script>
+  <script src="js/services/transfer-pdf.js?v=10.144"></script>
+  <script src="js/modules/cases/cases-dashboard.js?v=10.144"></script>
+  <script src="js/modules/cases/case-timeline.js?v=10.144"></script>
+  <script src="js/modules/cases/case-form.js?v=10.144"></script>
+  <script src="js/modules/cases/case-eh.js?v=10.144"></script>
+  <script src="js/modules/cases/transfers-view.js?v=10.144"></script>
+  <script src="js/modules/cases/bulk-case.js?v=10.144"></script>
+  <script src="js/modules/cases/case-docs.js?v=10.144"></script>
+  <script src="js/modules/cases/cases-view.js?v=10.144"></script>
 
-  <script src="js/modules/settings/settings-view.js?v=10.143"></script>
-  <script src="js/modules/login.js?v=10.143"></script>
-  <script src="js/modules/leaders-ui.js?v=10.143"></script>
-  <script src="js/modules/allapot.js?v=10.143"></script>
-  <script src="js/modules/hosszabbitas-view.js?v=10.143"></script>
+  <script src="js/modules/settings/settings-view.js?v=10.144"></script>
+  <script src="js/modules/login.js?v=10.144"></script>
+  <script src="js/modules/leaders-ui.js?v=10.144"></script>
+  <script src="js/modules/allapot.js?v=10.144"></script>
+  <script src="js/modules/hosszabbitas-view.js?v=10.144"></script>
 
   <!-- App shell -->
-  <script src="js/app.js?v=10.143"></script>
+  <script src="js/app.js?v=10.144"></script>
 </body>
 </html>

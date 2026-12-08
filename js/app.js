@@ -33,33 +33,160 @@ function visibleTabs() {
   });
 }
 
-const tabBtns     = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
+let aktivTab = null;
 
 function switchTab(id) {
-  // Ismeretlen fülnév (pl. korábbi verzióból megmaradt beállítás) üres
-  // képernyőt okozna – ezért mindig a listához igazítjuk.
   // Ismeretlen vagy a szinttel nem elérhető fül üres képernyőt adna — ezért
   // mindig a látható listához igazítjuk.
   const vis = visibleTabs();
   if (!vis.includes(id)) id = vis[0] || TABS[0];
-  tabBtns.forEach(b => {
-    b.classList.toggle('active', b.dataset.tab === id);
-    b.setAttribute('aria-selected', String(b.dataset.tab === id));
-  });
+  aktivTab = id;
   tabContents.forEach(c => c.classList.toggle('active', c.id === 'tab-' + id));
   Settings.setUser('last_tab', id);
+  // Az eszköztár gombjait a modul rakja ki a rajzoláskor (eszkoztar()); a régi nézetéi lekerülnek
+  document.getElementById('tb-slot').innerHTML = '';
+  document.getElementById('tb-al').textContent = '';
   window.dispatchEvent(new CustomEvent('docgenTabActivated', { detail: id }));
+  rajzNav();
 }
 
-tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+// ── Oldalsáv (TERV-ux-d-asztali.md D1) ─────────────────────────────────────
+// Az elemek mély linkek a meglévő fülek nézetállapotaira (DocgenKeret.NAV).
+function navSzakaszok() {
+  let tipusok = [];
+  try {
+    const db = new Map();
+    for (const c of CaseRepo.all()) if (CaseRepo.urgency(c) !== 'lezart') db.set(c.type, (db.get(c.type) || 0) + 1);
+    tipusok = [...db.keys()].map(key => ({ key, label: CaseTypes.label(key) }))
+      .sort((a, b) => db.get(b.key) - db.get(a.key));
+  } catch { /* nincs adat még */ }
+  return DocgenKeret.lathatoNav({ lathatoTab: visibleTabs(), can: a => Auth.can(a), tipusok });
+}
 
-// Alt+1…9: a LÁTHATÓ fülsor n-edik füle. AltGr (= Ctrl+Alt a Windowson) mellett
-// nem reagál: a magyar billentyűzeten az AltGr+1…4 jelet ír a mezőbe.
+/** Számláló az elem mellett; `alert`: van lejárt tétel (piros). */
+function navSzam(e) {
+  const safe = fn => { try { return fn(); } catch { return { n: 0 }; } };
+  return safe(() => {
+    switch (e.id) {
+      case 'teendok':  return { n: CaseRepo.summary().lejart, alert: CaseRepo.summary().lejart > 0 };
+      case 'ugyek':    return { n: CaseRepo.summary().nyitott };
+      case 'tomeges':  return { n: BulkCase.kotegek().filter(k => k.nyitott).length };
+      case 'atutal':   return { n: CasesModule.atutalasDb() };
+      case 'dolgozok': return { n: Auth.can('registry.read') ? EmployeeRepo.count() : 0 };
+      case 'kilepett': return { n: Auth.can('registry.read') ? EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count() : 0 };
+      case 'hossz':    return HosszabbitasModule.varDb();
+      default:
+        if (e.tipus) return { n: CaseRepo.all().filter(c => c.type === e.tipus && CaseRepo.urgency(c) !== 'lezart').length };
+        return { n: 0 };
+    }
+  });
+}
+
+/** A modul mostani nézete → a kiemelt oldalsáv-elem. */
+function aktivNavId(szakaszok) {
+  const all = { cases: () => CasesModule.nezetAllapot(), registry: () => RegistryModule.nezetAllapot() }[aktivTab];
+  let a = {};
+  try { a = all ? all() : {}; } catch {}
+  return DocgenKeret.aktivElem(szakaszok, aktivTab, a.nezet, a.tipus);
+}
+
+let navKeres = 0;
+function rajzNav() {
+  cancelAnimationFrame(navKeres);
+  navKeres = requestAnimationFrame(() => {
+    const nav = document.getElementById('nav');
+    if (!nav) return;
+    const sz = navSzakaszok();
+    const aktiv = aktivNavId(sz);
+    nav.innerHTML = sz.map(s => `<h3>${escHtml(s.szakasz)}</h3>` + s.elemek.map(e => {
+      const { n, alert } = navSzam(e);
+      return `<button type="button" class="nav-i" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}>
+        <svg class="i"><use href="#i-${e.ikon}"/></svg><span>${escHtml(e.cim)}</span>
+        <span class="c${alert ? ' alert' : ''}"${alert ? ` title="${n} lejárt határidejű ügy"` : ''}>${n || ''}</span></button>`;
+    }).join('')).join('');
+    document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
+    const g = document.getElementById('nav-beall');
+    g.hidden = !visibleTabs().includes('settings');
+    g.setAttribute('aria-pressed', String(aktiv === 'beall'));
+    const el = DocgenKeret.elem(sz, aktiv);
+    document.getElementById('tb-cim').textContent = el ? el.cim : '';
+    document.title = el ? `${el.cim} — DocGen` : 'DocGen — Dokumentumkezelő';
+  });
+}
+
+/** Egy oldalsáv-elem megnyitása: a modul nézetállapota, aztán a fül. */
+function navValt(id) {
+  const e = DocgenKeret.elem(navSzakaszok(), id);
+  if (!e) return;
+  try {
+    if (e.tab === 'cases') CasesModule.mutat({ nezet: e.nezet, tipus: e.tipus || null });
+    if (e.tab === 'registry') RegistryModule.mutat({ nezet: e.nezet });
+  } catch (err) { BevLogger.error('NAV', 'Nézetváltás', err.message, ''); }
+  Settings.setUser('last_nav', id);
+  if (window.matchMedia('(max-width: 999px)').matches) document.body.classList.remove('sb-alt');
+  switchTab(e.tab);
+}
+
+/**
+ * Az eszköztár jobb oldala a modulé (D1): gombok, keresés. Csak az aktív fül
+ * írhatja — a háttérben újrarajzoló modul nem veheti el a látható gombjait.
+ * @returns {HTMLElement|null} a hely, ha a fül aktív (a hívó ide köt eseményt)
+ */
+window.eszkoztar = function(tab, { al = '', html = '' } = {}) {
+  if (tab !== aktivTab) return null;
+  document.getElementById('tb-al').textContent = al;
+  const slot = document.getElementById('tb-slot');
+  slot.innerHTML = html;
+  return slot;
+};
+
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]');
+  if (b) navValt(b.dataset.nav);
+});
+document.getElementById('nav-beall').addEventListener('click', () => navValt('beall'));
+document.getElementById('sb-btn').addEventListener('click', () => document.body.classList.toggle('sb-alt'));
+document.getElementById('side-scrim').addEventListener('click', () => document.body.classList.remove('sb-alt'));
+window.addEventListener('docgenNav', rajzNav);
+
+/** Iratok készítése (Ctrl+I, eszköztár). D5-ig a Dokumentumok fül. */
+function iratok() {
+  if (typeof window.iratokLap === 'function') window.iratokLap();
+  else switchTab('docgen');
+}
+document.getElementById('tb-iratok').addEventListener('click', iratok);
+
+/** Gépelés közben a billentyűparancsok nem futnak (a `/` betű, nem parancs). */
+const gepel = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+
 document.addEventListener('keydown', e => {
-  if (!e.altKey || e.ctrlKey || e.metaKey) return;
-  const cel = DocgenKeret.altFul(e.key, visibleTabs());
-  if (cel) { e.preventDefault(); switchTab(cel); }
+  const dlg = document.getElementById('dialog-overlay');
+  if (dlg && dlg.open) return;
+  // Alt+1…9: a LÁTHATÓ oldalsáv n-edik eleme. AltGr (= Ctrl+Alt a Windowson)
+  // mellett nem reagál: a magyar billentyűzeten az AltGr+1…4 jelet ír a mezőbe.
+  if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    const cel = DocgenKeret.altFul(e.key, navSzakaszok().flatMap(s => s.elemek.map(x => x.id)));
+    if (cel) { e.preventDefault(); navValt(cel); }
+    return;
+  }
+  // Ctrl+\: oldalsáv
+  if (e.ctrlKey && !e.altKey && e.key === '\\') { e.preventDefault(); document.body.classList.toggle('sb-alt'); return; }
+  // Ctrl+I: Iratok (D5-ig a Dokumentumok fül)
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I')) {
+    if (!visibleTabs().includes('docgen')) return;
+    e.preventDefault();
+    iratok();
+    return;
+  }
+  if (e.key === 'Escape' && document.body.classList.contains('sb-alt')
+      && window.matchMedia('(max-width: 999px)').matches) { document.body.classList.remove('sb-alt'); return; }
+  // `/`: keresés — az eszköztár keresője, vagy a fül első keresőmezője
+  if (e.key === '/' && !e.ctrlKey && !e.altKey && !gepel(document.activeElement)) {
+    const q = document.querySelector('#tb-slot .tsearch input')
+           || document.querySelector('.tab-content.active input[type="search"], .tab-content.active input[id$="search"], .tab-content.active input[placeholder^="Keres"]');
+    if (q) { e.preventDefault(); q.focus(); q.select?.(); }
+  }
 });
 
 // ── Toast ─────────────────────────────────────────────────────────────────
@@ -259,8 +386,7 @@ window.updateHeaderBreadcrumb = () => {};
   const el = document.getElementById('header-verzio');
   const v  = window.APP_VERZIO;
   if (!el || !v) return;
-  el.textContent = 'v' + v.verzio;
-  el.title = `Verzió ${v.verzio} — kiadva ${v.datum}`;
+  el.textContent = `Verzió ${v.verzio} · ${v.datum}`;
 })();
 
 // ── Mentés-állapot a fejlécben (plans/TERV-felulet-es-kimenet.md 3.2) ──────
@@ -306,8 +432,7 @@ window.updateHeaderBreadcrumb = () => {};
 
 // ── A szint érvényesítése a felületen ─────────────────────────────────────
 function applyRole() {
-  const vis = visibleTabs();
-  tabBtns.forEach(b => { b.hidden = !vis.includes(b.dataset.tab); });
+  rajzNav();
 
   const nev  = Auth.isProba() ? 'próba mód' : Settings.currentUser();
   // A fejléc a SAJÁT szintet mutatja; a nézetet a lila sáv.
@@ -352,6 +477,8 @@ function applyRole() {
   if (fb) {
     fb.hidden = !Auth.currentRole() && !Auth.isProba();
     document.getElementById('fiok-nev').textContent = nev;
+    document.getElementById('fiok-mono').textContent = Auth.isProba() ? 'P' : DocgenKeret.monogram(nev);
+    fb.title = szint ? `${nev} · ${szint}` : nev;
   }
 
   // Kilépés gomb: csak belépett fióknál van értelme
@@ -372,8 +499,7 @@ function valtNezet(v) {
                            : 'Vissza a saját nézetbe', '', Settings.currentUser());
   closeDialog();
   applyRole();
-  const aktiv = document.querySelector('.tab-btn.active');
-  switchTab(aktiv ? aktiv.dataset.tab : 'docgen');
+  switchTab(aktivTab || 'docgen');
 }
 
 function openViewAs() {
@@ -438,7 +564,12 @@ function openViewAs() {
   HosszabbitasModule.init(document.getElementById('tab-hosszabbitas'));
 
   applyRole();
-  switchTab(Settings.getUser('last_tab', 'docgen'));
+  // Indulás: a legutóbb használt oldalsáv-elem; ha nincs (vagy már nem látható), az első
+  const lathato = navSzakaszok().flatMap(sz => sz.elemek.map(e => e.id));
+  const utolso = Settings.getUser('last_nav', '');
+  if (lathato.includes(utolso) || (utolso === 'beall' && visibleTabs().includes('settings'))) navValt(utolso);
+  else if (lathato.length) navValt(lathato[0]);
+  else switchTab(Settings.getUser('last_tab', 'docgen'));
   // Új jog a kiadásban: aki a szinteket kezeli, egyszer értesül (TERV-ux-felulvizsgalat.md 4.1.4).
   // ponytail: az értesítés annál jelenik meg, akinek a gépén a frissítés először betöltődik;
   // ha az nem admin, a nyomát a jogosultsági napló (JOG_UJ_MUVELET) őrzi.

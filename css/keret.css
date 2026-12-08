@@ -1,0 +1,129 @@
+/* ══ Asztali keret (TERV-ux-d-asztali.md D1, mockup: plans/mockup-e/E-asztali.html) ══
+   Oldalsáv | fő terület. A fő területen áttetsző eszköztár, alatta a sávok és
+   egyszerre egy fül tárolója. A lap (body) görget, nem a tárolók: a modulok
+   régi `position: sticky` szabályai így változatlanul működnek (--header-h =
+   az eszköztár magassága). */
+
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5;
+        stroke-linecap: round; stroke-linejoin: round; }
+body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--c-accent-soft); }
+
+/* ── Oldalsáv ─────────────────────────────────────────── */
+.side { position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: var(--side-w);
+        background: var(--c-side); overflow: hidden;
+        transition: translate var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+.side-in { width: var(--side-w); height: 100%; display: flex; flex-direction: column; }
+.side-top { height: var(--tb); flex: none; display: flex; align-items: center; padding: 0 16px;
+            font: 600 15px/1 var(--f-disp); letter-spacing: -.01em; color: var(--c-label); }
+.side nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px; }
+.side h3 { font-size: 12px; font-weight: 600; color: var(--c-label-2); letter-spacing: .01em; padding: 14px 8px 4px; }
+.side h3:first-child { padding-top: 2px; }
+.nav-i { width: 100%; height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 8px; border: 0;
+         border-radius: 7px; background: none; text-align: left; font-size: 14px; color: var(--c-label);
+         white-space: nowrap; cursor: default; }
+.nav-i > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nav-i svg { color: var(--c-accent); }
+.nav-i .c { margin-left: auto; font-size: 12px; color: var(--c-label-2); }
+.nav-i .c.alert { color: var(--c-danger); font-weight: 600; }
+.nav-i:hover { background: var(--c-fill); }
+.nav-i[aria-current="page"] { background: var(--c-accent-soft); font-weight: 600; }
+.nav-i:active { transform: scale(.98); }
+.nav-i:focus-visible { outline-offset: -2px; }
+.side-foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px 10px;
+             border-top: 1px solid var(--c-sep); }
+.mono { width: 28px; height: 28px; border-radius: 50%; background: var(--c-fill-2); color: var(--c-label);
+        display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; }
+.acct { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none;
+        text-align: left; border-radius: 7px; padding: 3px 4px; color: var(--c-label); cursor: default; }
+.acct:hover { background: var(--c-fill); }
+.acct .who { font-size: 13px; line-height: 16px; min-width: 0; }
+.acct .who b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct .who span { display: block; color: var(--c-label-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-mentes--hiba { color: var(--c-danger) !important; font-weight: 600; }
+.header-bell { position: relative; }
+.header-bell__n { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px;
+                  border-radius: 8px; background: var(--c-danger); color: #fff; font-size: 10px; line-height: 15px;
+                  font-weight: 700; text-align: center; }
+
+/* ── Ikongomb (eszköztár, oldalsáv alja) ──────────────── */
+.ib { height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; border: 0; border-radius: 7px; background: none; color: var(--c-label-2); white-space: nowrap; flex: none;
+      font-size: 13px; cursor: default; transition: transform 120ms ease-out; }
+.ib:hover { background: var(--c-fill); color: var(--c-label); }
+.ib:active { transform: scale(.94); transition-duration: 0ms; background: var(--c-fill-2); }
+.ib .lbl { color: var(--c-label); }
+.ib[aria-pressed="true"] { background: var(--c-accent-soft); color: var(--c-label); }
+
+/* ── Fő terület és eszköztár ──────────────────────────── */
+.main { margin-left: var(--side-w); min-width: 0; min-height: 100vh; display: flex; flex-direction: column;
+        transition: margin-left var(--dur) var(--ease); }
+.tb { position: sticky; top: 0; z-index: 20; height: var(--tb); flex: none; display: flex; align-items: center; gap: 6px;
+      padding: 0 12px 0 10px; background: rgb(255 255 255 / .74); backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 1px 0 var(--c-sep); }
+.ttl { min-width: 0; padding: 0 6px; }
+.ttl h1 { font: 700 17px/20px var(--f-disp); letter-spacing: -.015em; color: var(--c-label);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl p { font-size: 12px; line-height: 15px; color: var(--c-label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl p:empty { display: none; }
+.tb .grow { flex: 1; }
+.tb-slot { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tsearch { position: relative; width: clamp(140px, 17vw, 220px); flex: none; }
+.tsearch input { width: 100%; height: 30px; border: 0; border-radius: 7px; background: var(--c-fill);
+                 padding: 0 10px 0 30px; font-size: 13px; }
+.tsearch input::placeholder { color: var(--c-label-2); }
+.tsearch input:focus { outline: 2px solid var(--c-accent) !important; outline-offset: 0; background: #fff; }
+.tsearch svg { position: absolute; left: 9px; top: 7px; color: var(--c-label-2); }
+.tseg { display: inline-grid; grid-auto-flow: column; background: var(--c-fill); border-radius: 8px; padding: 2px; flex: none; }
+.tseg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font-size: 13px;
+               font-weight: 500; white-space: nowrap; color: var(--c-label); cursor: default; }
+.tseg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .14), 0 0 0 .5px rgb(0 0 0 / .06); }
+
+/* ── Sávok: próba mód, „Megnézem úgy” ─────────────────── */
+.banner { padding: 7px 16px; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.proba-bar { background: var(--c-proba-bg); color: var(--c-proba-ink); }
+.viewas-bar { background: var(--c-viewas-bg); color: #fff; }
+.viewas-bar .btn { margin-left: auto; border: 0; background: rgb(255 255 255 / .18); color: #fff; }
+
+/* ── A fülek tárolói ──────────────────────────────────── */
+.tab-content { display: none; }
+.tab-content.active { display: flex; flex: 1; min-height: calc(100vh - var(--tb)); }
+
+/* ── Fiókmenü (popover) ───────────────────────────────── */
+.fiok-menu { inset: auto auto 58px 10px; position: fixed; margin: 0; min-width: 240px; padding: 5px; border: 0;
+             border-radius: 9px; background: rgb(255 255 255 / .92); backdrop-filter: blur(24px) saturate(180%);
+             box-shadow: var(--shadow-menu); outline: .5px solid rgb(0 0 0 / .08); color: var(--c-label); }
+.fiok-menu:popover-open { display: flex; flex-direction: column; }
+.fiok-menu__nev { font-size: 12px; color: var(--c-label-2); padding: 4px 10px 6px; }
+.fiok-menu__meta { font-size: 12px; color: var(--c-label-2); padding: 4px 10px; }
+.fiok-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px;
+                    border: 0; border-radius: 5px; background: none; text-align: left; font-size: 13.5px; color: inherit; cursor: default; }
+.fiok-menu button:hover, .fiok-menu button:focus-visible { background: var(--c-accent); color: #fff; outline: none !important; }
+.fiok-menu hr { border: 0; height: 1px; background: var(--c-sep); margin: 5px 10px; }
+
+/* ── Oldalsáv elrejtve (Ctrl+\) és keskeny ablak ─────────
+   Egy osztály, két jelentés: széles ablakban az `sb-alt` elrejti a dokkolt
+   sávot, keskenyben (< 1000 px) előhozza lebegő panelként. */
+body.sb-alt .side { translate: -100% 0; }
+body.sb-alt .main { margin-left: 0; }
+.side-scrim { display: none; }
+@media (max-width: 999px) {
+  .main { margin-left: 0; }
+  .side { top: 8px; bottom: 8px; left: 8px; border-radius: 12px; translate: calc(-100% - 12px) 0;
+          background: rgb(236 239 239 / .86); backdrop-filter: blur(28px) saturate(180%);
+          box-shadow: var(--shadow-menu); outline: .5px solid rgb(0 0 0 / .08); }
+  body.sb-alt .side { translate: 0 0; }
+  body.sb-alt .side-scrim { display: block; position: fixed; inset: 0; z-index: 29; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side, .main, .ib, .nav-i { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tb, .fiok-menu { backdrop-filter: none !important; background: #fff; }
+  .side { backdrop-filter: none !important; background: var(--c-side) !important; }
+}
+@media (prefers-contrast: more) {
+  :root { --c-sep: rgb(0 0 0 / .45); --c-fill: rgb(0 0 0 / .10); }
+  .tb { background: #fff; backdrop-filter: none; }
+}
