@@ -18,8 +18,6 @@
 const AllapotModule = (() => {
 
   let container = null;
-  let picker    = null;     // a beágyazott ClientPicker-tábla
-  let kijelolt  = [];       // a kijelölt sorok kulcsai
 
   /** Ennyi napig látszik még a lezárt ügy, a kimenetelével (10.3 V6). */
   const LEZART_NAPOK = 30;
@@ -107,138 +105,123 @@ const AllapotModule = (() => {
     try { return Auth.viewer(); } catch { return null; }
   }
 
+  // ── D7: lista + akta ───────────────────────────────────────────────────────
+  // Az akta azonnal mutatja az ügy idővonalát („Részletek” kattintás nélkül).
+  // A lista ugyanazokat a sorokat (és mezőket) mutatja, mint eddig a tábla:
+  // ami nincs a `sorok()`-ban, az itt sem jelenhet meg (A2a).
+  let sel = null, nyitva = false, kereses = '';
+
+  const CSOP = ['Folyamatban lévő ügy', `Lezárva (${LEZART_NAPOK} napig látszik)`, 'Nincs folyamatban lévő ügy'];
+
+  function listaSor(r) {
+    const u = r.__case ? safe(() => CaseRepo.get(r.__case)) : null;
+    const napok = u && !u.closedAt ? safe(() => CaseRepo.daysLeft(u)) : '';
+    const n = typeof napok === 'number' ? napok : null;
+    return {
+      id: r.__id, t: r['Dolgozó'], n: n == null ? Infinity : n,
+      csop: !r.__case ? CSOP[2] : r['Lezárva'] ? CSOP[1] : CSOP[0],
+      r: r['Lezárva'] || (n == null ? '' : n < 0 ? `${-n} napja lejárt` : `${n} nap`),
+      rc: n != null && n < 0 ? 'late' : n != null && n <= 7 ? 'soon' : '',
+      s: escHtml(r.__case ? `${r['Lezárva'] ? r['Eredmény'] || 'lezárva' : r['Állás']} — ${r['Ügy']}` : r['Állás']),
+    };
+  }
+
   function render() {
     if (!container) return;
-    if (picker) { picker.destroy(); picker = null; }
-
     if (!Auth.can('cases.read.own') && !Auth.can('cases.read')) {
       container.innerHTML = '';
       return;
     }
-
     const emps = sajatok();
-    const rows = sorok();
-    const fiok = sajatFiok();
-    const vezeto = fiok && Auth.isLeader(fiok);
+    const mind = sorok();
+    const q = kereses.trim().toLowerCase();
+    const rows = q ? mind.filter(r => r['Dolgozó'].toLowerCase().includes(q)) : mind;
+    // Csoportonként, azon belül a legsürgősebb elöl (a lejárt a lista tetején)
+    const lista = rows.map(listaSor).sort((a, b) => CSOP.indexOf(a.csop) - CSOP.indexOf(b.csop) || a.n - b.n);
+    if (!lista.some(s => s.id === sel)) sel = lista.length ? lista[0].id : null;
+    const r = rows.find(x => x.__id === sel);
+    const ae = document.activeElement;
+    const fokusz = ae && ['al-lista', 'al-search'].includes(ae.id) ? ae.id : null;
+    eszkoztarRajz(`${emps.length} dolgozó · ${mind.length} sor`);
 
-    container.innerHTML = `
-      <div class="workspace">
-        <div class="workspace-col">
-          <div class="ws-card">
-            <div class="ws-card-header">
-              <span class="ws-card-title">Ügyállás</span>
-              <span class="rg-count" id="al-count">${emps.length} dolgozó · ${rows.length} sor</span>
-            </div>
-            <div class="ws-card-body">
-              <p class="sv-intro">
-                A hozzád tartozó dolgozók ügyeinek állása — a beosztott vezetőkéi és
-                akiket épp helyettesítesz, azokéi is. A hozzárendelés a nyilvántartás
-                <b>„Közvetlen vezető"</b> mezőjéből jön; ha valaki hiányzik, a HR-nél
-                kell pontosítani. A lezárt ügyek ${LEZART_NAPOK} napig látszanak.
-              </p>
-              ${rows.length ? `
-                <div id="al-table"></div>
-                <div class="rg-bulk" id="al-bulk"></div>` : ures(emps.length)}
-            </div>
-          </div>
-          ${vezeto ? helyettesKartya(fiok) : ''}
+    container.innerHTML = `<div class="cv-split${nyitva ? ' open' : ''}">
+      <div class="cv-lcol">
+        <div class="cv-lkereso"><input type="search" id="al-search" class="field-input" placeholder="Keresés név szerint"
+          aria-label="Keresés név szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
+        <div class="cv-lista" id="al-lista" role="listbox" tabindex="0" aria-label="Ügyállás"
+             ${r ? `aria-activedescendant="r-${escHtml(r.__id)}"` : ''}>
+          ${listaSorokHtml(lista, new Set([sel])) || `<div class="empty-l">${mind.length ? 'Nincs találat.' : uresSzoveg(emps.length)}</div>`}
         </div>
-      </div>`;
+        <p class="al-note">A hozzád tartozó dolgozók — a beosztott vezetőkéi és akiket épp helyettesítesz,
+          azokéi is. A hozzárendelés a nyilvántartás „Közvetlen vezető” mezőjéből jön.</p>
+      </div>
+      <div class="cv-akta"><div class="akta">${r ? aktaHtml(r) : '<p class="empty-l">Válassz a listából.</p>'}</div></div>
+    </div>`;
 
-    if (rows.length) {
-      picker = ClientPicker.inline({
-        container: document.getElementById('al-table'),
-        rows,
-        columns: OSZLOPOK,
-        visibleColumns: OSZLOPOK,
-        rowKey: r => r.__id,
-        storageKey: Settings.userKey('docgen-allapot'),   // fiókonként: közös profilnál se lássa más vezető szűrőjét
-        onSelectionChange: keys => { kijelolt = keys; renderBulk(); },
-      });
-      kijelolt = picker.selectedKeys();
-      renderBulk();
-      document.getElementById('al-bulk').addEventListener('click', onBulk);
-    }
-    if (vezeto) {
-      const b = document.getElementById('al-dep-add');
-      if (b) b.addEventListener('click', () => LeadersUI.openDeputyDialog(fiok.id, render));
-      LeadersUI.bindDeputyDelete(container, render);
-    }
+    const lst = container.querySelector('#al-lista');
+    listaKezel(lst, id => { sel = id; nyitva = true; render(); });
+    container.querySelector('#al-back')?.addEventListener('click', () => { nyitva = false; render(); container.querySelector('#al-lista')?.focus(); });
+    const s = container.querySelector('#al-search');
+    s.addEventListener('input', () => { kereses = s.value; render(); });
+    if (fokusz === 'al-search') { const e = container.querySelector('#al-search'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+    if (fokusz === 'al-lista') { lst.focus({ preventScroll: true }); lst.querySelector('.row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }
   }
 
-  /** Adatváltozáskor csak a sorok cserélődnek: a szűrés és a kijelölés megmarad. */
+  /** Az akta: a sor mezői, és nyitott/lezárt ügynél az idővonal (csak olvasható). */
+  function aktaHtml(r) {
+    const kv = (k, v) => v ? `<div class="kv"><span class="lab">${k}</span><span class="v">${escHtml(v)}</span></div>` : '';
+    const fej = `<button type="button" class="ib akta-back" id="al-back"><svg class="i"><use href="#i-back"/></svg>Lista</button>
+      <div class="akta-fej"><span class="mono">${escHtml(DocgenKeret.monogram(r['Dolgozó']))}</span><div>
+        <h2>${escHtml(r['Dolgozó'])}</h2><p>${escHtml([r.__case ? r['Ügy'] : '', r['Közvetlen vezető'] ? `vezető: ${r['Közvetlen vezető']}` : ''].filter(Boolean).join(' · '))}</p></div></div>`;
+    if (!r.__case) return fej + `<div style="height:18px"></div><div class="group">${kv('Folyamatban lévő ügy', 'nincs')}</div>`;
+    const u = safe(() => CaseRepo.get(r.__case));
+    const emp = u && safe(() => EmployeeRepo.get(u.employeeId));
+    const tl = emp && Auth.ownsEmployee(emp) ? safe(() => CaseTimeline.render(u, emp.fields || {})) : '';
+    return fej + `<div style="height:18px"></div><div class="group">${kv('Állás', r['Állás'])}${kv('Határidő', r['Határidő'])}
+        ${kv('Következő lépés', r['Következő lépés'])}${kv('Lezárva', r['Lezárva'])}${kv('Eredmény', r['Eredmény'])}</div>`
+      + (tl ? `<div class="grp-t"><span>Előzmények</span></div><div class="group akta-tl">${tl}</div>` : '');
+  }
+
+  /** Adatváltozáskor újrarajzol; a kijelölés és a keresés megmarad. */
   function frissit() {
-    if (!picker) { render(); return; }
-    const rows = sorok();
-    if (!rows.length) { render(); return; }
-    picker.setRows(rows);
-    kijelolt = picker.selectedKeys();
-    const c = document.getElementById('al-count');
-    if (c) c.textContent = `${sajatok().length} dolgozó · ${rows.length} sor`;
-    renderBulk();
+    if (container && container.classList.contains('active')) render();
   }
 
-  /** A vezető a saját helyettesét maga állítja be (pl. szabadság előtt). */
-  function helyettesKartya(fiok) {
-    return `
-      <div class="ws-card">
-        <div class="ws-card-header"><span class="ws-card-title">Helyettesítés</span></div>
-        <div class="ws-card-body">
-          <p class="sv-intro">Távollétedre kijelölhetsz helyettest: a megadott
-            időszakban ő is látja a dolgozóid ügyállását.</p>
-          ${LeadersUI.deputyListHtml(fiok)}
-          <div class="sv-toolbar">
-            <button class="btn btn-ghost btn-sm" id="al-dep-add">Helyettes kijelölése…</button>
-          </div>
-        </div>
-      </div>`;
+  /** Az eszköztár: Letöltés (Excel), Nyomtatás — a lista (keresés szerinti) egésze. */
+  function eszkoztarRajz(al) {
+    const slot = eszkoztar('allapot', { al, html:
+      '<button class="ib" id="al-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>' });
+    if (!slot) return;
+    slot.querySelector('#al-more').addEventListener('click', e => nyitMenu(e.currentTarget, [
+      { label: 'Letöltés (Excel)', fn: () => xlsx(kimenet()).catch(err => toast(`Az xlsx nem készült el: ${err.message}`, 'error')) },
+      { label: 'Nyomtatás', fn: () => nyomtat(kimenet()) },
+    ]));
   }
 
-  function renderBulk() {
-    const bar = document.getElementById('al-bulk');
-    if (!bar) return;
-    const n = kijelolt.length;
-    const egyUgy = n === 1 && !String(kijelolt[0]).startsWith('d:');
-    bar.innerHTML = `
-      <span class="rg-bulk-count">${n ? `<b>${n}</b> kijelölve`
-        : 'Kijelölés nélkül a lista (szűrt) egésze megy ki'}</span>
-      <button class="btn btn-ghost btn-sm" data-al="detail" ${egyUgy ? '' : 'disabled'}
-              title="Egy kijelölt ügy idővonala">Részletek</button>
-      <button class="btn btn-ghost btn-sm" data-al="xlsx">Xlsx</button>
-      <button class="btn btn-ghost btn-sm" data-al="print">Nyomtatás</button>
-      <button class="btn btn-ghost btn-sm" data-al="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
-  }
-
-  /** A kimenet sorai: a kijelöltek, kijelölés nélkül a szűrt lista — a látható oszlopokkal. */
+  /** A kimenet sorai: a keresésnek megfelelők, mind a nyolc oszloppal. */
   function kimenet() {
-    const v = picker.view();
-    const kell = new Set(kijelolt);
-    const rows = kell.size ? v.rows.filter(r => kell.has(r.__id)) : v.rows;
-    return { columns: v.columns, rows };
+    const q = kereses.trim().toLowerCase();
+    return { columns: OSZLOPOK, rows: sorok().filter(r => !q || r['Dolgozó'].toLowerCase().includes(q)) };
   }
 
-  function onBulk(ev) {
-    const b = ev.target.closest('[data-al]:not([disabled])');
-    if (!b || !picker) return;
-    switch (b.dataset.al) {
-      case 'clear':  picker.clearSelection(); kijelolt = []; renderBulk(); break;
-      case 'detail': reszletek(kijelolt[0]); break;
-      case 'xlsx':   xlsx(kimenet()).catch(e => toast(`Az xlsx nem készült el: ${e.message}`, 'error')); break;
-      case 'print':  nyomtat(kimenet()); break;
-    }
-  }
-
-  /** Csak olvasható idővonal: a `cases.write` hiányában szerkesztőgomb nincs benne. */
-  function reszletek(caseId) {
-    const u = safe(() => CaseRepo.get(caseId));
-    if (!u) { toast('Az ügy nem található.', 'error'); return; }
-    const emp = safe(() => EmployeeRepo.get(u.employeeId));
-    if (!emp || !Auth.ownsEmployee(emp)) { toast('Ez az ügy nem a te dolgozódé.', 'error'); return; }
+  /**
+   * Helyettesítés (D7: a fiókmenüből): a vezető a saját helyettesét maga állítja
+   * be (pl. szabadság előtt); a megadott időszakban ő is látja az ügyállást.
+   */
+  function helyettesAblak() {
+    const fiok = sajatFiok();
+    if (!fiok || !Auth.isLeader(fiok)) return;
+    const friss = Auth.get(fiok.id) || fiok;
     showDialog({
-      title: `${nev(emp)} — ${safe(() => CaseTypes.label(u.type)) || u.type}`,
-      body: `<div class="al-detail">${CaseTimeline.render(u, emp.fields || {})}</div>`,
-      footer: `<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
+      title: 'Helyettesítés',
+      body: `<p class="sv-intro">Távollétedre kijelölhetsz helyettest: a megadott időszakban ő is
+          látja a dolgozóid ügyállását.</p>${LeadersUI.deputyListHtml(friss)}`,
+      footer: `<button class="btn btn-ghost btn-sm" id="al-dep-add">Helyettes kijelölése…</button>
+        <button class="btn btn-primary btn-sm" data-zar>Bezárás</button>`,
     });
+    const doboz = document.querySelector('#dialog-overlay .dialog-box');
+    document.getElementById('al-dep-add').addEventListener('click', () => LeadersUI.openDeputyDialog(fiok.id, () => { helyettesAblak(); render(); }));
+    LeadersUI.bindDeputyDelete(doboz, () => { helyettesAblak(); render(); });
   }
 
   async function xlsx({ columns, rows }) {
@@ -290,11 +273,10 @@ const AllapotModule = (() => {
     }, 100);
   }
 
-  function ures(empDb) {
-    return `<div class="login-empty">${empDb === 0
-      ? 'Nincs hozzád rendelt dolgozó. Ha ez tévedés, a HR a „Közvetlen vezető” '
-        + 'mezőben tudja beállítani.'
-      : 'A dolgozóidhoz nincs rögzített ügy.'}</div>`;
+  function uresSzoveg(empDb) {
+    return empDb === 0
+      ? 'Nincs hozzád rendelt dolgozó. Ha ez tévedés, a HR a „Közvetlen vezető” mezőben tudja beállítani.'
+      : 'A dolgozóidhoz nincs rögzített ügy.';
   }
 
   // ── Állapot-kivonat kiírása (TERV-fiokok.md 3.4, 2. fázis) ────────────────
@@ -362,5 +344,5 @@ const AllapotModule = (() => {
     return { fajlok: db, sorok: [...perVezeto.values()].reduce((a, b) => a + b.length, 0) };
   }
 
-  return { init, render, sorok, kivonatKiir, KIVONAT_DIR, LEZART_NAPOK };
+  return { init, render, sorok, kivonatKiir, helyettesAblak, KIVONAT_DIR, LEZART_NAPOK };
 })();

@@ -617,6 +617,15 @@ function applyRole() {
     fb.title = szint ? `${nev} · ${szint}` : nev;
   }
 
+  // Helyettesítés (D7): a vezető fiókmenüjében
+  const hb = document.getElementById('helyettes-btn');
+  if (hb) {
+    let vez = false;
+    try { const v = Auth.viewer(); vez = !!v && Auth.isLeader(v); } catch { vez = false; }
+    hb.hidden = !vez;
+    hb.onclick = () => { document.getElementById('fiok-menu')?.hidePopover?.(); AllapotModule.helyettesAblak(); };
+  }
+
   // Kilépés gomb: csak belépett fióknál van értelme
   const lo = document.getElementById('logout-btn');
   if (lo) {
