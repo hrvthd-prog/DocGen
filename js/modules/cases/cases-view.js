@@ -88,12 +88,6 @@ const CasesModule = (() => {
       if (dlg && dlg.open) return;
       const a = document.activeElement;
       const gepel = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
-      // Ctrl+Enter: az akta fő gombja (mezőből is — a mező épp a gomb adata)
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-        const fo = container.querySelector('.cv-akta [data-fo]');
-        if (fo && !fo.disabled) { e.preventDefault(); fo.click(); }
-        return;
-      }
       if (e.key !== 'Escape' || gepel) return;
       if (state.lap === 'eh' && aktaUgy()) {
         e.preventDefault();
@@ -321,19 +315,7 @@ const CasesModule = (() => {
    * `jelolt` a kijelölt sorok halmaza (a többes kijelölés is ide tartozik).
    */
   function listaHtml(sorok, jelolt, ures, cimke) {
-    let html = '', utolso = null;
-    const db = new Map();
-    for (const s of sorok) db.set(s.csop, (db.get(s.csop) || 0) + 1);
-    // Csoportonként saját doboz: így a ragadó fejlécet a következő kitolja, nem takarja
-    for (const s of sorok) {
-      if (s.csop != null && s.csop !== utolso) {
-        html += `${utolso != null ? '</div>' : ''}<div role="group" aria-label="${escHtml(s.csop)}"><div class="gh" role="presentation">${escHtml(s.csop)}<span>${db.get(s.csop)}</span></div>`;
-        utolso = s.csop;
-      }
-      html += `<div class="row${s.cls ? ' ' + s.cls : ''}" role="option" id="r-${escHtml(s.id)}" data-sel="${escHtml(s.id)}"
-        aria-selected="${jelolt.has(s.id)}"><span class="t">${escHtml(s.t)}</span><span class="r ${s.rc || ''}">${escHtml(s.r || '')}</span><span class="s">${s.s || ''}</span></div>`;
-    }
-    if (utolso != null) html += '</div>';
+    const html = listaSorokHtml(sorok, jelolt);
     return `
       <div class="cv-lcol">
         <div class="cv-lkereso"><input type="search" id="cv-search" class="field-input"
@@ -1014,8 +996,7 @@ const CasesModule = (() => {
       const [a, b] = [ids.indexOf(state[kulcs]), ids.indexOf(id)].sort((x, y) => x - y);
       if (a >= 0) { halmaz.clear(); ids.slice(a, b + 1).forEach(i => halmaz.add(i)); }
     } else {
-      if (halmaz) halmaz.clear();
-      if (state[kulcs] === id && !state.nyitva) { state.nyitva = true; render(); return; }
+      if (halmaz && !e.enter) halmaz.clear();
       state[kulcs] = id;
       state.nyitva = true;
     }
@@ -1039,33 +1020,7 @@ const CasesModule = (() => {
     }
 
     // ── Lista: kattintás és billentyűk
-    const lst = q('#cv-lista');
-    if (lst) {
-      lst.addEventListener('click', e => {
-        const r = e.target.closest('.row[data-sel]');
-        if (r) valaszt(r.dataset.sel, e);
-      });
-      lst.addEventListener('keydown', e => {
-        const sorok = [...lst.querySelectorAll('.row[data-sel]')];
-        if (!sorok.length) return;
-        const most = lst.querySelector('.row[aria-selected="true"]');
-        const i = sorok.indexOf(most);
-        const lep = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: sorok.length - 1 }[e.key];
-        if (lep != null) {
-          e.preventDefault();
-          const cel = sorok[Math.max(0, Math.min(sorok.length - 1, lep))];
-          if (cel && cel !== most) valaszt(cel.dataset.sel, { shiftKey: e.shiftKey && state.nezet !== 'attekintes' });
-          return;
-        }
-        if (e.key === 'Enter' && !e.ctrlKey) {
-          e.preventDefault();
-          state.nyitva = true;
-          render();
-          const cel = container.querySelector('.cv-akta input:not([type=hidden]), .cv-akta [data-fo], .cv-akta button');
-          cel?.focus();
-        }
-      });
-    }
+    listaKezel(q('#cv-lista'), valaszt);
     q('#cv-empty-reset')?.addEventListener('click', () => {
       state.szuro = 'nyitott'; state.kereses = ''; state.tipusok.clear();
       render(); window.dispatchEvent(new Event('docgenNav'));

@@ -474,7 +474,9 @@ const TransfersView = (() => {
     state.kivalasztott = b.id;
     toast(pdfes && TransferRepo.all().length > db
       ? `✓ Új köteg: ${b.label} — a(z) ${pdfes.label} kötegből már PDF készült`
-      : `✓ Hozzáadva a(z) ${b.label} köteghez`, 'success');
+      : `✓ Hozzáadva a(z) ${b.label} köteghez`, 'success',
+      // D3: egy kattintással a köteghez (TERV-ux-d-asztali.md 3.: „Díj a kötegbe → köteg”)
+      { open: { label: 'Megnyitás', fn: () => document.querySelector('.nav-i[data-nav="atutal"]')?.click() } });
     return b;
   }
 

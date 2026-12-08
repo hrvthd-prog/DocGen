@@ -172,6 +172,12 @@ document.addEventListener('keydown', e => {
     if (cel) { e.preventDefault(); navValt(cel); }
     return;
   }
+  // Ctrl+Enter: az akta fő gombja (mezőből is — a mező épp a gomb adata; D3–D4)
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) {
+    const fo = document.querySelector('.tab-content.active .cv-akta [data-fo]');
+    if (fo && !fo.disabled) { e.preventDefault(); fo.click(); }
+    return;
+  }
   // Ctrl+\: oldalsáv
   if (e.ctrlKey && !e.altKey && e.key === '\\') { e.preventDefault(); document.body.classList.toggle('sb-alt'); return; }
   // Ctrl+I: Iratok (D5-ig a Dokumentumok fül)
@@ -412,6 +418,58 @@ window.nyitMenu = function(gomb, elemek) {
   m.style.left = Math.max(8, Math.min(innerWidth - mr.width - 8, r.right - mr.width)) + 'px';
   m.style.top = (r.bottom + mr.height + 8 > innerHeight ? Math.max(8, r.top - mr.height - 4) : r.bottom + 4) + 'px';
   m.querySelector('button:not([disabled])')?.focus();
+};
+
+/**
+ * Csoportosított lista sorai (D3–D7: Ügyek, Hosszabbítások, Ügyállás).
+ * `sorok`: [{ id, csop, t, r, rc, s (kész HTML) }]; `jelolt`: a kijelölt id-k.
+ * Csoportonként saját doboz: így a ragadó fejlécet a következő kitolja, nem takarja.
+ */
+window.listaSorokHtml = function(sorok, jelolt) {
+  let html = '', utolso = null;
+  const db = new Map();
+  for (const s of sorok) db.set(s.csop, (db.get(s.csop) || 0) + 1);
+  for (const s of sorok) {
+    if (s.csop != null && s.csop !== utolso) {
+      html += `${utolso != null ? '</div>' : ''}<div role="group" aria-label="${escHtml(s.csop)}"><div class="gh" role="presentation">${escHtml(s.csop)}<span>${db.get(s.csop)}</span></div>`;
+      utolso = s.csop;
+    }
+    html += `<div class="row" role="option" id="r-${escHtml(s.id)}" data-sel="${escHtml(s.id)}"
+      aria-selected="${jelolt.has(s.id)}"><span class="t">${escHtml(s.t)}</span><span class="r ${s.rc || ''}">${escHtml(s.r || '')}</span><span class="s">${s.s || ''}</span></div>`;
+  }
+  return utolso != null ? html + '</div>' : html;
+};
+
+/**
+ * A lista kattintása és billentyűi: ↑↓ Home End léptet (Shift: tartomány),
+ * Enter az akta első mezőjére/gombjára visz. `valaszt(id, {ctrlKey, shiftKey})`.
+ */
+window.listaKezel = function(lst, valaszt) {
+  if (!lst) return;
+  lst.addEventListener('click', e => {
+    const r = e.target.closest('.row[data-sel]');
+    if (r) valaszt(r.dataset.sel, e);
+  });
+  lst.addEventListener('keydown', e => {
+    const sorok = [...lst.querySelectorAll('.row[data-sel]')];
+    if (!sorok.length) return;
+    const most = lst.querySelector('.row[aria-selected="true"]');
+    const i = sorok.indexOf(most);
+    const lep = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: sorok.length - 1 }[e.key];
+    if (lep != null) {
+      e.preventDefault();
+      const cel = sorok[Math.max(0, Math.min(sorok.length - 1, lep))];
+      if (cel && cel !== most) valaszt(cel.dataset.sel, { shiftKey: e.shiftKey });
+      return;
+    }
+    if (e.key === 'Enter' && !e.ctrlKey && most) {
+      e.preventDefault();
+      valaszt(most.dataset.sel, { enter: true });
+      // A választás újrarajzolhat: a friss aktát keressük, nem a régi DOM-ot
+      const akta = document.querySelector('.tab-content.active .cv-akta');
+      akta?.querySelector('input:not([type=hidden]), select, textarea, [data-fo], button:not(.akta-back)')?.focus();
+    }
+  });
 };
 
 window.closeDialog = function() {

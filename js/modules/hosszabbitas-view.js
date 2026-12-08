@@ -18,7 +18,7 @@ const HosszabbitasModule = (() => {
 
   let container = null;
   const pickerek = {};
-  const kijelolt = { var: [], igen: [], nem: [], naplo: [] };
+  const kijelolt = { naplo: [] };   // csak a Napló tábla (a többi lista + akta, D4)
   let korabbiak = false;
 
   const DONT = { igen: 'Hosszabbít', nem: 'Nem hosszabbít' };
@@ -80,81 +80,115 @@ const HosszabbitasModule = (() => {
     if (lathat() && Hosszabbitas.indulaskorNyit(olvasatlan())) osszesito();
   }
 
-  // ── Fül ────────────────────────────────────────────────────────────────────
+  // ── Fül: lista + akta (TERV-ux-d-asztali.md D4) ─────────────────────────────
+  // Szegmens az eszköztárban: Döntésre vár (sáv = csoportfejléc) | Döntések |
+  // Adatminőség | Napló (az utóbbi kettő csak a HR-nek). A döntés az aktában van:
+  // kapcsoló (alap: Hosszabbít), a mezők, Rögzítés — utána a következő dolgozó jön.
+  let mod = 'var';                         // var | dontes | minoseg | naplo
+  const sel = { var: null, dontes: null };
+  let nyitva = false;                      // keskeny ablakban az akta látszik
+
+  function savTart() {
+    const h = Hosszabbitas.hatarok();
+    return { tajekoztato: `${h.lista}–${h.tajekoztato}`, kozeleg: `${h.tajekoztato - 1}–${h.kozeleg}`,
+      esedekes: `${h.kozeleg - 1}–${h.esedekes}`, kesesben: `${h.esedekes - 1}–${h.kesesben}`,
+      utolso: `${h.kesesben - 1}–${h.utolso}`, vismaior: `${h.utolso - 1}–${h.vismaior}`,
+      nemadhato: `${h.vismaior - 1}–0`, lejart: '< 0' };
+  }
+
+  function eszkoztarRajz(al) {
+    const szeg = [['var', 'Döntésre vár'], ['dontes', 'Döntések']]
+      .concat(mindent() ? [['minoseg', 'Adatminőség'], ['naplo', 'Napló']] : []);
+    const slot = eszkoztar('hosszabbitas', { al, html: `
+      <div class="tseg" role="group" aria-label="Nézet">${szeg.map(([k, l]) =>
+        `<button type="button" data-hmod="${k}" aria-pressed="${mod === k}">${l}</button>`).join('')}</div>
+      ${mod === 'var' || mod === 'dontes' ? '<button class="ib" id="hs-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>' : ''}` });
+    if (!slot) return;
+    slot.querySelectorAll('[data-hmod]').forEach(b => b.addEventListener('click', () => { mod = b.dataset.hmod; nyitva = false; render(); }));
+    slot.querySelector('#hs-more')?.addEventListener('click', e => nyitMenu(e.currentTarget, [
+      ...(mod === 'dontes' ? [{ label: (korabbiak ? '✓ ' : '  ') + 'Korábbi körök is', fn: () => { korabbiak = !korabbiak; render(); } }, '-'] : []),
+      { label: 'Letöltés (Excel)', fn: () => xlsx(cimMost(), kimenetMost()).catch(er => toast(`Az xlsx nem készült el: ${er.message}`, 'error')) },
+      { label: 'Nyomtatás', fn: () => nyomtat(cimMost(), kimenetMost()) },
+    ]));
+  }
+  const cimMost = () => mod === 'var' ? CIM.var : 'Döntések';
+  function kimenetMost() {
+    const f = fiok(), ma = Auth.today();
+    const vis = mindent() ? null : ['K2', 'HRBP', 'Törzsszám'];
+    const szur = cols => cols.filter(c => !(vis || []).includes(c));
+    return mod === 'var'
+      ? { columns: szur(VAR_OSZLOPOK), rows: Hosszabbitas.dontesreVar(f, ma).map(varSor) }
+      : { columns: szur(['Döntés', ...DONTES_OSZLOPOK]), rows: Hosszabbitas.dontesek(f, { ma, korabbiak })
+          .map(x => Object.assign({ 'Döntés': DONT[x.kor.dontes.dontes] }, dontesSor(x))) };
+  }
+
   function render() {
     if (!container) return;
     for (const k of Object.keys(pickerek)) { safe(() => pickerek[k].destroy()); delete pickerek[k]; }
     if (!lathat()) { container.innerHTML = ''; return; }
+    if (!mindent() && (mod === 'minoseg' || mod === 'naplo')) mod = 'var';
 
     const f = fiok();
     const ma = Auth.today();
-    const varo = Hosszabbitas.dontesreVar(f, ma);
-    const dontesek = Hosszabbitas.dontesek(f, { ma, korabbiak });
-    const igen = dontesek.filter(d => d.kor.dontes.dontes === 'igen');
-    const nem  = dontesek.filter(d => d.kor.dontes.dontes === 'nem');
     const serult = Hosszabbitas.serult();
+    const hiba = serult ? `<div class="hs-alert">A döntésnapló (<code>${escHtml(Hosszabbitas.FILENAME)}</code>)
+      nem olvasható: ${escHtml(serult.message)}. Amíg ez fennáll, döntést nem lehet
+      rögzíteni — szólj az adminnak.</div>` : '';
+    const listaFokusz = document.activeElement && document.activeElement.id === 'hs-lista';
 
-    container.innerHTML = `
-      <div class="workspace">
-        <div class="workspace-col">
-          ${serult ? `<div class="hs-alert">A döntésnapló (<code>${escHtml(Hosszabbitas.FILENAME)}</code>)
-            nem olvasható: ${escHtml(serult.message)}. Amíg ez fennáll, döntést nem lehet
-            rögzíteni — szólj az adminnak.</div>` : ''}
-          <div class="ws-card">
-            <div class="ws-card-header">
-              <span class="ws-card-title">Döntésre vár</span>
-              <span class="rg-count">${varo.length} dolgozó</span>
-            </div>
-            <div class="ws-card-body">
-              <p class="sv-intro">${bevezeto()}</p>
-              ${jelmagyarazat(varo.map(varSor))}
-              ${varo.length ? `<div id="hs-var"></div><div class="rg-bulk" id="hs-var-bulk"></div>`
-                : '<div class="login-empty">Nincs döntésre váró dolgozó.</div>'}
-            </div>
+    if (mod === 'minoseg' || mod === 'naplo') {
+      eszkoztarRajz(mod === 'naplo' ? `${Hosszabbitas.osszes().length} esemény` : '');
+      container.innerHTML = `<div class="hs-page">${hiba}${mod === 'minoseg' ? adatminosegKartya(ma) : `
+        <div class="ws-card">
+          <div class="ws-card-body">
+            <p class="sv-intro">Minden esemény, csak hozzáfűzve: ki, mikor, milyen minőségben,
+              miről mire, melyik lejáratra és melyik sávban döntött. Nem törölhető.</p>
+            ${Hosszabbitas.osszes().length ? '<div id="hs-naplo"></div><div class="rg-bulk" id="hs-naplo-bulk"></div>'
+              : '<div class="login-empty">Még nincs bejegyzés.</div>'}
           </div>
-          <div class="ws-card">
-            <div class="ws-card-header">
-              <span class="ws-card-title">Döntések</span>
-              <label class="check-row hs-korabbi"><input type="checkbox" id="hs-korabbi"
-                ${korabbiak ? 'checked' : ''}><span>Korábbi körök is</span></label>
-            </div>
-            <div class="ws-card-body">
-              <div class="hs-szakasz hs-szakasz--igen">✔ Hosszabbít — ${igen.length}</div>
-              ${igen.length ? `<div id="hs-igen"></div><div class="rg-bulk" id="hs-igen-bulk"></div>`
-                : '<div class="login-empty">Nincs ilyen döntés.</div>'}
-              <div class="hs-szakasz hs-szakasz--nem">✖ Nem hosszabbít — ${nem.length}</div>
-              ${nem.length ? `<div id="hs-nem"></div><div class="rg-bulk" id="hs-nem-bulk"></div>`
-                : '<div class="login-empty">Nincs ilyen döntés.</div>'}
-            </div>
-          </div>
-          ${mindent() ? adatminosegKartya(ma) : ''}
-          ${mindent() ? `
-          <div class="ws-card">
-            <div class="ws-card-header">
-              <span class="ws-card-title">Teljes napló</span>
-              <span class="rg-count">${Hosszabbitas.osszes().length} esemény</span>
-            </div>
-            <div class="ws-card-body">
-              <p class="sv-intro">Minden esemény, csak hozzáfűzve: ki, mikor, milyen minőségben,
-                miről mire, melyik lejáratra és melyik sávban döntött. Nem törölhető.</p>
-              ${Hosszabbitas.osszes().length ? `<div id="hs-naplo"></div><div class="rg-bulk" id="hs-naplo-bulk"></div>`
-                : '<div class="login-empty">Még nincs bejegyzés.</div>'}
-            </div>
-          </div>` : ''}
+        </div>`}</div>`;
+      if (mod === 'naplo') tabla('naplo', Hosszabbitas.osszes().reverse().map(naploSor), NAPLO_OSZLOPOK, null);
+      container.querySelectorAll('[data-hs-emp]').forEach(el =>
+        el.addEventListener('click', () => elozmeny(el.dataset.hsEmp)));
+      return;
+    }
+
+    let sorok, akta = '', al;
+    if (mod === 'var') {
+      const varo = Hosszabbitas.dontesreVar(f, ma);
+      const tart = savTart();
+      sorok = varo.map(a => ({ id: a.emp.id, a, csop: `${Hosszabbitas.savLabel(a.sav)} · ${tart[a.sav] || ''} nap`,
+        t: Hosszabbitas.nev(a.emp), r: a.napok < 0 ? `${-a.napok} napja lejárt` : `${a.napok} nap`,
+        rc: a.napok < 0 ? 'late' : a.napok <= 44 ? 'soon' : '',
+        s: escHtml([`Lejár: ${a.lejarat}`, `K2: ${Hosszabbitas.k2Of(a.emp) || '—'}`, ...jelzesek(a)].join(' · ')) }));
+      al = `${varo.length} döntésre vár`;
+    } else {
+      const dontesek = Hosszabbitas.dontesek(f, { ma, korabbiak });
+      sorok = dontesek.map(x => { const d = x.kor.dontes; return { id: `${x.emp.id}|${d.id}`, x,
+        csop: d.dontes === 'igen' ? 'Hosszabbít' : 'Nem hosszabbít', t: Hosszabbitas.nev(x.emp),
+        r: ido(d.at).slice(0, 10), rc: '', s: escHtml(`${kiRogzitette(d)}${x.aktualis ? '' : ' · lezárt kör'} · ${Hosszabbitas.ugyAllasa(x.emp, x.kor)}`) }; })
+        .sort((p, q) => (p.csop === q.csop ? 0 : p.csop === 'Hosszabbít' ? -1 : 1));
+      al = `${dontesek.length} döntés${korabbiak ? ' (a korábbi körökkel)' : ''}`;
+    }
+    if (!sorok.some(s => s.id === sel[mod])) sel[mod] = sorok.length ? sorok[0].id : null;
+    const s = sorok.find(x => x.id === sel[mod]);
+    if (s) akta = mod === 'var' ? varAktaHtml(s.a) : dontesAktaHtml(s.x);
+    eszkoztarRajz(al);
+
+    container.innerHTML = `${hiba}<div class="cv-split${nyitva ? ' open' : ''}">
+      <div class="cv-lcol">
+        <div class="cv-lista" id="hs-lista" role="listbox" tabindex="0" aria-label="${mod === 'var' ? 'Döntésre vár' : 'Döntések'}"
+             ${s ? `aria-activedescendant="r-${escHtml(s.id)}"` : ''}>
+          ${listaSorokHtml(sorok, new Set([sel[mod]])) || `<div class="empty-l">${mod === 'var'
+            ? 'Nincs döntésre váró dolgozó.' : 'Még nincs döntés ebben a körben.'}</div>`}
         </div>
-      </div>`;
-
-    const vis = mindent() ? null : ['K2', 'HRBP', 'Törzsszám'];
-    // A sor semleges; a sáv címkeként a saját cellájában, ≤ 44 napnál félkövér nap (A5b)
-    tabla('var', varo.map(varSor), VAR_OSZLOPOK, vis,
-      r => `hs-sav--${r.__sav}${Number(r['Hátralévő nap']) <= 44 ? ' hs-kozel' : ''}`);
-    tabla('igen', igen.map(dontesSor), DONTES_OSZLOPOK, vis, dontesOsztaly);
-    tabla('nem', nem.map(dontesSor), DONTES_OSZLOPOK, vis, dontesOsztaly);
-    if (mindent()) tabla('naplo', Hosszabbitas.osszes().reverse().map(naploSor), NAPLO_OSZLOPOK, null);
-    const kb = document.getElementById('hs-korabbi');
-    if (kb) kb.addEventListener('change', () => { korabbiak = kb.checked; render(); });
-    container.querySelectorAll('[data-hs-emp]').forEach(el =>
-      el.addEventListener('click', () => elozmeny(el.dataset.hsEmp)));
+      </div>
+      <div class="cv-akta"><div class="akta">${akta || `<p class="empty-l">${mod === 'var' ? bevezeto() : 'Válassz a listából.'}</p>`}</div></div>
+    </div>`;
+    bindAkta();
+    const lst = container.querySelector('#hs-lista');
+    listaKezel(lst, id => { sel[mod] = id; nyitva = true; render(); });
+    if (listaFokusz && lst) { lst.focus({ preventScroll: true }); lst.querySelector('.row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }
   }
 
   function bevezeto() {
@@ -163,21 +197,130 @@ const HosszabbitasModule = (() => {
         lejár, és az aktuális körben még nincs K2-döntése. A K2 a <b>„K2”</b> mezőből jön.`;
     }
     return `Azok a dolgozók, akiknek K2-je vagy közvetlen vezetője vagy (és akiket ma
-      helyettesítesz). <b>Dönteni K2-ként</b> tudsz: jelöld ki a sort, majd <b>Döntés…</b>
-      (vagy dupla kattintás). A döntés naplózva van, és bármikor módosítható.`;
+      helyettesítesz). Dönteni K2-ként tudsz. A döntés naplózva van, és bármikor módosítható.`;
   }
 
-  /** Egy sorban, csak a listában látott sávokkal (A5b). */
-  function jelmagyarazat(sorok = []) {
-    const latott = new Set(sorok.map(r => r.__sav));
-    const h = Hosszabbitas.hatarok();
-    const tart = { tajekoztato: `${h.lista}–${h.tajekoztato}`, kozeleg: `${h.tajekoztato - 1}–${h.kozeleg}`,
-      esedekes: `${h.kozeleg - 1}–${h.esedekes}`, kesesben: `${h.esedekes - 1}–${h.kesesben}`,
-      utolso: `${h.kesesben - 1}–${h.utolso}`, vismaior: `${h.utolso - 1}–${h.vismaior}`,
-      nemadhato: `${h.vismaior - 1}–0`, lejart: '< 0' };
-    return `<div class="hs-legend">${Hosszabbitas.SAVOK.filter(s => latott.has(s.key)).map(s =>
-      `<span class="hs-chip hs-sav--${s.key}" title="${tart[s.key]} nap">${escHtml(s.label)}
-        <small>${tart[s.key]}</small></span>`).join('')}</div>`;
+  const kv = (k, v, cls = '') => `<div class="kv"><span class="lab">${k}</span><span class="v ${cls}">${v}</span></div>`;
+  function aktaFej(emp, al) {
+    const nev = Hosszabbitas.nev(emp);
+    return `<button type="button" class="ib akta-back" data-hs-back><svg class="i"><use href="#i-back"/></svg>Lista</button>
+      <div class="akta-fej"><span class="mono">${escHtml(DocgenKeret.monogram(nev))}</span><div>
+        <h2>${escHtml(nev)}</h2><p>${al}</p></div></div>`;
+  }
+
+  /** Mező a döntés-űrlapon (a beállított mezők: indoklás, …). */
+  function aktaMezo(m, kotelezo) {
+    const id = `hs-m-${m.key}`;
+    const cim = `${escHtml(m.label)}${kotelezo ? ' <small>(kötelező)</small>' : ''}`;
+    if (m.type === 'textarea') return `<textarea class="note" id="${id}" aria-label="${escHtml(m.label)}"
+      placeholder="${escHtml(m.label)}${kotelezo ? ' — kötelező' : ' (nem kötelező)'}"></textarea>`;
+    if (m.type === 'checkbox') return `<label class="chk"><input type="checkbox" id="${id}"> ${cim}</label>`;
+    const input = m.type === 'enum'
+      ? `<select class="in" id="${id}"><option value="">—</option>${m.options.map(o => `<option>${escHtml(o)}</option>`).join('')}</select>`
+      : `<input class="in" id="${id}" type="${m.type === 'date' ? 'date' : 'text'}">`;
+    return `<div class="kv"><label class="lab" for="${id}">${cim}</label>${input}</div>`;
+  }
+
+  function varAktaHtml(a) {
+    const emp = a.emp;
+    const mn = Hosszabbitas.minoseg(fiok(), emp);
+    const all = Hosszabbitas.allapot(emp);
+    const fut = !!(all.dontes && all.ugy);
+    const nezet = !!(Auth.viewingAs && Auth.viewingAs());
+    const j = jelzesek(a);
+    return aktaFej(emp, escHtml(`Tartózkodási engedély · törzsszám: ${Hosszabbitas.torzsszam(emp) || '—'}`)) +
+      `<div class="due ${a.napok < 0 ? 'late' : a.napok <= 44 ? 'soon' : ''}" style="margin-top:16px"><svg class="i"><use href="#i-${a.napok < 0 ? 'alert' : 'clock'}"/></svg>
+        <b>${a.napok < 0 ? `${-a.napok} napja lejárt` : `${a.napok} nap múlva lejár`}</b>· ${escHtml(a.lejarat)} · ${escHtml(Hosszabbitas.savLabel(a.sav))}</div>
+      <div style="height:18px"></div>
+      ${j.length ? `<div class="note-box warn">${escHtml(j.join(' · '))}</div>` : ''}
+      <div class="grp-t"><span>Felelősök</span></div>
+      <div class="group">${kv('Közvetlen vezető', escHtml(Hosszabbitas.vezetoOf(emp) || '—'))}${kv('K2', escHtml(Hosszabbitas.k2Of(emp) || '—'))}
+        ${kv('HRBP', escHtml(String((emp.fields || {}).hr_hrbp || '—')))}
+        ${a.utolsoJegyzet ? kv('Utolsó jegyzet', escHtml(`${a.utolsoJegyzet.szoveg} (${a.utolsoJegyzet.rogzitette})`)) : ''}</div>
+      ${!mn ? `<div class="note-box">A döntés a K2-é (${escHtml(Hosszabbitas.k2Of(emp) || 'nincs megadva')}). Ha megszületik, a hosszabbítási ügy indítása a Teendők között jelenik meg.</div>
+        <div class="acts" style="margin-top:0"><button class="btn" type="button" data-hs-elozmeny>Előzmény</button></div>` : `
+      ${mn !== 'k2' ? `<div class="note-box">${mn === 'helyettes'
+        ? `<b>${escHtml(Hosszabbitas.k2Of(emp))}</b> helyetteseként döntesz.`
+        : `HRBP-ként <b>${escHtml(Hosszabbitas.k2Of(emp) || '(nincs K2)')}</b> nevében rögzítesz. A K2 értesítést kap róla.`}</div>` : ''}
+      <div class="grp-t"><span>Hosszabbítjuk az engedélyét?</span></div>
+      <div class="group">
+        <div class="seg" role="radiogroup" aria-label="Döntés">
+          <input type="radio" name="hs-dontes" id="hs-d-igen" value="igen" checked><label for="hs-d-igen">Hosszabbít</label>
+          <input type="radio" name="hs-dontes" id="hs-d-nem" value="nem"><label for="hs-d-nem">Nem hosszabbít</label>
+        </div>
+        ${mn === 'hrbp' ? `<div class="kv"><label class="lab" for="hs-forras">Forrás</label><select class="in" id="hs-forras"><option value="">—</option>
+          ${Hosszabbitas.FORRASOK.map(x => `<option>${escHtml(x)}</option>`).join('')}</select></div>
+          <div class="kv"><label class="lab" for="hs-forras-megj">A forrás megjegyzése</label><input class="in" id="hs-forras-megj" placeholder="pl. e-mail, 11. 04."></div>` : ''}
+        ${Hosszabbitas.mezok().map(m => aktaMezo(m, m.kotelezo || (m.key === 'indoklas' && fut))).join('')}
+      </div>
+      <div class="acts" style="margin-top:-10px">
+        <button class="btn btn-primary" type="button" data-fo title="Ctrl+Enter" ${nezet || Hosszabbitas.serult() ? 'disabled' : ''}>Rögzítés</button>
+        <button class="btn" type="button" data-hs-jegyzet ${nezet ? 'disabled' : ''}>Jegyzet…</button>
+        <button class="btn" type="button" data-hs-elozmeny>Előzmény</button>
+      </div>
+      <p class="hint">${nezet ? 'Nézet módban döntést nem rögzíthetsz — a saját nézetedben igen. '
+        : ''}A döntés a naplóba kerül (a HR is látja), és a következő dolgozó jön. Később módosítható: új sor a naplóban.</p>`}`;
+  }
+
+  function dontesAktaHtml(x) {
+    const d = x.kor.dontes;
+    const mn = Hosszabbitas.minoseg(fiok(), x.emp);
+    const nyitott = Hosszabbitas.osszes().filter(e => e.empId === x.emp.id && Hosszabbitas.nyugtazando(e) && !Hosszabbitas.nyugtazva(e.id));
+    return aktaFej(x.emp, escHtml(`Tartózkodási engedély · lejárat a döntéskor: ${d.lejarat || '—'}`)) +
+      `<div style="height:18px"></div>
+      ${nyitott.length ? '<div class="note-box warn">Nyugtázandó módosítás — az Előzményben vehető tudomásul.</div>' : ''}
+      <div class="group">${kv('Döntés', `<b>${DONT[d.dontes]}</b>`)}${kv('Rögzítette', escHtml(`${kiRogzitette(d)}, ${ido(d.at)}`))}
+        ${x.kor.modositasok ? kv('Módosítva', `${x.kor.modositasok}×`) : ''}
+        ${kv('Ügy állása', escHtml(Hosszabbitas.ugyAllasa(x.emp, x.kor)))}
+        ${(d.mezok || {}).indoklas ? kv('Indoklás', escHtml(d.mezok.indoklas)) : ''}
+        ${kv('Sáv a döntéskor', escHtml(Hosszabbitas.savLabel(d.sav)))}
+        ${x.aktualis ? '' : kv('Kör', 'lezárt')}</div>
+      <div class="acts" style="margin-top:0">
+        ${mn && x.aktualis ? '<button class="btn" type="button" data-hs-modosit>Döntés módosítása…</button><button class="btn" type="button" data-hs-jegyzet>Jegyzet…</button>' : ''}
+        <button class="btn" type="button" data-hs-elozmeny>Előzmény</button>
+      </div>`;
+  }
+
+  function aktaEmp() {
+    if (mod === 'var') return EmployeeRepo.get(sel.var);
+    return sel.dontes ? EmployeeRepo.get(String(sel.dontes).split('|')[0]) : null;
+  }
+
+  function bindAkta() {
+    const q = s => container.querySelector(s);
+    const emp = aktaEmp();
+    q('[data-hs-back]')?.addEventListener('click', () => { nyitva = false; render(); q('#hs-lista')?.focus(); });
+    q('[data-hs-elozmeny]')?.addEventListener('click', () => emp && elozmeny(emp.id));
+    q('[data-hs-jegyzet]')?.addEventListener('click', () => emp && jegyzetAblak(emp.id));
+    q('[data-hs-modosit]')?.addEventListener('click', () => emp && dontesAblak(emp.id));
+    q('[data-fo]')?.addEventListener('click', () => emp && dontesAktabol(emp.id));
+  }
+
+  /** Rögzítés az aktából; siker után a lista következő dolgozója nyílik. */
+  async function dontesAktabol(empId) {
+    const q = s => container.querySelector(s);
+    const valasz = q('input[name="hs-dontes"]:checked');
+    const mezok = {};
+    for (const m of Hosszabbitas.mezok()) {
+      const el = q(`#hs-m-${m.key}`);
+      if (el) mezok[m.key] = m.type === 'checkbox' ? el.checked : el.value;
+    }
+    const fs = q('#hs-forras');
+    const forras = fs && fs.value ? { tipus: fs.value, megj: q('#hs-forras-megj').value } : null;
+    const ids = [...container.querySelectorAll('#hs-lista .row[data-sel]')].map(r => r.dataset.sel);
+    const kov = ids[ids.indexOf(empId) + 1] || ids[ids.indexOf(empId) - 1] || null;
+    const gomb = q('[data-fo]');
+    gomb.disabled = true;
+    try {
+      await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
+      sel.var = kov;
+      toast(`Rögzítve: ${Hosszabbitas.nev(EmployeeRepo.get(empId))} — ${DONT[valasz.value]}`, 'success',
+        { open: { label: 'Előzmény', fn: () => elozmeny(empId) } });
+      render();
+    } catch (e) {
+      gomb.disabled = false;
+      toast(e.message, 'error');
+    }
   }
 
   // ── Táblák ─────────────────────────────────────────────────────────────────
@@ -237,10 +380,6 @@ const HosszabbitasModule = (() => {
     };
   }
 
-  function dontesOsztaly(r) {
-    return [r.__mod ? 'hs-mod' : '', r.__eros ? 'hs-eros' : ''].filter(Boolean).join(' ');
-  }
-
   function naploSor(e) {
     return {
       __id: e.id, __emp: e.empId,
@@ -259,7 +398,7 @@ const HosszabbitasModule = (() => {
     };
   }
 
-  function tabla(kulcs, rows, oszlopok, rejtett, rowClass = null) {
+  function tabla(kulcs, rows, oszlopok, rejtett) {
     const box = document.getElementById(`hs-${kulcs}`);
     if (!box || !rows.length) return;
     pickerek[kulcs] = ClientPicker.inline({
@@ -268,12 +407,10 @@ const HosszabbitasModule = (() => {
       columnTypes: { 'Hátralévő nap': 'number', 'Nap': 'number' },
       rowKey: r => r.__id,
       storageKey: Settings.userKey(`docgen-hossz-${kulcs}`),
-      rowClass: rowClass || undefined,
       // Egyszerű módban az eszköztár csak kereső (A5b)
       egyszeru: !Auth.can('ui.expert'),
       onSelectionChange: keys => { kijelolt[kulcs] = keys; bulk(kulcs); },
-      onRowOpen: r => (kulcs === 'var' && Hosszabbitas.minoseg(fiok(), EmployeeRepo.get(r.__emp)))
-        ? dontesAblak(r.__emp) : elozmeny(r.__emp),
+      onRowOpen: r => elozmeny(r.__emp),
     });
     kijelolt[kulcs] = pickerek[kulcs].selectedKeys();
     bulk(kulcs);
@@ -292,34 +429,13 @@ const HosszabbitasModule = (() => {
     if (!bar) return;
     const n = kijelolt[kulcs].length;
     const emp = egyEmp(kulcs);
-    // Letiltás indoklással (3.3): jog nélkül nincs gomb; nézet módban letiltva,
-    // kiírt okkal; hiányzó kijelölésnél kattintható, és megmondja, mi kell.
-    const dontJog = Auth.can('renewals.decide') || Auth.can('renewals.decide.own');
-    const nezet = !!(Auth.viewingAs && Auth.viewingAs());
     bar.innerHTML = `
       <span class="rg-bulk-count">${n ? `<b>${n}</b> kijelölve`
         : 'Kijelölés nélkül a lista (szűrt) egésze megy ki'}</span>
-      ${kulcs !== 'naplo' && dontJog ? `
-        <button class="btn btn-primary btn-sm" data-hs="dont" ${nezet ? 'disabled' : ''}
-          aria-describedby="hs-${kulcs}-hiany">Döntés…</button>
-        <button class="btn btn-ghost btn-sm" data-hs="jegyzet" ${nezet ? 'disabled' : ''}
-          aria-describedby="hs-${kulcs}-hiany">Jegyzet…</button>` : ''}
       <button class="btn btn-ghost btn-sm" data-hs="elozmeny" ${emp ? '' : 'disabled'}>Előzmény</button>
       <button class="btn btn-ghost btn-sm" data-hs="xlsx">Xlsx</button>
       <button class="btn btn-ghost btn-sm" data-hs="print">Nyomtatás</button>
-      <button class="btn btn-ghost btn-sm" data-hs="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>
-      <span class="hiany-sor" id="hs-${kulcs}-hiany" aria-live="polite">${nezet && dontJog && kulcs !== 'naplo'
-        ? 'Nézet módban döntést nem rögzíthetsz — a saját nézetedben igen.' : ''}</span>`;
-  }
-
-  /** Miért nem dönthet most? Üres szöveg = dönthet. */
-  function dontesHiany(kulcs) {
-    const emp = egyEmp(kulcs);
-    if (!emp) return kijelolt[kulcs].length > 1
-      ? 'Egyszerre egy dolgozóról dönthetsz: jelölj ki egyet.'
-      : 'Hiányzik: egy kijelölt dolgozó (kattints a sorára).';
-    if (!Hosszabbitas.minoseg(fiok(), emp)) return 'Erről a dolgozóról nem te döntesz: a K2-je vagy a helyettese dönt.';
-    return '';
+      <button class="btn btn-ghost btn-sm" data-hs="clear" ${n ? '' : 'disabled'}>Kijelölés törlése</button>`;
   }
 
   function kimenet(kulcs) {
@@ -328,21 +444,13 @@ const HosszabbitasModule = (() => {
     return { columns: v.columns, rows: kell.size ? v.rows.filter(r => kell.has(r.__id)) : v.rows };
   }
 
-  const CIM = { var: 'Döntésre vár', igen: 'Hosszabbít', nem: 'Nem hosszabbít', naplo: 'Döntésnapló' };
+  const CIM = { var: 'Döntésre vár', naplo: 'Döntésnapló' };
 
   function onBulk(kulcs, ev) {
     const b = ev.target.closest('[data-hs]:not([disabled])');
     if (!b) return;
     const emp = egyEmp(kulcs);
-    if (b.dataset.hs === 'dont' || b.dataset.hs === 'jegyzet') {
-      const ok = dontesHiany(kulcs);
-      const h = document.getElementById(`hs-${kulcs}-hiany`);
-      if (h) h.textContent = ok;
-      if (ok) return;
-    }
     switch (b.dataset.hs) {
-      case 'dont':     if (emp) dontesAblak(emp.id); break;
-      case 'jegyzet':  if (emp) jegyzetAblak(emp.id); break;
       case 'elozmeny': if (emp) elozmeny(emp.id); break;
       case 'clear':    pickerek[kulcs].clearSelection(); kijelolt[kulcs] = []; bulk(kulcs); break;
       case 'xlsx':     xlsx(CIM[kulcs], kimenet(kulcs)).catch(e => toast(`Az xlsx nem készült el: ${e.message}`, 'error')); break;
