@@ -75,6 +75,35 @@ test('monogram', () => {
   assertEq(K.monogram(''), '');
 });
 
+console.log('\n[Rugó (D2)]');
+function idoGep(reduced = false) {
+  let t = 0, sor = [];
+  return { reduced, raf: f => { sor.push(f); return sor.length; }, caf: () => { sor = []; }, now: () => t,
+    fut(ms) { while (sor.length && t < ms) { t += 16; const f = sor.shift(); f(t); } } };
+}
+test('a célra áll be, és a végén kész jelzést ad', () => {
+  const g = idoGep(); let utolso = null, kesz = false;
+  const s = K.Spring(0, (x, k) => { utolso = x; kesz = k; }, {}, g);
+  s.to(1); g.fut(3000);
+  assertEq([utolso, kesz], [1, true]);
+});
+test('mozgás közben új cél: onnan folytatja, nem ugrik', () => {
+  const g = idoGep(); const xs = [];
+  const s = K.Spring(0, x => xs.push(x), {}, g);
+  s.to(1); g.fut(100);
+  const kozben = s.value;
+  s.to(0); g.fut(116);
+  if (!(kozben > 0 && Math.abs(xs[xs.length - 1] - kozben) < .2)) throw new Error(`ugrás: ${kozben} → ${xs[xs.length - 1]}`);
+  g.fut(4000);
+  assertEq(s.value, 0);
+});
+test('csökkentett mozgás: azonnal a célon', () => {
+  const g = idoGep(true); let utolso = null;
+  const s = K.Spring(0, x => { utolso = x; }, {}, g);
+  s.to(5);
+  assertEq(utolso, 5);
+});
+
 console.log('\n[A belépő fióksorrendje]');
 const F = [{ name: 'Szabó Éva' }, { name: 'Ábel Tamás' }, { name: 'Kiss Anna' }];
 test('az utoljára használt elöl, a többi ábécében', () => {

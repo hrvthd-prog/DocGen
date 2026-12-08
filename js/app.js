@@ -195,9 +195,13 @@ document.addEventListener('keydown', e => {
 // - siker/info: 6 s, egérre vagy fókuszra megáll;
 // - hiba: role="alert", megmarad, amíg be nem zárják;
 // - legfeljebb 3 egyszerre; a ✓/⚠ előtag nem kell (a szín és a felirat mondja).
+// HUD (D2): ugyanez a hívás, sötét lebegő sáv alul középen. `opts.undo`: egy
+// „Visszavonás” gomb 8 s-ig (TERV-ux-d-asztali.md 1.3: alapértelmezés + visszavonás).
+// `opts.open`: egy második gomb (pl. „Megnyitás” a díj kötegére).
 window.toast = function(msg, type = '', opts = {}) {
   const c = document.getElementById('toast-container');
   const hiba = type === 'error';
+  if (opts.undo && !opts.action) opts = Object.assign({ ms: 8000 }, opts, { action: { label: 'Visszavonás', fn: opts.undo } });
   // Hibánál egy kattintással menthető hibajelentés (TERV-felulet-es-kimenet.md 4.6)
   if (hiba && !opts.action) opts = Object.assign({}, opts, { action: { label: 'Hibajelentés mentése', fn: () => hibajelentes(msg) } });
   const t = document.createElement('div');
@@ -207,12 +211,12 @@ window.toast = function(msg, type = '', opts = {}) {
   szoveg.className = 'toast__msg';
   szoveg.textContent = String(msg).replace(/^\s*[✓✔⚠]\uFE0F?\s*/u, '');
   t.appendChild(szoveg);
-  if (opts.action) {
+  for (const a of [opts.open, opts.action].filter(Boolean)) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'toast__act';
-    b.textContent = opts.action.label;
-    b.addEventListener('click', () => { t.remove(); opts.action.fn(); });
+    b.textContent = a.label;
+    b.addEventListener('click', () => { t.remove(); a.fn(); });
     t.appendChild(b);
   }
   const x = document.createElement('button');
@@ -332,12 +336,80 @@ window.showDialog = function({ title, body, footer, size = 'L', mentetlen = true
   const megse = dialogMegseGomb();
   if (megse) megse.parentElement.appendChild(megse);
   dialogEl.classList.remove('hidden');
-  if (!dialogEl.open) dialogEl.showModal();
+  const friss = !dialogEl.open;
+  if (friss) dialogEl.showModal();
+  if (friss) kinoves(dialogEl.querySelector('.dialog-box'));
   // Fókusz az első mezőre; mező nélkül magára az ablakra (nem egy gombra —
   // egy véletlen Enter ne indítson el semmit)
   const box = dialogEl.querySelector('.dialog-box');
   const mezo = box.querySelector('.dialog-body :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea):not([disabled]):not([readonly])');
   (mezo || box).focus();
+};
+
+// ── Lap (D2): a nyitó gombból nő ki, rugóval ───────────────────────────────
+// A nyitó gomb az utolsó lenyomott (egér) vagy Enterrel/Szóközzel indított gomb.
+// Ha nincs (billentyűparancs, belépéskori ablak), felülről csúszik be.
+let nyitoGomb = null;
+document.addEventListener('pointerdown', e => { nyitoGomb = e.target.closest('button, a, [role="button"], .nav-i, label'); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') nyitoGomb = document.activeElement; }, true);
+
+function kinoves(box) {
+  if (!box) return;
+  const cel = box.getBoundingClientRect();
+  const g = nyitoGomb && nyitoGomb.isConnected && !dialogEl.contains(nyitoGomb) ? nyitoGomb.getBoundingClientRect() : null;
+  nyitoGomb = null;
+  const dx = g && g.width ? (g.left + g.width / 2) - (cel.left + cel.width / 2) : 0;
+  const dy = g && g.width ? (g.top + g.height / 2) - (cel.top + cel.height / 2) : -24;
+  const s0 = g && g.width ? Math.max(.2, Math.min(1, g.width / cel.width)) : .96;
+  const rugo = DocgenKeret.Spring(0, (p, kesz) => {
+    if (kesz) { box.style.transform = ''; box.style.opacity = ''; return; }
+    const q = 1 - p;
+    box.style.transform = `translateX(-50%) translate(${dx * q}px, ${dy * q}px) scale(${s0 + (1 - s0) * p})`;
+    box.style.opacity = String(Math.min(1, .2 + p * 1.6));
+  }, { response: .34, damping: .86 });
+  rugo.to(1);
+}
+
+/**
+ * Menü egy gomb alatt (D2): `elemek` = [{ label, fn, danger, disabled, k }] vagy '-'.
+ * Natív popover: kívül kattintás és Esc zár; ↑↓ lépked, a fókusz az első elemen.
+ */
+window.nyitMenu = function(gomb, elemek) {
+  let m = document.getElementById('menu-pop');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'menu-pop'; m.className = 'menu'; m.setAttribute('popover', ''); m.setAttribute('role', 'menu');
+    m.addEventListener('keydown', e => {
+      if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+      e.preventDefault();
+      const bs = [...m.querySelectorAll('button:not([disabled])')];
+      const i = bs.indexOf(document.activeElement);
+      bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length]?.focus();
+    });
+    // A gombot tartalmazó ablakban maradjon (top layer), különben a body-ban
+    document.body.appendChild(m);
+  }
+  if (m.matches(':popover-open')) { m.hidePopover(); if (m._gomb === gomb) return; }
+  m._gomb = gomb;
+  m.innerHTML = '';
+  for (const e of elemek) {
+    if (e === '-') { m.appendChild(document.createElement('hr')); continue; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'menuitem');
+    b.disabled = !!e.disabled;
+    if (e.danger) b.className = 'danger';
+    b.innerHTML = `${escHtml(e.label)}${e.k ? `<span class="k">${escHtml(e.k)}</span>` : ''}`;
+    if (e.title) b.title = e.title;
+    b.addEventListener('click', () => { m.hidePopover(); e.fn(); });
+    m.appendChild(b);
+  }
+  const dlg = gomb.closest('dialog');
+  (dlg || document.body).appendChild(m);
+  m.showPopover();
+  const r = gomb.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - mr.width - 8, r.right - mr.width)) + 'px';
+  m.style.top = (r.bottom + mr.height + 8 > innerHeight ? Math.max(8, r.top - mr.height - 4) : r.bottom + 4) + 'px';
+  m.querySelector('button:not([disabled])')?.focus();
 };
 
 window.closeDialog = function() {

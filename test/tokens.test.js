@@ -48,6 +48,9 @@ for (const [elo, hatter] of [
   ['c-chrome-ink-2', 'c-chrome'], ['c-accent', 'c-surface'], ['c-accent', 'c-accent-tint'],
   ['c-ok-ink', 'c-ok-bg'], ['c-warn-ink', 'c-warn-bg'], ['c-err-ink', 'c-err-bg'], ['c-info-ink', 'c-info-bg'],
   ['c-proba-ink', 'c-proba-bg'], ['white', 'c-viewas-bg'], ['white', 'c-ink'], ['white', 'c-warn-ink'],
+  // Asztali keret (D1–D2)
+  ['c-label', 'c-side'], ['c-label-2', 'c-side'], ['c-label-2', 'c-grouped'], ['c-label-2', 'c-surface'],
+  ['c-orange', 'c-surface'], ['c-green-ink', 'c-surface'], ['c-danger', 'c-surface'], ['c-accent', 'c-side'],
 ]) {
   test(`${elo} / ${hatter}`, () => {
     assert(tok[elo] && tok[hatter], `hiányzó token: ${!tok[elo] ? elo : hatter}`);

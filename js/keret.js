@@ -92,7 +92,38 @@ const DocgenKeret = (() => {
       .map(w => w[0]).join('').toUpperCase();
   }
 
-  return { NAV, BEALLITAS, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram };
+  /**
+   * Rugó (D2, apple-design 3–4.): az állapota az érték + a sebesség, ezért
+   * mozgás közben is kaphat új célt, és onnan folytatja — nincs ugrás.
+   * `apply(x, kesz)` rajzol; csökkentett mozgásnál azonnal a célra áll.
+   * `ido` (raf, now, reduced) csak a tesztnek.
+   */
+  function Spring(x, apply, { response = .35, damping = 1 } = {}, ido = null) {
+    const raf = ido ? ido.raf : (f => requestAnimationFrame(f));
+    const caf = ido ? ido.caf : (h => cancelAnimationFrame(h));
+    const now = ido ? ido.now : (() => performance.now());
+    const reduced = () => ido ? ido.reduced : !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let v = 0, target = x, h = 0, last = 0;
+    const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response;
+    const step = t => {
+      const dt = Math.min(.05, (t - last) / 1000); last = t;
+      for (let i = 0; i < 4; i++) { const hh = dt / 4, a = -k * (x - target) - c * v; v += a * hh; x += v * hh; }
+      if (Math.abs(x - target) < .001 && Math.abs(v) < .01) { x = target; v = 0; h = 0; apply(x, true); return; }
+      apply(x, false); h = raf(step);
+    };
+    return {
+      get value() { return x; },
+      get target() { return target; },
+      to(t) {
+        target = t;
+        if (reduced()) { caf(h); h = 0; x = t; v = 0; apply(x, true); return; }
+        if (!h) { last = now(); h = raf(step); }
+      },
+      set(val) { caf(h); h = 0; x = target = val; v = 0; apply(x, true); },
+    };
+  }
+
+  return { NAV, BEALLITAS, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram, Spring };
 })();
 
 if (typeof globalThis !== 'undefined') globalThis.DocgenKeret = DocgenKeret;

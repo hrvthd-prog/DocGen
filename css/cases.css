@@ -149,7 +149,7 @@
    a tartalom. A `.tab-content.active` sor-irányú flexet ad (app.css) —
    enélkül a sáv a tartalom MELLÉ kerülne. */
 #tab-cases.active {
-  height: calc(100vh - var(--tb));
+  flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
   flex-direction: column;
@@ -371,7 +371,7 @@
 body:has(#tab-cases.active .eh-wrap.is-fokusz) :is(.side, .tb, .banner),
 #tab-cases:has(.eh-wrap.is-fokusz) :is(.cv-dhead, .cv-tabs) { display: none; }
 body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
-#tab-cases.active:has(.eh-wrap.is-fokusz) { height: 100vh; }
+
 .eh-who { display: none; }
 .eh-wrap.is-fokusz .eh-who {
   display: block; flex: 0 0 100%;

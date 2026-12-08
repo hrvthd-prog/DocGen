@@ -590,14 +590,7 @@ html, body { overflow: auto; }
 .group-filter-row--collapsed .group-filter-chips { display: none; }
 .group-filter-chips { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 4px; }
 
-/* ══ 12. Dialog megjelenési animáció ═════════════════════════════════════ */
-@keyframes dialog-pop {
-  from { opacity: 0; transform: translate(-50%, calc(-50% - 6px)) scale(.97); }
-  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-.dialog-box {
-  animation: dialog-pop var(--dur) var(--ease) both;
-}
+/* ══ 12. Dialog megjelenési animáció: a nyitó gombból kinövő lap (app.js, kinoves; D2) ══ */
 
 /* ══ 13. Csökkentett mozgás ══════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
