@@ -803,6 +803,12 @@ const HosszabbitasModule = (() => {
     return { n: v.length, alert: v.some(a => a.sav === 'lejart') };
   }
 
-  return { init, render, indulaskor, frissitCsengo, osszesito, elozmeny, varDb,
+  /** Az Iratok-lap kontextusa (D5): az aktában látszó dolgozó. */
+  function iratokhoz() {
+    const emp = mod === 'var' || mod === 'dontes' ? aktaEmp() : null;
+    return emp ? [emp.id] : null;
+  }
+
+  return { init, render, indulaskor, iratokhoz, frissitCsengo, osszesito, elozmeny, varDb,
            beallitasKartya, bindBeallitas };
 })();

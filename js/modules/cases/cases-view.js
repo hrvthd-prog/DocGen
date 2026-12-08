@@ -847,6 +847,13 @@ const CasesModule = (() => {
     return true;
   }
 
+  /** Az Iratok-lap kontextusa (D5): ügy nélküli Teendő-sor dolgozója. */
+  function iratokhoz() {
+    if (state.nezet !== 'attekintes') return null;
+    const x = teendoSorok().find(s => s.id === state.tSel);
+    return x && x.empId ? [x.empId] : null;
+  }
+
   /** Az akta mögötti ügyek (iratokhoz). */
   function aktaUgyIdk() {
     if (state.nezet === 'ugyek') return state.ugyJelolt.size > 1 ? [...state.ugyJelolt] : state.kivalasztott ? [state.kivalasztott] : [];
@@ -1181,5 +1188,5 @@ const CasesModule = (() => {
     }
   }
 
-  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, _render: render, _badge: frissitJelzo };
+  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, iratokhoz, _render: render, _badge: frissitJelzo };
 })();

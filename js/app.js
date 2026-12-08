@@ -150,12 +150,13 @@ document.getElementById('sb-btn').addEventListener('click', () => document.body.
 document.getElementById('side-scrim').addEventListener('click', () => document.body.classList.remove('sb-alt'));
 window.addEventListener('docgenNav', rajzNav);
 
-/** Iratok készítése (Ctrl+I, eszköztár). D5-ig a Dokumentumok fül. */
+/** Iratok készítése (Ctrl+I, eszköztár): az Iratok-lap, a kontextus dolgozóival (D5). */
 function iratok() {
   // Az Ügyekben a kijelölt ügy(ek) iratai (D3: „Iratok a kijelöltekhez” = Ctrl+I)
   if (aktivTab === 'cases' && CasesModule.iratokKijeloltre()) return;
-  if (typeof window.iratokLap === 'function') window.iratokLap();
-  else switchTab('docgen');
+  const kontextus = aktivTab === 'hosszabbitas' ? HosszabbitasModule.iratokhoz()
+    : aktivTab === 'cases' ? CasesModule.iratokhoz() : null;
+  DocgenModule.lap(kontextus);
 }
 document.getElementById('tb-iratok').addEventListener('click', iratok);
 
@@ -163,8 +164,8 @@ document.getElementById('tb-iratok').addEventListener('click', iratok);
 const gepel = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
 document.addEventListener('keydown', e => {
-  const dlg = document.getElementById('dialog-overlay');
-  if (dlg && dlg.open) return;
+  // Nyitott lap (ablak, Iratok-lap) alatt a fő terület parancsai nem futnak
+  if (document.querySelector('dialog[open]')) return;
   // Alt+1…9: a LÁTHATÓ oldalsáv n-edik eleme. AltGr (= Ctrl+Alt a Windowson)
   // mellett nem reagál: a magyar billentyűzeten az AltGr+1…4 jelet ír a mezőbe.
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -180,7 +181,7 @@ document.addEventListener('keydown', e => {
   }
   // Ctrl+\: oldalsáv
   if (e.ctrlKey && !e.altKey && e.key === '\\') { e.preventDefault(); document.body.classList.toggle('sb-alt'); return; }
-  // Ctrl+I: Iratok (D5-ig a Dokumentumok fül)
+  // Ctrl+I: Iratok-lap
   if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I')) {
     if (!visibleTabs().includes('docgen')) return;
     e.preventDefault();
@@ -361,6 +362,7 @@ let nyitoGomb = null;
 document.addEventListener('pointerdown', e => { nyitoGomb = e.target.closest('button, a, [role="button"], .nav-i, label'); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') nyitoGomb = document.activeElement; }, true);
 
+window.kinoves = kinoves;
 function kinoves(box) {
   if (!box) return;
   const cel = box.getBoundingClientRect();

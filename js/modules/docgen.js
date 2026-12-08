@@ -84,7 +84,7 @@ const DocgenModule = (() => {
   /** Oldalsáv és munkaterület újrarajzolása a jelenlegi állapotból. */
   function renderAll() {
     // Az egyszerű nézet egy lapon van; módváltáskor (Megnézem úgy…) is teljes rajz
-    if (rajzoltMod === 'egyszeru' || rajzoltMod !== (egyszeruMod() ? 'egyszeru' : 'szakerto')) { render(); return; }
+    if (rajzoltMod !== 'szakerto' || egyszeruMod()) { render(); return; }
     const sb = q('#dg-sidebar');
     if (sb) { sb.innerHTML = renderSidebar(); bindSidebar(); }
     const ws = q('#dg-workspace');
@@ -309,15 +309,16 @@ const DocgenModule = (() => {
   let rajzoltMod = null;
 
   function render() {
-    rajzoltMod = egyszeruMod() ? 'egyszeru' : 'szakerto';
-    container.innerHTML = rajzoltMod === 'egyszeru' ? renderEgyszeru() : `
+    rajzoltMod = lapEl && container === lapEl ? 'lap' : egyszeruMod() ? 'egyszeru' : 'szakerto';
+    container.innerHTML = rajzoltMod === 'lap' ? renderLap() : rajzoltMod === 'egyszeru' ? renderEgyszeru() : `
       <div class="sidebar" id="dg-sidebar">${renderSidebar()}</div>
       <div class="workspace" id="dg-workspace">${renderWorkspace()}</div>
       ${actionbarHtml()}
     `;
     bindSidebar();
     bindWorkspace();
-    if (rajzoltMod === 'egyszeru') bindEgyszeru();
+    if (rajzoltMod !== 'szakerto') bindEgyszeru();
+    if (rajzoltMod === 'lap') bindLap();
     bindActionbar();
     refreshTemplateList();
     const srch = q('#dg-tpl-search');
@@ -327,12 +328,12 @@ const DocgenModule = (() => {
   }
 
   // ── Művelet-sáv: a fő gomb mindig látszik (A3, 2.2) ──────────────────────
-  function actionbarHtml() {
+  function actionbarHtml(elotte = '') {
     return `
       <div class="dg-actionbar" role="region" aria-label="Iratok elkészítése">
         <span class="dg-actionbar__sum" id="dg-e-osszeg"></span>
         <span class="hiany-sor" id="dg-gen-hiany" aria-live="polite"></span>
-        <button id="dg-gen-both" class="btn btn-primary dg-primary-btn" aria-describedby="dg-gen-hiany">
+        ${elotte}<button id="dg-gen-both" class="btn btn-primary dg-primary-btn" aria-describedby="dg-gen-hiany">
           <span class="dg-btn-fill" id="dg-btn-fill"></span>
           <span class="dg-btn-label" id="dg-btn-label">Iratok elkészítése</span>
         </button>
@@ -363,7 +364,7 @@ const DocgenModule = (() => {
       .filter(Boolean).join(', ') + (n.length > 1 ? ` (+${n.length - 1})` : '');
   }
 
-  function renderEgyszeru() {
+  function renderEgyszeru(lap = false) {
     const vanSzemely = state.clientRows.length > 0;
     const kivalasztott = state.selectedClients
       .map(id => state.clientRows.find(e => e.id === id)).filter(Boolean);
@@ -393,7 +394,7 @@ const DocgenModule = (() => {
     return `
       <div class="dg-egyszeru">
         <div class="sidebar-section dg-slot"></div>
-        <p class="dg-e-lead">Válaszd ki, kinek és milyen iratot készítünk. Word-irat készül, a dolgozó mappájába.</p>
+        ${lap ? '' : '<p class="dg-e-lead">Válaszd ki, kinek és milyen iratot készítünk. Word-irat készül, a dolgozó mappájába.</p>'}
 
         <section class="dg-step${kivalasztott.length ? ' is-kesz' : ''}" aria-labelledby="dg-s1">
           <span class="dg-step__num" aria-hidden="true">1</span>
@@ -457,7 +458,63 @@ const DocgenModule = (() => {
           </div>
         </div>
       </div>
-      ${actionbarHtml()}`;
+      ${lap ? '' : actionbarHtml()}`;
+  }
+
+  // ── Iratok-lap (D5): az egyszerű nézet lapként, bárhonnan (Ctrl+I) ──────
+  // Ugyanaz az állapot, kötés és runGenerate: a `container` a lap idejére a
+  // <dialog>, a q() így a lapban keres; bezáráskor visszaáll a fülre.
+  let lapEl = null, fulContainer = null;
+
+  function renderLap() {
+    const szakerto = typeof Auth !== 'undefined' && Auth.can('ui.expert')
+      ? '<button type="button" class="btn-link" id="ilap-szakerto">Szakértői nézet…</button>' : '';
+    return `
+      <header class="ilap-fej"><h2 id="ilap-cim">Iratok készítése</h2>
+        <p>Word-irat készül, a dolgozó mappájába.</p></header>
+      <div class="ilap-test">${renderEgyszeru(true)}</div>
+      ${actionbarHtml(`${szakerto}<button type="button" class="btn" id="ilap-zar">Bezárás</button>`)}`;
+  }
+
+  function bindLap() {
+    q('#ilap-zar')?.addEventListener('click', () => lapEl.close());
+    q('#ilap-szakerto')?.addEventListener('click', () => {
+      lapEl.close();
+      document.querySelector('.nav-i[data-nav="iratok"]')?.click();
+    });
+  }
+
+  /** A lap megnyitása; `empIds`: a kontextus dolgozói (előtölt, a sablon az ügytípusból). */
+  function lap(empIds = null) {
+    if (!lapEl) {
+      lapEl = document.createElement('dialog');
+      lapEl.className = 'ilap';
+      lapEl.setAttribute('aria-labelledby', 'ilap-cim');
+      document.body.appendChild(lapEl);
+      // Generálás közben nem zárható (a folyamatjelző a lapon fut)
+      lapEl.addEventListener('cancel', e => { if (q('#dg-gen-both')?.disabled) e.preventDefault(); });
+      lapEl.addEventListener('keydown', e => {
+        if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); q('#dg-gen-both')?.click(); }
+      });
+      lapEl.addEventListener('close', () => { container = fulContainer; lapEl.innerHTML = ''; render(); });
+    }
+    if (lapEl.open) return;
+    loadFromRegistry({ silent: true });
+    if (empIds && empIds.length) {
+      const van = new Set(state.clientRows.map(r => r.id));
+      state.selectedClients = empIds.filter(id => van.has(id));
+      state.chosenTemplates.clear();
+      state.elojelolesSzoveg = '';
+      elojelol();
+      saveSettings();
+    }
+    fulContainer = container;
+    fulContainer.innerHTML = '';   // ugyanazok az azonosítók: egyszerre csak egy példány
+    container = lapEl;
+    render();
+    lapEl.showModal();
+    if (typeof window.kinoves === 'function') window.kinoves(lapEl);
+    q('#dg-kinek')?.focus();
   }
 
   /** Nyitott ügyek típusa szerint előjelöl, ha még nincs kijelölt sablon. */
@@ -2322,7 +2379,8 @@ const DocgenModule = (() => {
         rt.textContent = errors.length
           ? `Kész — ${errors.length} hiba, ${generated.length} dokumentum generálva`
           : `✓ ${generated.length} dokumentum sikeresen generálva`;
-        if (errors.length) rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // Az eredmény mindig látsszon (a lapon a lista alja alatt lenne)
+        rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         ra.innerHTML = '';
 
         // ── A következő lépés kimondása ───────────────────────────────────
@@ -2473,5 +2531,6 @@ const DocgenModule = (() => {
     // A tömeges ügy generálása (TERV-tomeges-ugyintezes.md 4.4)
     templateNames, templatesReady, requestTemplatesDir, generateFor,
     requestOutputDir, outputDirName, mentesDolgozonak,
+    lap,
   };
 })();
