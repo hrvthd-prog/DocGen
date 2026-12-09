@@ -28,6 +28,17 @@ const CASE_OUTCOMES = [
 ];
 
 /**
+ * Bejelentésnél nincs alakszerű döntés: az OIF vagy tudomásul veszi (rögzíti a
+ * hatósági nyilvántartásban), vagy technikailag lezárja, törli (a felhasználó
+ * leírása, 2026-12-09). A régi, kérelem-kimenetellel („megadva”) lezárt
+ * bejelentés tudomásulvételnek számít (outcomeLabel).
+ */
+const NOTIFICATION_OUTCOMES = [
+  { key: 'tudomasul_veve', label: 'Tudomásul véve', positive: true },
+  { key: 'torolve',        label: 'Technikailag lezárva (törölve)' },
+];
+
+/**
  * Tartózkodási cél — kiadási és meghosszabbítási kérelemnél ez adja az ügy
  * nevét („Nemzeti Kártya meghosszabbítása”). Csak a jellemzően intézett célok;
  * bővíteni egy sorral lehet (plans/TERV-kimenet-es-ugyek.md 4.4).
@@ -124,12 +135,17 @@ function applicationStatuses() {
   ];
 }
 
-/** Bejelentéseknél nincs elbírálás – vagy megtörtént, vagy nem. */
+/**
+ * Bejelentéseknél nincs elbírálás: a lezárás kimenetele mondja meg, mi lett
+ * (NOTIFICATION_OUTCOMES). Hiánypótlás ritkán van — mellékág, mint a kérelemnél
+ * (`alert`: másodlagos gomb, a folyamatjelzőben csak akkor lépés, ha épp abban áll).
+ */
 function notificationStatuses() {
   return [
     { key: 'elokeszites', label: 'Előkészítés' },
     { key: 'beadva',      label: 'Benyújtva' },
-    { key: 'lezarva',     label: 'Tudomásul véve', terminal: true },
+    { key: 'hianypotlas', label: 'Hiánypótlás', alert: true },
+    { key: 'lezarva',     label: 'Lezárva', terminal: true },
   ];
 }
 
@@ -195,6 +211,9 @@ const SEED_CASE_TYPES = {
       statuses: notificationStatuses(),
       defaultDurationDays: 5,
       deadlineKind: DEADLINE_KIND.ADVISORY,
+      // Munkaviszony megkezdéséhez, megszűnéséhez (és meg nem kezdéséhez) az
+      // Enter Hungary iktatószámot nem ad — legfeljebb opcionális (2026-12-09).
+      noFileNumber: true,
       templates: [],
     },
     {
@@ -205,6 +224,7 @@ const SEED_CASE_TYPES = {
       statuses: notificationStatuses(),
       defaultDurationDays: 5,
       deadlineKind: DEADLINE_KIND.ADVISORY,
+      noFileNumber: true,
       templates: [],
     },
     {
@@ -310,6 +330,7 @@ const CaseTypes = (() => {
             }
           : null,
         producesIdentifier: t.producesIdentifier || null,
+        noFileNumber: !!t.noFileNumber,
         templates: Array.isArray(t.templates) ? t.templates.slice() : [],
         // Engedélytípusonkénti SAJÁT lista (kiadás, meghosszabbítás); ami nincs
         // benne, az a `templates` alaplistát örökli (TERV-egyedi-iratgeneralas.md 3.1)
@@ -365,7 +386,16 @@ const CaseTypes = (() => {
     return { fo: kov, mellek: null };
   }
 
-  function outcomes() { return CASE_OUTCOMES.slice(); }
+  const bejelentes = typeKey => !!typeKey && (byKey(typeKey) || {}).kind === 'bejelentes';
+
+  /** A lezárás választható kimenetelei — bejelentésnél a kettő, egyébként a kérelmeké. */
+  function outcomes(typeKey = null) { return (bejelentes(typeKey) ? NOTIFICATION_OUTCOMES : CASE_OUTCOMES).slice(); }
+
+  /** Ismert kimenetel-e (bármelyik listából — a régi bejelentés-lezárás is érvényes marad). */
+  function isOutcome(key) { return CASE_OUTCOMES.concat(NOTIFICATION_OUTCOMES).some(o => o.key === key); }
+
+  /** Ad-e az Enter Hungary iktatószámot ennél a típusnál? */
+  function hasFileNumber(typeKey) { return !(byKey(typeKey) || {}).noFileNumber; }
 
   function purposes() { return CASE_PURPOSES.slice(); }
   function needsPurpose(typeKey) { return Object.prototype.hasOwnProperty.call(PURPOSE_SUFFIX, typeKey); }
@@ -408,8 +438,11 @@ const CaseTypes = (() => {
         : []));
   }
 
-  function outcomeLabel(key) {
-    const o = CASE_OUTCOMES.find(x => x.key === key);
+  function outcomeLabel(key, typeKey = null) {
+    // A régi bejelentés-lezárás a kérelmek listájából kapott kimenetelt
+    // („Engedélyezve”) — az tudomásulvétel volt.
+    if (key === 'megadva' && bejelentes(typeKey)) return NOTIFICATION_OUTCOMES[0].label;
+    const o = CASE_OUTCOMES.concat(NOTIFICATION_OUTCOMES).find(x => x.key === key);
     return o ? o.label : (key || '');
   }
 
@@ -528,7 +561,7 @@ const CaseTypes = (() => {
     useBackend, load, loadFrom, save, get,
     all, version, byKey, label,
     statusesOf, statusLabel, isTerminal, firstStatus, kovetkezoLepes,
-    outcomes, outcomeLabel, purposes, needsPurpose, title,
+    outcomes, outcomeLabel, isOutcome, hasFileNumber, purposes, needsPurpose, title,
     templatesFor, setTemplatesFor, hasOwnTemplates, templateLists,
     suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate,
     submissionWindow, windowPhase, SUBMISSION_WINDOW_DEFAULT,

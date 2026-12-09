@@ -29,7 +29,7 @@ const CaseXlsx = (() => {
     { fej: 'Indult',      szelesseg: 12, ertek: c => c.openedAt || '' },
     { fej: 'Határidő',    szelesseg: 12, ertek: c => c.dueAt || '' },
     { fej: 'Lezárva',     szelesseg: 12, ertek: c => (c.closedAt || '').slice(0, 10) },
-    { fej: 'Eredmény',    szelesseg: 24, ertek: c => c.outcome ? (CaseTypes.outcomeLabel(c.outcome) || c.outcome) : '' },
+    { fej: 'Eredmény',    szelesseg: 24, ertek: c => c.outcome ? (CaseTypes.outcomeLabel(c.outcome, c.type) || c.outcome) : '' },
     { fej: 'Megjegyzés',  szelesseg: 40, ertek: c => c.note || '' },
   ];
 

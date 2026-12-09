@@ -312,7 +312,7 @@ const CaseTimeline = (() => {
     return fejlec
       + renderWindowBar(st, maIso)
       + `<ul class="ct-list">${
-          pontok.map(p => renderPoint(p, maIso, CaseTypes.outcomeLabel)).join('')
+          pontok.map(p => renderPoint(p, maIso, k => CaseTypes.outcomeLabel(k, ugy.type))).join('')
         }</ul>`;
   }
 

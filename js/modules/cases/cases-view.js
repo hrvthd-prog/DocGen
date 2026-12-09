@@ -165,10 +165,13 @@ const CasesModule = (() => {
 
   // ── Szűrés és rendezés ─────────────────────────────────────────────────────
 
+  /** Hiányzik-e az iktatószám — munkaviszony-bejelentéshez az Enter Hungary nem ad. */
+  const iktHianyzik = c => !c.fileNumber && CaseTypes.hasFileNumber(c.type);
+
   /** Beadott ügy, amihez még nem jött meg valamelyik hatósági azonosító. */
   function azonositoHianyos(c) {
     return !c.closedAt && (c.status || 'elokeszites') !== 'elokeszites' &&
-           (!c.fileNumber || !c.ehNumber);
+           (iktHianyzik(c) || !c.ehNumber);
   }
 
   function szurtLista() {
@@ -367,7 +370,7 @@ const CasesModule = (() => {
       const u = CaseRepo.urgency(c);
       const napok = c.closedAt ? null : CaseRepo.daysLeft(c);
       const jel = [];
-      if (azonositoHianyos(c)) jel.push(`<b class="miss">${[!c.ehNumber && 'EH', !c.fileNumber && 'ikt.'].filter(Boolean).join(', ')} hiányzik</b>`);
+      if (azonositoHianyos(c)) jel.push(`<b class="miss">${[!c.ehNumber && 'EH', iktHianyzik(c) && 'ikt.'].filter(Boolean).join(', ')} hiányzik</b>`);
       const td = CaseRepo.nyitottTeendok(c);
       if (td) jel.push(`<b class="${CaseRepo.teendoLejart(c) ? 'late' : ''}">${td} teendő</b>`);
       if (CaseTypes.needsPurpose(c.type) && !c.purpose) jel.push('<b class="miss">típus?</b>');
@@ -375,7 +378,7 @@ const CasesModule = (() => {
       return {
         id: c.id, csop: csoportos ? CSOP[u] : null,
         t: dolgozoNeve(c.employeeId),
-        r: c.closedAt ? (CaseTypes.outcomeLabel(c.outcome) || 'Lezárva') : napRovid(napok),
+        r: c.closedAt ? (CaseTypes.outcomeLabel(c.outcome, c.type) || 'Lezárva') : napRovid(napok),
         rc: c.closedAt ? 'ok' : napCls(napok),
         s: [escHtml(`${CaseTypes.title(c)} · ${CaseRepo.allapotSzoveg(c)}`), ...jel].join(' · '),
       };
@@ -424,8 +427,10 @@ const CasesModule = (() => {
   /** Az ügy aktája. `ok`: miért van a Teendők között (note-box a fejléc alatt). */
   function ugyAktaHtml(c, ok = '') {
     const emp = EmployeeRepo.get(c.employeeId);
-    const statuszok = CaseTypes.statusesOf(c.type);
-    const i = statuszok.findIndex(s => s.key === (c.status || CaseTypes.firstStatus(c.type)));
+    const allapotKulcs = c.status || CaseTypes.firstStatus(c.type);
+    // A hiánypótlás (riasztó állapot) mellékág: csak akkor lépés, ha épp abban áll
+    const statuszok = CaseTypes.statusesOf(c.type).filter(s => !s.alert || s.key === allapotKulcs);
+    const i = statuszok.findIndex(s => s.key === allapotKulcs);
     const kotegDb = c.batchId ? CaseRepo.batch(c.batchId).length : 0;
     const napok = c.closedAt ? null : CaseRepo.daysLeft(c);
     const iratok = CaseTypes.templatesFor(c.type, c.purpose);
@@ -441,7 +446,7 @@ const CasesModule = (() => {
        <div class="grp-t"><span>Azonosítók</span>${irhat() ? '<button type="button" id="cv-edit">Szerkesztés</button>' : ''}</div>
        <div class="group">
          ${kv('EH szám', escHtml(c.ehNumber || 'még nincs'), c.ehNumber ? '' : 'miss')}
-         ${kv('Iktatószám', escHtml(c.fileNumber || (c.status === 'elokeszites' ? 'a beadás után' : 'még nincs')), c.fileNumber ? '' : 'miss')}
+         ${c.fileNumber || CaseTypes.hasFileNumber(c.type) ? kv('Iktatószám', escHtml(c.fileNumber || (c.status === 'elokeszites' ? 'a beadás után' : 'még nincs')), c.fileNumber ? '' : 'miss') : ''}
          ${c.validUntil ? kv('Új engedély érvényes', escHtml(CaseTimeline.huDatum(c.validUntil))) : ''}
          ${kotegDb ? `<div class="kv click" id="cv-batch" tabindex="0" role="button"><span>Tömeges ügy</span><span class="v">${kotegDb} dolgozó ›</span></div>` : ''}
        </div>
@@ -465,11 +470,14 @@ const CasesModule = (() => {
     const { fo, mellek } = CaseTypes.kovetkezoLepes(c.type, c.status || CaseTypes.firstStatus(c.type));
     if (!fo) return `<div class="acts">${muvelet}</div>`;
     const elso = (c.status || 'elokeszites') === 'elokeszites';
-    const azonosit = !!(CaseTypes.byKey(c.type) || {}).producesIdentifier;
+    const tipus = CaseTypes.byKey(c.type) || {};
+    const azonosit = !!tipus.producesIdentifier;
+    // Bejelentésnél a hiánypótlás ritka (a felhasználó leírása): halkabb gomb
+    const halk = tipus.kind === 'bejelentes';
     const mezok = [
       elso && !c.ehNumber ? `<div class="kv"><label class="lab" for="cv-f-eh">EH szám <small>(ha már megvan)</small></label><input class="in" id="cv-f-eh" placeholder="EH…" autocomplete="off"></div>` : '',
-      !elso && !c.fileNumber ? `<div class="kv"><label class="lab" for="cv-f-ikt">Iktatószám <small>(ha már megvan)</small></label><input class="in" id="cv-f-ikt" autocomplete="off"></div>` : '',
-      fo.terminal ? `<div class="kv"><label class="lab" for="cv-f-ki">Kimenetel</label><select class="in" id="cv-f-ki">${CaseTypes.outcomes().map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('')}</select></div>` : '',
+      !elso && iktHianyzik(c) ? `<div class="kv"><label class="lab" for="cv-f-ikt">Iktatószám <small>(ha már megvan)</small></label><input class="in" id="cv-f-ikt" autocomplete="off"></div>` : '',
+      fo.terminal ? `<div class="kv"><label class="lab" for="cv-f-ki">Kimenetel</label><select class="in" id="cv-f-ki">${CaseTypes.outcomes(c.type).map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('')}</select></div>` : '',
       fo.terminal && azonosit ? `<div class="kv" id="cv-f-erv-sor"><label class="lab" for="cv-f-erv">Új engedély érvényes <small>(a határozat szerint)</small></label><input class="in" type="date" id="cv-f-erv"></div>` : '',
       `<div class="kv"><label class="lab" for="cv-f-nap">Mikor történt?</label><input class="in" type="date" id="cv-f-nap" value="${ma()}" max="${ma()}"></div>`,
       `<div class="kv"><label class="lab" for="cv-f-note">Megjegyzés</label><input class="in" id="cv-f-note" placeholder="nem kötelező" autocomplete="off"></div>`,
@@ -478,7 +486,7 @@ const CasesModule = (() => {
       <div class="group">${mezok}</div>
       <div class="acts" style="margin-top:-10px">
         <button class="btn btn-primary" type="button" data-fo="${escHtml(fo.key)}" title="Ctrl+Enter">${fo.terminal ? 'Lezárás' : `${escHtml(fo.label)} rögzítése`}</button>
-        ${mellek ? `<button class="btn" type="button" data-mellek="${escHtml(mellek.key)}">${escHtml(mellek.label)} rögzítése</button>` : ''}
+        ${mellek ? `<button class="btn${halk ? ' btn-ghost' : ''}" type="button" data-mellek="${escHtml(mellek.key)}">${escHtml(mellek.label)} rögzítése</button>` : ''}
         ${muvelet}
       </div>`;
   }
@@ -1091,7 +1099,7 @@ const CasesModule = (() => {
     if (q('#cv-f-eh')?.value.trim()) opts.ehNumber = q('#cv-f-eh').value.trim();
     if (q('#cv-f-ikt')?.value.trim()) opts.fileNumber = q('#cv-f-ikt').value.trim();
     if (zaro) {
-      opts.outcome = q('#cv-f-ki')?.value || 'megadva';
+      opts.outcome = q('#cv-f-ki')?.value || CaseTypes.outcomes(c.type)[0].key;
       const erv = q('#cv-f-erv');
       if (erv && opts.outcome === 'megadva') {
         if (!erv.value) { toast('Add meg, meddig érvényes az új engedély (a határozatban áll).', 'warn'); erv.focus(); return; }
@@ -1118,7 +1126,7 @@ const CasesModule = (() => {
     };
     if (zaro) {
       const bej = (CaseRepo.teendok(CaseRepo.get(c.id)) || []).find(t => t.key === 'bejelentes');
-      toast(`Lezárva: ${nev} — ${CaseTypes.outcomeLabel(opts.outcome)}${bej
+      toast(`Lezárva: ${nev} — ${CaseTypes.outcomeLabel(opts.outcome, c.type)}${bej
         ? `. A munkaviszony bejelentése: ${CaseTimeline.huDatum(bej.hatarido).replace(/\.$/, '')}-ig` : ''}`, 'success', {
         undo, ms: bej ? 12000 : 8000,
         open: opts.validUntil ? { label: 'Előjegyzés…', fn: () => CaseForm.ajanljKovetkezot(c.id) } : null,

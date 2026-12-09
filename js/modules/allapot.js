@@ -94,7 +94,7 @@ const AllapotModule = (() => {
           // határidő kezdő napja viszont valódi, meglévő jel.
           'Következő lépés': u.dueAt || u.closedAt ? '' : 'Az ügyintéző beadja; a hatóság dönt',
           'Lezárva':  u.closedAt ? String(u.closedAt).slice(0, 10) : '',
-          'Eredmény': u.closedAt ? safe(() => CaseTypes.outcomeLabel(u.outcome)) || '' : '',
+          'Eredmény': u.closedAt ? safe(() => CaseTypes.outcomeLabel(u.outcome, u.type)) || '' : '',
         }));
       }
     }

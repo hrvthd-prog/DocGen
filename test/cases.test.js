@@ -1351,6 +1351,24 @@ atest('Állapot: lezárt kérelemnél a kimenetel, bejelentésnél a záró stá
   assertEq(CaseRepo.allapotSzoveg(CaseRepo.get(b.id)), 'Tudomásul véve');
 });
 
+atest('bejelentés: két kimenetel, ritka hiánypótlás, munkaviszonynál nincs iktatószám (2026-12-09)', async () => {
+  await tisztaAllapot();
+  const kulcsok = t => CaseTypes.outcomes(t).map(o => o.key).join(',');
+  assertEq(kulcsok('munkaviszony_bejelentes'), 'tudomasul_veve,torolve');
+  assert(kulcsok('rp_hosszabbitas').includes('megadva'), 'a kérelem kimenetelei maradnak');
+  assertEq(CaseTypes.hasFileNumber('munkaviszony_bejelentes'), false);
+  assertEq(CaseTypes.hasFileNumber('munkaviszony_kijelentes'), false);
+  assertEq(CaseTypes.hasFileNumber('szallashely_valtozas'), true);
+  const k = CaseTypes.kovetkezoLepes('munkaviszony_bejelentes', 'beadva');
+  assertEq(JSON.stringify([k.fo.key, k.mellek.key]), '["lezarva","hianypotlas"]');
+  const emp = ujDolgozo();
+  const b = CaseRepo.create({ employeeId: emp.id, type: 'munkaviszony_kijelentes' });
+  CaseRepo.setStatus(b.id, 'lezarva', { outcome: 'torolve' });
+  assertEq(CaseRepo.allapotSzoveg(CaseRepo.get(b.id)), 'Technikailag lezárva (törölve)');
+  const zaro = CaseRepo.timeline(CaseRepo.get(b.id), {}, '2026-12-09').find(p => p.outcome);
+  assertEq(zaro.label, 'Technikailag lezárva (törölve)');
+});
+
 atest('lezárt ügy idővonala: nincs határidő, nincs benyújtási pont, a záró bejegyzés neve a kimenetel', async () => {
   await tisztaAllapot();
   const emp = ujDolgozo({ expiration_of_rp: '2026-12-31' });
@@ -1512,7 +1530,8 @@ atest('a következő lépés: a hiánypótlás mellékút, nem fő gomb', () => 
   assertEq(JSON.stringify(k('rp_elso', 'hianypotlas')), '["elbiralas",null]');
   assertEq(JSON.stringify(k('rp_elso', 'elbiralas')), '["lezarva",null]');
   assertEq(JSON.stringify(k('rp_elso', 'lezarva')), '[null,null]');
-  assertEq(JSON.stringify(k('szallashely_valtozas', 'beadva')), '["lezarva",null]');
+  // Bejelentésnél is lehet (ritkán) hiánypótlás — mellékút (2026-12-09)
+  assertEq(JSON.stringify(k('szallashely_valtozas', 'beadva')), '["lezarva","hianypotlas"]');
 });
 
 atest('restore: a státuszváltás előtti másolat visszaáll', async () => {

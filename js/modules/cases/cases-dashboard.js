@@ -163,12 +163,13 @@ const CasesDashboard = (() => {
     //    ellenőrizni, hogy a program érzékelte-e a felvitt számot. A sor
     //    kiírja azt is, ami MEGVAN, tehát egy pillantással látszik, melyik
     //    mezőbe került a szám.
+    // Munkaviszony-bejelentéshez az Enter Hungary nem ad iktatószámot (2026-12-09)
+    const iktHianyzik = c => !c.fileNumber && (typeof CaseTypes === 'undefined' || CaseTypes.hasFileNumber(c.type));
     const azonositoHiany = ugyek
-      .filter(c => (c.status || 'elokeszites') !== 'elokeszites' &&
-                   (!c.fileNumber || !c.ehNumber))
+      .filter(c => (c.status || 'elokeszites') !== 'elokeszites' && (iktHianyzik(c) || !c.ehNumber))
       .map(c => ({
         ugy: c,
-        hianyzik: [!c.ehNumber ? 'EH szám' : '', !c.fileNumber ? 'iktatószám' : ''].filter(Boolean),
+        hianyzik: [!c.ehNumber ? 'EH szám' : '', iktHianyzik(c) ? 'iktatószám' : ''].filter(Boolean),
         megvan:   [c.ehNumber ? `EH ${c.ehNumber}` : '',
                    c.fileNumber ? `ikt. ${c.fileNumber}` : ''].filter(Boolean),
       }));
@@ -300,7 +301,10 @@ const CasesDashboard = (() => {
       nev: nev(t.ugy.employeeId), jobb: FAZIS[f][0], jobbCls: FAZIS[f][1], al: t.allapot.text, ok: t.allapot.text });
     for (const t of d.azonositoHiany) tesz(8, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
       al: `${t.megvan.length ? t.megvan.join(' · ') + ' — ' : ''}hiányzik: ${t.hianyzik.join(', ')}`,
-      ok: 'Beadott ügy, amihez még nem jött meg a hatósági azonosító. Az EH szám a benyújtáskor, az iktatószám az OIF érkeztetésekor keletkezik.' });
+      ok: 'Beadott ügy, amihez még nem jött meg a hatósági azonosító. ' + {
+        'EH szám,iktatószám': 'Az EH szám a benyújtáskor, az iktatószám az OIF érkeztetésekor keletkezik.',
+        'EH szám': 'Az EH szám a benyújtáskor keletkezik.',
+        'iktatószám': 'Az iktatószám az OIF érkeztetésekor keletkezik.' }[t.hianyzik.join()] });
     for (const c of d.hataridoNelkul) tesz(9, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
       al: `hiányzik: ${typeof CaseTypes !== 'undefined' ? CaseTypes.triggerLabel(c.type) || CaseTypes.label(c.type) : ''}`,
       ok: 'Se határideje, se benyújtási ablaka — sosem jelez magától. Add meg a kiváltó napot (Adatok szerkesztése).' });

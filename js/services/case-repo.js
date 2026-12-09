@@ -18,7 +18,7 @@
  *                  fut a bejelentési határidő
  *     dueAt        határidő (ISO dátum) – javasolt, de kézzel felülírható
  *     closedAt     lezárás ideje, amíg nyitott: null
- *     outcome      a lezárás eredménye (CaseTypes.outcomes())
+ *     outcome      a lezárás eredménye (CaseTypes.outcomes(típus))
  *     producedId   ha az ügy azonosítót hozott: { type, value }
  *     validUntil   engedélyezésnél: az új engedély érvényessége a határozat szerint
  *                  (a sorozatszám csak az okmánnyal jön, hetekkel később)
@@ -295,13 +295,12 @@ const CaseRepo = (() => {
   }
 
   /**
-   * Az Állapot oszlop szövege. Lezárt KÉRELEMNÉL a kimenetel (Engedélyezve,
-   * Elutasítva…) — a „Lezárva” önmagában nem mond semmit. Bejelentésnél a záró
-   * státusz marad („Tudomásul véve”): ott az „Engedélyezve” félrevezető volna.
+   * Az Állapot oszlop szövege. Lezárt ügynél a kimenetel (Engedélyezve,
+   * Elutasítva…; bejelentésnél Tudomásul véve vagy Technikailag lezárva) — a
+   * „Lezárva” önmagában nem mond semmit.
    */
   function allapotSzoveg(c) {
-    const t = CaseTypes.byKey(c.type);
-    if (c.closedAt && c.outcome && t && t.kind === 'kerelem') return CaseTypes.outcomeLabel(c.outcome);
+    if (c.closedAt && c.outcome) return CaseTypes.outcomeLabel(c.outcome, c.type);
     return CaseTypes.statusLabel(c.type, c.status || CaseTypes.firstStatus(c.type));
   }
 
@@ -441,8 +440,8 @@ const CaseRepo = (() => {
     const pontok = [];
     const kerelem = (CaseTypes.byKey(c.type) || {}).kind === 'kerelem';
 
-    // 1. Ami megtörtént. A kérelem záró bejegyzése a kimenetel nevét viseli
-    //    („Engedélyezve”), nem a semmitmondó „Lezárva”-t.
+    // 1. Ami megtörtént. A záró bejegyzés a kimenetel nevét viseli
+    //    („Engedélyezve”, „Tudomásul véve”), nem a semmitmondó „Lezárva”-t.
     for (const e of c.events) {
       const nap = e.occurredAt || String(e.at).slice(0, 10);
       pontok.push({
@@ -452,7 +451,7 @@ const CaseRepo = (() => {
         recordedAt: String(e.at).slice(0, 10),
         backdated: isBackdated(e),
         eventIndex: c.events.indexOf(e),
-        label: (kerelem && e.outcome) ? CaseTypes.outcomeLabel(e.outcome)
+        label: e.outcome ? CaseTypes.outcomeLabel(e.outcome, c.type)
              : e.status ? (CaseTypes.statusLabel(c.type, e.status) || e.status)
              : 'Feljegyzés',
         validUntil: (kerelem && e.outcome === 'megadva') ? c.validUntil : null,
@@ -870,7 +869,7 @@ const CaseRepo = (() => {
     if (zaro && !outcome) {
       throw new Error('Lezáráshoz meg kell adni a kimenetelt (megadva, elutasítva, megszüntetve…).');
     }
-    if (outcome && !CaseTypes.outcomes().some(o => o.key === outcome)) {
+    if (outcome && !CaseTypes.isOutcome(outcome)) {
       throw new Error(`Ismeretlen kimenetel: ${outcome}.`);
     }
     szamokEllenor(c, { ehNumber, fileNumber });
@@ -977,7 +976,7 @@ const CaseRepo = (() => {
       if (zaro && !ujKimenetel) {
         throw new Error('Lezáráshoz meg kell adni a kimenetelt (megadva, elutasítva, megszüntetve…).');
       }
-      if (ujKimenetel && !CaseTypes.outcomes().some(o => o.key === ujKimenetel)) {
+      if (ujKimenetel && !CaseTypes.isOutcome(ujKimenetel)) {
         throw new Error(`Ismeretlen kimenetel: ${ujKimenetel}.`);
       }
     }

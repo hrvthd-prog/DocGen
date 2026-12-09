@@ -234,7 +234,7 @@ const CaseForm = (() => {
             <span>Kimenetel <strong>(lezáráshoz kötelező)</strong></span>
             <select id="cs-outcome" class="field-input">
               <option value="">— válassz —</option>
-              ${CaseTypes.outcomes().map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('')}
+              ${CaseTypes.outcomes(c.type).map(o => `<option value="${escHtml(o.key)}">${escHtml(o.label)}</option>`).join('')}
             </select>
           </label>
 
@@ -561,7 +561,7 @@ const CaseForm = (() => {
             <span>Kimenetel <strong>(lezáráshoz kötelező)</strong></span>
             <select id="ce-outcome" class="field-input">
               <option value="">— válassz —</option>
-              ${CaseTypes.outcomes().map(o => `<option value="${escHtml(o.key)}" ${o.key === e.outcome ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('')}
+              ${CaseTypes.outcomes(c.type).map(o => `<option value="${escHtml(o.key)}" ${o.label === CaseTypes.outcomeLabel(e.outcome, c.type) ? 'selected' : ''}>${escHtml(o.label)}</option>`).join('')}
             </select>
           </label>` : ''}
 
