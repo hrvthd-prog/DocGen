@@ -65,10 +65,8 @@ const DocgenMerge = (() => {
     return `
       <div style="padding:8px 12px;border-bottom:1px solid var(--c-border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
-          <span style="font-size:10px;color:var(--c-muted);font-weight:600;text-transform:uppercase;
-              letter-spacing:.05em">PDF-előállítás állapota</span>
-          <span class="checklist-action-link" id="dg-chain-refresh"
-            style="font-size:11px;cursor:pointer">Ellenőrzés</span>
+          <span class="dg-alcim">PDF-előállítás állapota</span>
+          <span class="checklist-action-link" id="dg-chain-refresh">Ellenőrzés</span>
         </div>
         <div id="dg-chain-status" style="font-size:11.5px;line-height:1.5;color:var(--c-muted)">
           Az „Ellenőrzés" megmutatja, hány DOCX-hez készült már PDF.
@@ -186,8 +184,7 @@ const DocgenMerge = (() => {
 
     return _renderChainPanel() + `
       <div style="padding:8px 12px 6px">
-        <div style="font-size:10px;color:var(--c-muted);font-weight:600;text-transform:uppercase;
-            letter-spacing:.05em;margin-bottom:6px">Összefűzés módja</div>
+        <div class="dg-alcim" style="margin-bottom:6px">Összefűzés módja</div>
         <label class="template-radio-item" style="font-size:12px;min-height:26px">
           <input type="radio" name="dg-merge-mode" value="per_client"
             ${mode === 'per_client' ? 'checked' : ''}>
@@ -201,20 +198,16 @@ const DocgenMerge = (() => {
       </div>
       <div style="padding:6px 12px 8px;border-top:1px solid var(--c-border)">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-          <span style="font-size:10px;color:var(--c-muted);font-weight:600;text-transform:uppercase;
-              letter-spacing:.05em">Beleértett sablonok</span>
+          <span class="dg-alcim">Beleértett sablonok</span>
           <div style="display:flex;gap:10px">
-            <span class="checklist-action-link" id="dg-merge-tpl-all"
-              style="font-size:11px;cursor:pointer">Mind</span>
-            <span class="checklist-action-link" id="dg-merge-tpl-none"
-              style="font-size:11px;cursor:pointer">Egyik sem</span>
+            <span class="checklist-action-link" id="dg-merge-tpl-all">Mind</span>
+            <span class="checklist-action-link" id="dg-merge-tpl-none">Egyik sem</span>
           </div>
         </div>
         <div id="dg-merge-tpl-list">${tplItems}</div>
       </div>
       <div style="padding:6px 12px 8px;border-top:1px solid var(--c-border)">
-        <div style="font-size:10px;color:var(--c-muted);font-weight:600;text-transform:uppercase;
-            letter-spacing:.05em;margin-bottom:6px">Elkészülő összefűzött fájlok</div>
+        <div class="dg-alcim" style="margin-bottom:6px">Elkészülő összefűzött fájlok</div>
         <div id="dg-merge-preview">${_buildMergePreviewHTML()}</div>
       </div>
 

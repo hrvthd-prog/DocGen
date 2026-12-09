@@ -366,3 +366,92 @@ dialog.ilap::backdrop { background: rgb(20 24 25 / .32); }
 .ds-cb i { width: 60%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--c-accent); }
 .ds-cn { min-height: 15px; color: var(--c-label); }
 .ds-cl { color: var(--c-label-2); text-align: center; line-height: 1.3; }
+
+/* ══ V9 (R18): Iratok — a D-irány; minden funkció marad ═══════════════════════════ */
+/* Szakértői nézet: balra a beállítás-lépések fehér oszlopa (mint a listák), jobbra
+   a munkaterület szürke alapon; a kártya címe a fehér csoport fölé kerül (mint az
+   aktában). Egyszerű nézet és Iratok-lap: a lépések tartalma fehér csoportban.
+   A régi keret, árnyék, fejlécsáv, zöld címkék és apró, csupa nagybetűs feliratok helyett. */
+#tab-docgen.active { background: var(--c-grouped); }
+#tab-docgen .sidebar { align-self: stretch; padding: 4px 0 12px; background: var(--c-surface);
+  border-right: 1px solid var(--c-sep); border-bottom: 0; }
+#tab-docgen .sidebar-section { border: 0; padding: 10px 8px 2px; }
+#tab-docgen .sidebar-section-title { gap: 8px; margin: 0; padding: 0 12px 4px; font-size: 12.5px; font-weight: 600; color: var(--c-label); }
+#tab-docgen .sidebar-step-badge { width: 18px; height: 18px; margin: 0; font-size: 11px; background: var(--c-fill); color: var(--c-label-2); }
+#tab-docgen .sidebar-step-badge.done { background: var(--c-accent); color: #fff; }
+/* A soron következő lépés (a régi sárga szegély helyett) */
+#tab-docgen .sidebar-section--pending .sidebar-step-badge { background: var(--c-accent-soft); color: var(--c-accent); }
+#tab-docgen .sidebar-btn { margin: 0; padding: 7px 12px; border-radius: 8px; font-size: 13.5px; color: var(--c-accent); }
+#tab-docgen .sidebar-btn:hover { background: rgb(0 0 0 / .035); color: var(--c-accent); }
+#tab-docgen .info-row { padding: 2px 12px 6px; font-size: 12.5px; color: var(--c-label-2); }
+
+#tab-docgen .workspace { gap: 20px; padding: 20px 24px; background: none; }
+#tab-docgen .workspace-col { gap: 20px; }
+#tab-docgen .ws-card { min-height: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#tab-docgen .ws-card-header { align-items: baseline; gap: 12px; padding: 0 14px 6px; border: 0; background: none; }
+#tab-docgen .ws-card-title { font-size: 13px; font-weight: 600; color: var(--c-label-2); }
+#tab-docgen .ws-card-header .grp-n { font-size: 13px; color: var(--c-label-2); }
+#tab-docgen .ws-card-header .btn-link, #tab-docgen .checklist-action-link {
+  font-size: 13px; font-weight: 600; color: var(--c-accent); text-decoration: none; }
+#tab-docgen .ws-card-header .btn-link:hover, #tab-docgen .checklist-action-link:hover { text-decoration: underline; }
+#tab-docgen .ws-card-body { border-radius: 10px; background: var(--c-surface); }
+.dg-alcim { font-size: 12.5px; font-weight: 600; color: var(--c-label-2); }
+
+/* Sablonok: kereső, csoportszűrő, lista */
+#tab-docgen .dg-tpl-search-wrap { margin-bottom: 10px; }
+:is(#tab-docgen, .ilap) .dg-tpl-search { height: 30px; border: 0; border-radius: 8px; background: var(--c-fill);
+  font-size: 13px; color: var(--c-label); }
+:is(#tab-docgen, .ilap) .dg-tpl-search:focus { box-shadow: 0 0 0 3px var(--c-accent-soft); }
+.dg-egyszeru .dg-tpl-search { padding-left: 10px; }
+#tab-docgen .group-filters { gap: 6px; margin-bottom: 8px; }
+#tab-docgen .group-filter-row + .group-filter-row { padding-top: 0; border-top: 0; }
+#tab-docgen .group-filter-row-toggle { font-size: 12px; font-weight: 600; color: var(--c-label-2); }
+#tab-docgen .group-filter-btn { padding: 3px 10px; border-radius: 999px; background: var(--c-fill); color: var(--c-label); font-size: 12.5px; }
+#tab-docgen .group-filter-btn:hover { background: var(--c-fill-2); color: var(--c-label); }
+#tab-docgen .group-filter-btn.active { background: var(--c-accent); color: #fff; }
+/* A lista kitölti az ablakot (eddig 200 px, alatta üres sáv maradt).
+   ponytail: becsült fejlécmagasság; sok csoportszűrő-sornál az oldal görget. */
+#dg-card-templates .template-radio-list { max-height: max(240px, calc(100vh - 360px)); }
+:is(#tab-docgen, .ilap) .template-radio-item { padding: 6px 8px; border-radius: 8px; font-size: 13.5px; color: var(--c-label); }
+:is(#tab-docgen, .ilap) .template-radio-item:hover { background: var(--c-fill); }
+.dg-tpl-csop { margin-left: auto; font-size: 12px; color: var(--c-label-2); white-space: nowrap; }
+.dg-tpl-csop ~ .dg-tpl-more { margin-left: 0; }
+.dg-tpl-pdf { padding: 0 5px; border-radius: 4px; background: var(--c-fill); font-size: 11px; font-weight: 600; color: var(--c-label-2); }
+
+/* Összesítő és Generálás: címkék kapszulában, keret nélkül */
+.dg-sum-sor { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; }
+.dg-sum-sor + .dg-sum-sor { border-top: 1px solid var(--c-sep); }
+.dg-sum-nev { flex: none; width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13.5px; font-weight: 600; color: var(--c-label); }
+.dg-sum-chipek { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.dg-chip { padding: 2px 8px; border-radius: 999px; background: var(--c-fill); font-size: 12px; color: var(--c-label); white-space: nowrap; }
+.dg-chip--eh { background: none; box-shadow: inset 0 0 0 1px var(--c-sep); color: var(--c-label-2); font-variant-numeric: tabular-nums; }
+#tab-docgen .dg-summary { gap: 6px; }
+#tab-docgen .dg-summary-chip { max-width: 200px; padding: 3px 10px; border: 0; border-radius: 999px; background: var(--c-fill);
+  font-size: 12px; color: var(--c-label); }
+#tab-docgen .dg-summary-chip--tpl { background: var(--c-accent-soft); color: var(--c-accent); }
+#tab-docgen .dg-summary-chip--more { background: none; color: var(--c-label-2); font-style: normal; }
+:is(#tab-docgen, .ilap) .dg-result-card { border: 0; border-radius: 10px; }
+
+/* Egyszerű nézet és Iratok-lap: számozott lépés, a tartalma fehér csoportban */
+.ilap .ilap-test { background: var(--c-grouped); }
+:is(#tab-docgen, .ilap) .dg-egyszeru { gap: 20px; }
+:is(#tab-docgen, .ilap) .dg-step { grid-template-columns: 22px minmax(0, 1fr); gap: 10px; }
+:is(#tab-docgen, .ilap) .dg-step__num { width: 22px; height: 22px; border: 0; background: var(--c-fill); color: var(--c-label-2); font-size: 12px; }
+:is(#tab-docgen, .ilap) .dg-step.is-kesz .dg-step__num { background: var(--c-accent); color: #fff; }
+:is(#tab-docgen, .ilap) .dg-step__body { gap: 8px; }
+:is(#tab-docgen, .ilap) .dg-step__body h2 { font-size: 15px; font-weight: 600; line-height: 22px; color: var(--c-label); }
+.dg-e-grp { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--c-surface); }
+.dg-e-grp > .btn-link { align-self: flex-start; }
+.data-table.dg-e-kinek tbody tr td { background: none; }
+.dg-e-kinek th, .dg-e-kinek td { border-bottom-color: var(--c-sep); }
+.dg-e-kinek th { font-size: 12.5px; font-weight: 600; color: var(--c-label-2); background: none; }
+
+/* Első indítás (onboarding): a lépések egy fehér csoport sorai */
+#tab-docgen .dg-onboard-steps { gap: 0; max-width: 420px; overflow: hidden; border-radius: 10px; background: var(--c-surface); }
+#tab-docgen .dg-onboard-step { border: 0; border-radius: 0; background: none; }
+#tab-docgen .dg-onboard-step + .dg-onboard-step { border-top: 1px solid var(--c-sep); }
+#tab-docgen .dg-onboard-step:hover:not(.done) { transform: none; box-shadow: none; background: var(--c-fill); }
+#tab-docgen .dg-onboard-step.disabled { color: var(--c-label-2); }
+#tab-docgen .dg-onboard-num { width: 24px; height: 24px; font-size: 12px; background: var(--c-fill); color: var(--c-label-2); }
+#tab-docgen .dg-onboard-step.done .dg-onboard-num { background: var(--c-accent); color: #fff; }

@@ -400,6 +400,7 @@ const DocgenModule = (() => {
           <span class="dg-step__num" aria-hidden="true">1</span>
           <div class="dg-step__body">
             <h2 id="dg-s1">Kinek?</h2>
+            <div class="dg-e-grp">
             ${kinek}
             <div class="dg-e-row">
               <input type="search" class="field-input" id="dg-kinek" list="dg-kinek-lista" autocomplete="off"
@@ -410,6 +411,7 @@ const DocgenModule = (() => {
               <button type="button" class="btn btn-secondary" id="dg-choose-clients">Több dolgozó kiválasztása…</button>
             </div>
             <div class="hiany-sor" id="dg-kinek-hiba" aria-live="polite"></div>
+            </div>
           </div>
         </section>
 
@@ -417,7 +419,7 @@ const DocgenModule = (() => {
           <span class="dg-step__num" aria-hidden="true">2</span>
           <div class="dg-step__body">
             <h2 id="dg-s2">Milyen iratot?</h2>
-            ${sablonok}
+            <div class="dg-e-grp">${sablonok}</div>
           </div>
         </section>
 
@@ -425,6 +427,7 @@ const DocgenModule = (() => {
           <span class="dg-step__num" aria-hidden="true">3</span>
           <div class="dg-step__body">
             <h2 id="dg-s3">Hova és milyen dátummal?</h2>
+            <div class="dg-e-grp">
             <dl class="dg-e-dl">
               <dt>Mentés helye</dt>
               <dd>${state.outputDir
@@ -442,6 +445,7 @@ const DocgenModule = (() => {
               <div id="dg-sum-body"></div>
             </details>
             <button type="button" class="btn-link" id="dg-show-missing-log">Hiányzó adatok naplója</button>
+            </div>
           </div>
         </section>
 
@@ -611,7 +615,7 @@ const DocgenModule = (() => {
       </div>
 
       <div class="sidebar-section" style="padding-top:4px;padding-bottom:4px">
-        <button class="sidebar-btn" id="dg-show-missing-log">📋 Hiányzó adatok naplója</button>
+        <button class="sidebar-btn" id="dg-show-missing-log">Hiányzó adatok naplója</button>
       </div>
     `;
   }
@@ -729,7 +733,7 @@ const DocgenModule = (() => {
               <input type="checkbox" name="dg-template" value="${escHtml(t.name)}"
                 ${state.chosenTemplates.has(t.name) ? 'checked' : ''}>
               <span>${escHtml(t.name)}</span>
-              ${t.subdir ? `<span style="font-size:10px;color:var(--c-blue);margin-left:auto" title="${escHtml(t.subdir)}">${escHtml(t.subdir.split('/').pop())}</span>` : ''}
+              ${t.subdir ? `<span class="dg-tpl-csop" title="${escHtml(t.subdir)}">${escHtml(t.subdir.split('/').pop())}</span>` : ''}
             </label>
           `).join('')
       : bevEmptyState('Nincs sablon. Állítsd be a sablonmappát.', 'shield-mark');
@@ -749,7 +753,7 @@ const DocgenModule = (() => {
             <div style="display:flex;align-items:center;gap:10px">
               <button type="button" class="btn-link checklist-action-link" id="dg-tpl-all">Mind</button>
               <button type="button" class="btn-link checklist-action-link" id="dg-tpl-none">Egyik sem</button>
-              <span style="font-size:11px;color:var(--c-muted)" id="dg-template-state">
+              <span class="grp-n" id="dg-template-state">
                 ${tplCnt ? tplCnt + ' kiválasztva' : '— nincs —'}
               </span>
             </div>
@@ -775,18 +779,18 @@ const DocgenModule = (() => {
         <div class="ws-card" id="dg-card-mai-nap">
           <div class="ws-card-header">
                         <div class="ws-card-title">Mai nap</div>
-            <button id="dg-mai-nap-today" style="font-size:11px;padding:2px 8px;background:none;border:1px solid var(--c-border);border-radius:4px;cursor:pointer;color:var(--c-muted)" title="Visszaállítás mai dátumra">Ma</button>
+            <button type="button" id="dg-mai-nap-today" class="btn-link" title="Visszaállítás mai dátumra">Ma</button>
           </div>
           <div class="ws-card-body" style="padding:10px 12px">
             ${dateFieldHtml({ id: 'dg-mai-nap-input', value: _dotToInput(state.maiNap) })}
-            <div style="font-size:11px;color:var(--c-muted);margin-top:6px">Sablonban: <code style="font-family:monospace">{{mai nap}}</code></div>
+            <p class="dg-e-hint" style="margin-top:6px">Sablonban: <code style="font-family:monospace">{{mai nap}}</code></p>
           </div>
         </div>
 
         <div class="ws-card" id="dg-card-summary">
           <div class="ws-card-header">
                         <div class="ws-card-title">Összesítő</div>
-            <span id="dg-sum-count" style="font-size:11px;color:var(--c-muted)"></span>
+            <span id="dg-sum-count" class="grp-n"></span>
           </div>
           <div class="ws-card-body" id="dg-sum-body"
               style="padding:6px 12px 10px;max-height:320px;overflow-y:auto">
@@ -809,7 +813,7 @@ const DocgenModule = (() => {
                   left:${state.mergeEnabled ? '17px' : '2px'};
                   transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)"></div>
               </div>
-              <span id="dg-merge-toggle-label" style="font-size:11px;color:var(--c-muted)">
+              <span id="dg-merge-toggle-label" class="grp-n">
                 ${state.mergeEnabled ? 'Aktív' : ''}
               </span>
             </label>
@@ -1369,9 +1373,9 @@ const DocgenModule = (() => {
           <input type="checkbox" name="dg-template" value="${escHtml(t.name)}"
             ${state.chosenTemplates.has(t.name) ? 'checked' : ''}>
           <span>${escHtml(t.name)}</span>
-          ${t.pdf ? `<span style="font-size:10px;color:var(--c-muted);border:1px solid var(--c-border);border-radius:4px;padding:0 4px"
+          ${t.pdf ? `<span class="dg-tpl-pdf"
               title="Kitölthető PDF-sablon${pdfKesz(t.name) ? ' — aláírás nélkül kész, a 02_Feltoltheto-ba kerül' : ''}">PDF${pdfKesz(t.name) ? ' → 02' : ''}</span>` : ''}
-          ${t.subdir ? `<span style="font-size:10px;color:var(--c-blue);margin-left:auto" title="${escHtml(t.subdir)}">${escHtml(t.subdir.split('/').pop())}</span>` : ''}
+          ${t.subdir ? `<span class="dg-tpl-csop" title="${escHtml(t.subdir)}">${escHtml(t.subdir.split('/').pop())}</span>` : ''}
           ${rajzoltMod === 'szakerto' ? `<button type="button" class="dg-tpl-more" data-tpl-more="${escHtml(t.name)}"
               aria-label="További beállítások: ${escHtml(t.name)}" title="Elnevezés, PDF-beállítás">…</button>` : ''}
         </label>
@@ -1713,22 +1717,15 @@ const DocgenModule = (() => {
     if (count) count.textContent = `${clients.length} × ${tpls.length} = ${total} dokumentum`;
 
     body.innerHTML = clients.map(({ name, eh, tobbEh }) => `
-      <div style="display:flex;align-items:flex-start;gap:8px;padding:5px 0;
-          border-bottom:1px solid var(--c-border)">
-        <span style="font-size:12px;font-weight:500;min-width:110px;flex-shrink:0;
-            padding-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-            title="${escHtml(name)}">${escHtml(name)}</span>
-        <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center">
-          ${eh ? `<span style="font-size:10px;padding:2px 7px;border-radius:4px;
-                background:var(--c-bg);border:1px dashed var(--c-border);white-space:nowrap;
-                color:var(--c-muted)"
+      <div class="dg-sum-sor">
+        <span class="dg-sum-nev" title="${escHtml(name)}">${escHtml(name)}</span>
+        <div class="dg-sum-chipek">
+          ${eh ? `<span class="dg-chip dg-chip--eh"
                 title="A nyitott ügy EH száma – ez megy a {{EH szám}} jelölőbe${
                   tobbEh ? '. Több nyitott ügynek is van száma, a legutóbb megnyitotté került ide.' : ''}"
                 >${escHtml(eh)}${tobbEh ? ' ⚠' : ''}</span>` : ''}
           ${tpls.map(t =>
-            `<span style="font-size:10px;padding:2px 7px;border-radius:4px;
-                background:var(--c-bg);border:1px solid var(--c-border);white-space:nowrap"
-                title="${escHtml(t)}">${escHtml(t)}</span>`
+            `<span class="dg-chip" title="${escHtml(t)}">${escHtml(t)}</span>`
           ).join('')}
         </div>
       </div>`).join('');
@@ -1879,9 +1876,7 @@ const DocgenModule = (() => {
               <span style="font-size:11px;color:var(--c-muted);margin-left:auto;
                   white-space:nowrap">${outLabel}</span>
             </div>
-            <div style="font-size:10px;font-weight:700;color:var(--c-muted);
-                text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">
-              Ügyfelek és sablonok</div>
+            <div class="dg-alcim" style="margin-bottom:6px">Ügyfelek és sablonok</div>
             <div style="max-height:300px;overflow-y:auto;padding-right:2px">${rows}</div>
           </div>`,
         footer: `
