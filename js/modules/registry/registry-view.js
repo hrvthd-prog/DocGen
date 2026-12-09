@@ -497,11 +497,11 @@ const RegistryModule = (() => {
       EmployeeHistory.openRecent({
         onOpen: (id, vissza) => EmployeeForm.open({ id, onSave: vissza, onCancel: vissza, cancelLabel: 'Vissza a listához' }),
       })) });
-    const adat = [];
-    if (Auth.can('registry.write') && state.backendKind === 'file') adat.push({ label: 'Állapot-kivonat kiírása',
-      title: `Vezetőnként egy szűkített fájl a ${AllapotModule.KIVONAT_DIR}\\ mappába, személyes adat nélkül`, fn: kivonatKiir });
-    if (state.backendKind === 'file' && Auth.can('settings.schema')) adat.push({ label: `Másik adatmappa… (most: ${state.dirHandle.name})`, fn: () => pickDataDir() });
-    return adat.length ? [...m, '-', ...adat] : m;
+    // Az adatok helye és a kivonat: Beállítások › Adatmappa (D8)
+    if (!document.getElementById('nav-beall')?.hidden) {
+      m.push('-', { label: 'Adatmappa és kivonat…', fn: () => { Settings.setUser('beall_szakasz', 'Adatmappa'); document.getElementById('nav-beall').click(); } });
+    }
+    return m;
   }
 
   function renderList() {
@@ -1228,6 +1228,10 @@ const RegistryModule = (() => {
     applyRole,
     mutat,
     nezetAllapot: () => ({ nezet: state.nezet }),
+    /** Beállítások › Adatmappa (D8). */
+    adatmappa: () => ({ kind: state.backendKind, nev: state.dirHandle ? state.dirHandle.name : '', ready: state.ready }),
+    valasztMappaUj: () => pickDataDir(),
+    kivonatKiir,
     /** Az Iratok-lap kontextusa (D5–D6): a kijelölt dolgozók. */
     iratokhoz: () => (state.selectedIds.length ? [...state.selectedIds] : null),
     grantAccess,

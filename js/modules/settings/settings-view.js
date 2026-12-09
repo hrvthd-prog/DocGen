@@ -11,6 +11,7 @@
 const SettingsModule = (() => {
 
   let container = null;
+  let szakasz = null;   // a kiválasztott szakasz címe (D8: bal szakaszlista)
 
   function init(el) {
     container = el;
@@ -23,7 +24,12 @@ const SettingsModule = (() => {
     // A csapatok a Nyilvántartásban is változnak: fülváltáskor csak ez a kártya
     // rajzolódik újra — az egész fül a mentetlen szótár-szerkesztést is vinné.
     window.addEventListener('docgenTabActivated', e => {
-      if (e.detail === 'settings') frissitVezetoKartya();
+      if (e.detail !== 'settings') return;
+      frissitVezetoKartya();
+      // Máshonnan kért szakasz (pl. Nyilvántartás › Adatmappa és kivonat…)
+      const kert = Settings.getUser('beall_szakasz', '');
+      if (svCimek.includes(kert)) szakasz = kert;
+      szakaszMutat();
     });
   }
 
@@ -32,6 +38,7 @@ const SettingsModule = (() => {
     if (!box || !Auth.can('leaders.manage')) return;
     box.innerHTML = vezetoKartya();
     bindVezetoKartya();
+    szakaszMutat();   // az új kártya is a kiválasztás szerint rejtett/látszik
   }
 
   // ── Váz ────────────────────────────────────────────────────────────────────
@@ -41,8 +48,10 @@ const SettingsModule = (() => {
     // napi munkaeszköz, azt az ügyintéző is állítja (TERV-fiokok.md 3.).
     const sema = Auth.can('settings.schema');
     container.innerHTML = `
-      <div class="workspace">
-        <div class="workspace-col">
+      <div class="cv-split sv-split">
+        <div class="cv-lcol"><div class="cv-lista" id="sv-lista" role="listbox" tabindex="0" aria-label="Beállítások szakaszai"></div></div>
+        <div class="cv-akta"><div class="akta sv-akta">
+          <button type="button" class="ib akta-back" id="sv-back"><svg class="i"><use href="#i-back"/></svg>Szakaszok</button>
           ${sema ? szintKartya() : ''}
           ${sema ? fiokKartya() : ''}
           ${Auth.can('leaders.manage') ? `<div id="sv-leaders">${vezetoKartya()}</div>` : ''}
@@ -121,8 +130,10 @@ const SettingsModule = (() => {
 
           ${sema ? HosszabbitasModule.beallitasKartya() : ''}
 
+          ${adatmappaKartya()}
+
           ${verzioKartya()}
-        </div>
+        </div></div>
       </div>`;
 
     // A kártyák szintenként eltűnhetnek — ezért minden kötés előtt ellenőrzünk.
@@ -135,6 +146,9 @@ const SettingsModule = (() => {
     on('sv-dict-save', 'click', saveDictionary);
     on('sv-dict-scan', 'click', showMissingPairs);
     on('sv-eh-save', 'click', mentEhKapcsolat);
+    on('sv-back', 'click', () => { container.querySelector('.sv-split').classList.remove('open'); container.querySelector('#sv-lista').focus(); });
+    on('sv-adat-mappa', 'click', () => RegistryModule.valasztMappaUj());
+    on('sv-adat-kivonat', 'click', () => RegistryModule.kivonatKiir());
     // A kurzor helye kattintásra és nyilazásra is változik, nem csak gépelésre
     ['input', 'click', 'keyup'].forEach(ev => on('sv-dict', ev, renderDictPreview));
     if (Auth.can('leaders.manage')) bindVezetoKartya();
@@ -149,27 +163,63 @@ const SettingsModule = (() => {
   }
 
   /**
-   * Szakasz-navigáció a fül tetején (A5c): a kártyák címeiből, ugrással. Így az
-   * EH-elérhetőség sem a 150 mezős lista alatt keresendő. Egy kártyánál nincs.
+   * Szakaszlista (D8): bal oldalon a kártyák címei, jobbra mindig egy szakasz.
+   * A váltás nem rajzol újra — a mentetlen szótár-szerkesztés így megmarad.
    */
+  let svCimek = [];
   function szakaszNav() {
-    const ws = container.querySelector('.workspace');
-    const kartyak = [...container.querySelectorAll('.ws-card')];
-    if (!ws || kartyak.length < 2) return;
-    const nav = document.createElement('nav');
-    nav.className = 'sv-nav';
-    nav.setAttribute('aria-label', 'Beállítások szakaszai');
-    kartyak.forEach((k, i) => {
-      const cim = (k.querySelector('.ws-card-title') || {}).textContent || `Szakasz ${i + 1}`;
-      k.id = k.id || `sv-szakasz-${i}`;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn-link';
-      b.textContent = cim.trim();
-      b.addEventListener('click', () => { k.scrollIntoView({ block: 'start' }); k.querySelector('button, input, select, textarea')?.focus({ preventScroll: true }); });
-      nav.appendChild(b);
+    const kartyak = () => [...container.querySelectorAll('.sv-akta .ws-card')];
+    svCimek = kartyak().map((k, i) => ((k.querySelector('.ws-card-title') || {}).textContent || `Szakasz ${i + 1}`).trim());
+    const lst = container.querySelector('#sv-lista');
+    if (!svCimek.includes(szakasz)) szakasz = Settings.getUser('beall_szakasz', '');
+    if (!svCimek.includes(szakasz)) szakasz = svCimek[0] || null;
+    lst.innerHTML = listaSorokHtml(svCimek.map((c, i) => ({ id: String(i), t: c, r: '', s: '' })), new Set([String(svCimek.indexOf(szakasz))]));
+    listaKezel(lst, id => {
+      szakasz = svCimek[+id];
+      Settings.setUser('beall_szakasz', szakasz);
+      container.querySelector('.sv-split').classList.add('open');
+      szakaszMutat();
+      container.querySelector('.cv-akta').scrollTop = 0;
     });
-    ws.prepend(nav);
+    szakaszMutat();
+  }
+
+  /** A kiválasztott szakasz látszik, a többi rejtve (a kötéseik élnek). */
+  function szakaszMutat() {
+    const i = svCimek.indexOf(szakasz);
+    container.querySelectorAll('.sv-akta .ws-card').forEach((k, j) => { k.hidden = j !== i; });
+    const lst = container.querySelector('#sv-lista');
+    lst.querySelectorAll('.row').forEach(r => r.setAttribute('aria-selected', String(r.dataset.sel === String(i))));
+    lst.setAttribute('aria-activedescendant', `r-${i}`);
+    eszkoztar('settings', { al: szakasz || '' });
+  }
+
+  /** Adatmappa (D8): az adatok helye, a kivonat és a számlálók — a Nyilvántartásból ide költözött. */
+  function adatmappaKartya() {
+    if (!Auth.can('registry.read')) return '';
+    let a = {};
+    try { a = RegistryModule.adatmappa(); } catch { a = {}; }
+    const szam = fn => { try { return fn(); } catch { return '–'; } };
+    const sor = (k, v) => `<div class="kv"><span class="lab">${k}</span><span class="v">${v}</span></div>`;
+    return `
+      <div class="ws-card">
+        <div class="ws-card-header"><span class="ws-card-title">Adatmappa</span></div>
+        <div class="ws-card-body">
+          <div class="group">
+            ${sor('Az adatok helye', a.kind === 'file' ? `<b>${escHtml(a.nev || '')}</b> mappa` : a.kind ? 'böngésző-tároló (nincs adatmappa)' : 'betöltés…')}
+            ${sor('Aktív dolgozó', szam(() => EmployeeRepo.count()))}
+            ${sor('Kilépett', szam(() => EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count()))}
+            ${sor('Séma verzió', szam(() => SchemaStore.version()))}
+          </div>
+          <div class="sv-toolbar">
+            ${Auth.can('settings.schema') || a.kind !== 'file' ? `<button class="btn btn-ghost btn-sm" id="sv-adat-mappa">${a.kind === 'file' ? 'Másik adatmappa…' : 'Adatmappa kiválasztása…'}</button>` : ''}
+            ${Auth.can('registry.write') && a.kind === 'file' ? `<button class="btn btn-ghost btn-sm" id="sv-adat-kivonat"
+              title="Vezetőnként egy szűkített fájl az ${escHtml(AllapotModule.KIVONAT_DIR)}\\ mappába: név, ügy, állás, határidő, következő lépés — személyes adat nélkül">Állapot-kivonat kiírása</button>` : ''}
+          </div>
+          ${Auth.can('registry.write') && a.kind === 'file' ? `<p class="ef-hint">Az állapot-kivonat vezetőnként egy szűkített fájl az
+            <code>${escHtml(AllapotModule.KIVONAT_DIR)}\\</code> mappába — ezt kaphatja meg a műszakvezető.</p>` : ''}
+        </div>
+      </div>`;
   }
 
   // ── Szintek és jogosultságok (csak admin) ─────────────────────────────────
@@ -549,6 +599,10 @@ const SettingsModule = (() => {
       });
     });
     const add = document.getElementById('fk-add');
+    // Enter a név, a szint vagy a PIN mezőben = Fiók felvétele (D8)
+    ['fk-name', 'fk-new-role', 'fk-new-pin'].forEach(id => document.getElementById(id)?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); add?.click(); }
+    }));
     if (add) add.addEventListener('click', () => {
       const name = document.getElementById('fk-name').value.trim();
       const role = document.getElementById('fk-new-role').value;

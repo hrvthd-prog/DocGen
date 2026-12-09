@@ -471,7 +471,9 @@ window.listaKezel = function(lst, valaszt) {
       valaszt(most.dataset.sel, { enter: true });
       // A választás újrarajzolhat: a friss aktát keressük, nem a régi DOM-ot
       const akta = document.querySelector('.tab-content.active .cv-akta');
-      akta?.querySelector('input:not([type=hidden]), select, textarea, [data-fo], button:not(.akta-back)')?.focus();
+      // Az első LÁTHATÓ vezérlő (a Beállításokban a rejtett szakaszoké nem)
+      [...(akta?.querySelectorAll('input:not([type=hidden]), select, textarea, [data-fo], button:not(.akta-back)') || [])]
+        .find(el => el.offsetParent !== null)?.focus();
     }
   });
 };

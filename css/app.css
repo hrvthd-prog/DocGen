@@ -673,3 +673,15 @@ body:has(#tab-docgen.active) #toast-container { bottom: 68px; }
 .sv-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-bottom: var(--sp-3);
   border-bottom: 1px solid var(--c-line); margin-bottom: var(--sp-2); }
 .jog-csoport th { text-align: left; background: var(--c-page); font-weight: var(--fw-strong); padding-top: var(--sp-3); }
+
+/* ══ D8: Beállítások — bal szakaszlista, jobbra egy szakasz csoportosított sorokkal ══ */
+#tab-settings.active { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
+.sv-split { grid-template-columns: minmax(200px, 260px) 1fr; }
+.sv-split .cv-lista .row .s:empty { display: none; }
+.akta.sv-akta { max-width: 960px; }
+.sv-akta .ws-card { border: 0; box-shadow: none; background: none; margin: 0; }
+.sv-akta .ws-card-header { padding: 0 0 14px; border: 0; background: none; }
+.sv-akta .ws-card-title { font: 700 22px/27px var(--f-disp); letter-spacing: -.02em; color: var(--c-label); }
+.sv-akta .ws-card-body { padding: 0; }
+.sv-akta .ws-card-body > .data-table, .sv-akta .ws-card-body > .sv-form, .sv-akta .ws-card-body > #sv-fields {
+  background: var(--c-surface); border-radius: 10px; }
