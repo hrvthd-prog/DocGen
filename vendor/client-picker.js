@@ -245,6 +245,44 @@
     });
     e.thead.addEventListener('click', this._onHeadClick.bind(this));
     e.thead.addEventListener('mousedown', this._onHeadMouseDown.bind(this));
+    // Oszlop áthelyezése a fejléc húzásával (a szélességállító fogó nem indít húzást:
+    // a mousedown-ja preventDefault). A cél oszlop felénél dől el: elé vagy mögé.
+    const cel = ev => {
+      const th = this._huzott && ev.target.closest('th[data-col]');
+      if (!th) return null;
+      const r = th.getBoundingClientRect();
+      return { th, utana: ev.clientX > r.left + r.width / 2 };
+    };
+    const jelolTorol = () => e.thead.querySelectorAll('.cp-drop-l, .cp-drop-r')
+      .forEach(x => x.classList.remove('cp-drop-l', 'cp-drop-r'));
+    e.thead.addEventListener('dragstart', ev => {
+      const th = ev.target.closest('th[data-col]');
+      if (!th) return;
+      this._huzott = th.dataset.col;
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', this._huzott);
+    });
+    e.thead.addEventListener('dragover', ev => {
+      const c = cel(ev);
+      if (!c) return;
+      ev.preventDefault();
+      jelolTorol();
+      c.th.classList.add(c.utana ? 'cp-drop-r' : 'cp-drop-l');
+    });
+    e.thead.addEventListener('drop', ev => {
+      const c = cel(ev);
+      if (!c) return;
+      ev.preventDefault();
+      const huzott = this._huzott;
+      this._huzott = null;
+      const cols = this.state.visibleCols.filter(x => x !== huzott);
+      const i = cols.indexOf(c.th.dataset.col);
+      if (i < 0) { jelolTorol(); return; }   // önmagára ejtve
+      cols.splice(i + (c.utana ? 1 : 0), 0, huzott);
+      this.state.visibleCols = cols;
+      this._render();   // menti is (_persistUI)
+    });
+    e.thead.addEventListener('dragend', () => { this._huzott = null; jelolTorol(); });
     e.filterbar.addEventListener('click', this._onFilterbarClick.bind(this));
     e.footer.addEventListener('click', this._onFooterClick.bind(this));
 
@@ -353,7 +391,7 @@
       // Nincs inline position:relative — felülírná a CSS sticky-jét, és a
       // fejléc elgörgetne. A sticky th maga is tartóblokk a .cp-th-resize-nak.
       return `
-        <th data-col="${esc(col)}"${w ? ` style="width:${w}px"` : ''}>
+        <th data-col="${esc(col)}" draggable="true"${w ? ` style="width:${w}px"` : ''}>
           <div class="cp-th-inner ${hasFilter ? 'cp-has-filter' : ''}" data-col="${esc(col)}">
             <span class="cp-th-label" title="${esc(col)}">${esc(col)}</span>
             <span class="cp-th-sort ${isSorted ? 'cp-active' : ''}">${sortIcon}</span>
@@ -371,6 +409,9 @@
         <th class="cp-col-check"><input type="checkbox" class="cp-head-check" ${allChecked ? 'checked' : ''}></th>
         <th class="cp-col-num">#</th>
         ${cells}
+        <th class="cp-col-add"><button type="button" class="cp-th-add" title="Oszlop hozzáadása vagy elrejtése"
+            aria-label="Oszlopok"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button></th>
       </tr>
     `;
     const hc = this.el.thead.querySelector('.cp-head-check');
@@ -380,7 +421,7 @@
   Picker.prototype._renderBody = function (indexes) {
     if (!indexes.length) {
       this.el.tbody.innerHTML = `
-        <tr><td colspan="${this.state.visibleCols.length + 2}">
+        <tr><td colspan="${this.state.visibleCols.length + 3}">
           <div class="cp-empty">
             <div class="cp-empty-title">Nincs találat</div>
             <div class="cp-empty-sub">Módosíts a szűrőkön vagy a keresőn.</div>
@@ -410,6 +451,7 @@
         <td class="cp-col-check"><input type="checkbox" ${sel ? 'checked' : ''}></td>
         <td class="cp-col-num">${r + 1}</td>
         ${cells}
+        <td class="cp-col-add"></td>
       </tr>`;
     }
     this.el.tbody.innerHTML = html;
@@ -491,6 +533,8 @@
 
   Picker.prototype._onHeadClick = function (e) {
     if (e.target.closest('.cp-th-resize')) return;
+    const add = e.target.closest('.cp-th-add');
+    if (add) { this._openColsPopup(add); return; }
     const headCheck = e.target.closest('.cp-head-check');
     if (headCheck) {
       const want = headCheck.checked;
@@ -750,7 +794,10 @@
     popup.querySelector('[data-act="cols-apply"]').addEventListener('click', () => {
       const checked = [...popup.querySelectorAll('.cp-popup-vrow input:checked')]
         .map(cb => cb.closest('.cp-popup-vrow').dataset.col);
-      this.state.visibleCols = this.columns.filter(c => checked.includes(c));
+      // A meglévő sorrend marad (a felhasználó áthelyezhette); az újonnan
+      // bekapcsolt oszlop a végére kerül
+      const marad = this.state.visibleCols.filter(c => checked.includes(c));
+      this.state.visibleCols = marad.concat(checked.filter(c => !marad.includes(c)));
       this._persistUI();
       this._closePopup(); this._render();
     });

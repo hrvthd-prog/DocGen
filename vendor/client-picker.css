@@ -459,4 +459,13 @@ margin-right: 2px;
 .cp-inline .cp-table tbody td { max-width: 280px; }
 
 /* Egyszerű eszköztár (opts.egyszeru): csak a kereső — TERV-ux-felulvizsgalat.md A5b */
-.cp-egyszeru .cp-tb-btn, .cp-egyszeru .cp-tb-sep { display: none; }
+.cp-egyszeru .cp-tb-btn, .cp-egyszeru .cp-tb-sep, .cp-egyszeru .cp-col-add { display: none; }
+
+/* Oszlop áthelyezése húzással: a cél oszlop oldalán kék vonal mutatja, hová kerül */
+.cp-table thead th.cp-drop-l { box-shadow: inset 2px 0 0 var(--cp-blue); }
+.cp-table thead th.cp-drop-r { box-shadow: inset -2px 0 0 var(--cp-blue); }
+/* „+” a fejléc végén: új oszlop (adattípus) felvétele, amire szűrni is lehet */
+.cp-table th.cp-col-add, .cp-table td.cp-col-add { width: 36px; padding: 0; }
+.cp-th-add { width: 100%; height: 36px; border: 0; background: none; color: var(--cp-muted);
+             cursor: pointer; display: grid; place-items: center; }
+.cp-th-add:hover { color: var(--cp-blue); background: var(--cp-bg); }
