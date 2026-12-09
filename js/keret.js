@@ -10,7 +10,8 @@ const DocgenKeret = (() => {
    * Az oldalsáv elemei. Minden elem egy meglévő fülre (`tab`) és annak egy
    * nézetállapotára (`nezet`) mutat — a fülek modulja változatlan, az oldalsáv
    * csak mély link. `kell`: a fül láthatóságán felül ez a jog is kell.
-   * Az Ügytípusok szakasz elemei futásidőben jönnek (a nyitott ügyek típusai).
+   * A Kérelmek és a Bejelentések elemei futásidőben jönnek (a nyitott ügyek
+   * típusai, fajta szerint — R16).
    */
   const NAV = [
     { szakasz: 'Munka', elemek: [
@@ -25,7 +26,8 @@ const DocgenKeret = (() => {
       { id: 'lejaro',   cim: 'Lejáró engedélyek', ikon: 'clock',  tab: 'registry', nezet: 'lejaro' },
       { id: 'kilepett', cim: 'Kilépettek',        ikon: 'exit',   tab: 'registry', nezet: 'kilepett' },
     ] },
-    { szakasz: 'Ügytípusok', tipusok: true, elemek: [] },
+    { szakasz: 'Kérelmek', tipusok: 'kerelem', elemek: [] },
+    { szakasz: 'Bejelentések', tipusok: 'bejelentes', elemek: [] },
     { szakasz: 'Vezetőknek', elemek: [
       { id: 'allapot',  cim: 'Ügyállás',          ikon: 'eye',    tab: 'allapot' },
     ] },
@@ -37,18 +39,38 @@ const DocgenKeret = (() => {
   const BEALLITAS = { id: 'beall', cim: 'Beállítások', ikon: 'gear', tab: 'settings' };
 
   /**
+   * Rövid nevek az oldalsávban (R16): típus- és célkulcsok. A teljes név a
+   * tooltipben és a fejlécben marad; a saját típus a teljes nevét kapja (kipontozva).
+   */
+  const ROVID = {
+    rp_elso: 'Kiadás', rp_hosszabbitas: 'Hosszabbítás', letelepedes: 'Letelepedés',
+    szallashely_valtozas: 'Szálláshely', munkaviszony_bejelentes: 'Munkaviszony kezdete',
+    munkaviszony_kijelentes: 'Munkaviszony vége', adatvaltozas: 'Adatváltozás',
+    vendegmunkas: 'Vendégmunkás', nemzeti_kartya: 'Nemzeti Kártya', foglalkoztatasi: 'Foglalkoztatási',
+    eu_kek_kartya: 'EU Kék Kártya', csaladi: 'Családi', '-': 'Nincs megadva',
+  };
+
+  /**
    * A látható szakaszok a jogok szerint.
    * @param {{lathatoTab: string[], can: (a: string) => boolean,
-   *          tipusok?: {key: string, label: string}[]}} o
-   *   tipusok: az Ügytípusok szakasz elemei (a nyitott ügyek típusai)
+   *          tipusok?: {key: string, label: string, kind?: string,
+   *                     celok?: {key: string, label: string}[]}[]}} o
+   *   tipusok: a nyitott ügyek típusai; `kind` szerint a Kérelmek vagy a
+   *   Bejelentések alá kerülnek (alapból kérelem). A `celok` (engedélytípusok,
+   *   '-' = nincs megadva) a típus alelemei (`szulo`): az oldalsáv csak a
+   *   kinyitott típus alatt mutatja őket.
    */
   function lathatoNav({ lathatoTab, can, tipusok = [] }) {
     const lat = e => lathatoTab.includes(e.tab) && (!e.kell || can(e.kell));
+    const tipusElemek = fajta => tipusok.filter(t => (t.kind || 'kerelem') === fajta).flatMap(t => {
+      const id = 'tipus:' + t.key, alap = { tab: 'cases', nezet: 'ugyek', tipus: t.key };
+      const celok = t.celok || [];
+      return [Object.assign({ id, cim: ROVID[t.key] || t.label, teljes: t.label, ikon: 'tag', kinyithato: !!celok.length }, alap),
+        ...celok.map(c => Object.assign({ id: `${id}:${c.key}`, cim: ROVID[c.key] || c.label, teljes: c.label, cel: c.key, szulo: id }, alap))];
+    });
     return NAV.map(sz => ({
       szakasz: sz.szakasz,
-      elemek: (sz.tipusok
-        ? tipusok.map(t => ({ id: 'tipus:' + t.key, cim: t.label, ikon: 'tag', tab: 'cases', nezet: 'ugyek', tipus: t.key }))
-        : sz.elemek).filter(lat),
+      elemek: (sz.tipusok ? tipusElemek(sz.tipusok) : sz.elemek).filter(lat),
     })).filter(sz => sz.elemek.length);
   }
 
@@ -61,13 +83,16 @@ const DocgenKeret = (() => {
 
   /**
    * Melyik oldalsáv-elem felel meg egy fül mostani nézetének? A típusszűrős
-   * ügylista a típus elemét kapja; ha nincs pontos egyezés, a fül első eleme.
+   * ügylista a típus (céllal a cél) elemét kapja; ha nincs pontos egyezés, a
+   * típusé, aztán a nézeté, végül a fül első eleme.
    */
-  function aktivElem(szakaszok, tab, nezet, tipus) {
+  function aktivElem(szakaszok, tab, nezet, tipus, cel = null) {
     if (tab === 'settings') return BEALLITAS.id;
     const mind = szakaszok.flatMap(sz => sz.elemek).filter(e => e.tab === tab);
-    const pont = mind.find(e => (e.nezet || null) === (nezet || null) && (e.tipus || null) === (tipus || null))
-              || mind.find(e => (e.nezet || null) === (nezet || null) && !e.tipus);
+    const ny = e => (e.nezet || null) === (nezet || null);
+    const pont = mind.find(e => ny(e) && (e.tipus || null) === (tipus || null) && (e.cel || null) === (cel || null))
+              || mind.find(e => ny(e) && tipus && e.tipus === tipus && !e.cel)
+              || mind.find(e => ny(e) && !e.tipus);
     return (pont || mind[0] || {}).id || null;
   }
 

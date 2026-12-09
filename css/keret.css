@@ -23,6 +23,11 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
          border-radius: 7px; background: none; text-align: left; font-size: 14px; color: var(--c-label);
          white-space: nowrap; cursor: default; }
 .nav-i > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* R16: a kinyitható típus nyila; alatta az engedélytípusok behúzva, ikon nélkül */
+.nav-i[aria-expanded]::after { content: ""; flex: none; width: 5px; height: 5px; margin: 0 3px 2px 6px;
+  border-right: 1.5px solid var(--c-label-2); border-bottom: 1.5px solid var(--c-label-2); transform: rotate(-45deg); }
+.nav-i[aria-expanded="true"]::after { transform: rotate(45deg); margin-bottom: 5px; }
+.nav-i.nav-al { height: 28px; padding-left: 33px; font-size: 13px; }
 .nav-i svg { color: var(--c-accent); }
 .nav-i .c { margin-left: auto; font-size: 12px; color: var(--c-label-2); }
 .nav-i .c.alert { color: var(--c-danger); font-weight: 600; }

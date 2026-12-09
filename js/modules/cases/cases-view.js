@@ -55,6 +55,7 @@ const CasesModule = (() => {
     ugyJelolt: new Set(),     // Minden ügy: Ctrl/Shift-kattintással kijelölt ügyek (iratok)
     tomegesLatszik: true,     // a „Tömeges” kapcsoló: látszanak-e a kötegek ügyei
     tipusok: new Set(),       // ügytípus-szűrő; üres = mind
+    cel:     null,            // R16: { tipus, cel } — az oldalsáv engedélytípusa egy típuson belül
     kSzuro:  'mind',          // Tömeges ügyek: KOTEG_SZUROK kulcsa
     kTipusok: new Set(),      // Tömeges ügyek: ügytípus-szűrő; üres = mind
   };
@@ -207,6 +208,9 @@ const CasesModule = (() => {
     }
     if (!state.tomegesLatszik) lista = lista.filter(c => !c.batchId);
     if (state.tipusok.size)    lista = lista.filter(c => state.tipusok.has(c.type));
+    if (state.cel && state.tipusok.size === 1 && state.tipusok.has(state.cel.tipus)) {
+      lista = lista.filter(c => (c.purpose || '-') === state.cel.cel);
+    }
 
     return rendez(lista);
   }
@@ -281,9 +285,10 @@ const CasesModule = (() => {
       '-',
       { label: pipa(state.tomegesLatszik, 'A tömeges ügyek is'), fn: () => { state.tomegesLatszik = !state.tomegesLatszik; render(); } },
       '-',
-      { label: pipa(!state.tipusok.size, 'Minden ügytípus'), fn: () => { state.tipusok.clear(); render(); } },
+      { label: pipa(!state.tipusok.size, 'Minden ügytípus'), fn: () => { state.tipusok.clear(); state.cel = null; render(); } },
       ...tipusok.map(t => ({ label: pipa(state.tipusok.has(t.key), t.label.hu), fn: () => {
         if (state.tipusok.has(t.key)) state.tipusok.delete(t.key); else state.tipusok.add(t.key);
+        state.cel = null;
         render(); window.dispatchEvent(new Event('docgenNav'));
       } })),
       '-',
@@ -683,19 +688,24 @@ const CasesModule = (() => {
 
   /**
    * Mély link az oldalsávról (D1): nézet és ügytípus-szűrő, rajzolás nélkül —
-   * a fül aktiválása rajzol. A `tipus` nélküli „Minden ügy” a típusszűrőt törli.
+   * a fül aktiválása rajzol. A `tipus` nélküli „Minden ügy” a típusszűrőt törli;
+   * `cel` (R16): az engedélytípus a típuson belül ('-' = nincs megadva).
    */
-  function mutat({ nezet, tipus = null }) {
+  function mutat({ nezet, tipus = null, cel = null }) {
     if (nezet !== state.nezet) state.kereses = '';
     state.nezet = nezet;
     state.nyitva = false;
-    if (nezet === 'ugyek') state.tipusok = new Set(tipus ? [tipus] : []);
+    if (nezet === 'ugyek') {
+      state.tipusok = new Set(tipus ? [tipus] : []);
+      state.cel = tipus && cel ? { tipus, cel } : null;
+    }
     Settings.setUser('cases_view', nezet);
   }
 
-  /** Az oldalsáv kiemeléséhez: melyik nézet és (egy) típus látszik most. */
+  /** Az oldalsáv kiemeléséhez: melyik nézet, (egy) típus és cél látszik most. */
   function nezetAllapot() {
-    return { nezet: state.nezet, tipus: state.nezet === 'ugyek' && state.tipusok.size === 1 ? [...state.tipusok][0] : null };
+    const tipus = state.nezet === 'ugyek' && state.tipusok.size === 1 ? [...state.tipusok][0] : null;
+    return { nezet: state.nezet, tipus, cel: tipus && state.cel && state.cel.tipus === tipus ? state.cel.cel : null };
   }
 
   /**

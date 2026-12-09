@@ -56,9 +56,16 @@ function switchTab(id) {
 function navSzakaszok() {
   let tipusok = [];
   try {
-    const db = new Map();
-    for (const c of CaseRepo.all()) if (CaseRepo.urgency(c) !== 'lezart') db.set(c.type, (db.get(c.type) || 0) + 1);
-    tipusok = [...db.keys()].map(key => ({ key, label: CaseTypes.label(key) }))
+    const db = new Map(), celVan = new Set();
+    for (const c of CaseRepo.all()) if (CaseRepo.urgency(c) !== 'lezart') {
+      db.set(c.type, (db.get(c.type) || 0) + 1);
+      celVan.add(`${c.type}:${c.purpose || '-'}`);
+    }
+    // R16: fajta szerint két szakasz; a célt kérő típus alatt az előforduló engedélytípusok
+    const celok = key => !CaseTypes.needsPurpose(key) ? [] : [...CaseTypes.purposes().map(p => p.key), '-']
+      .filter(p => celVan.has(`${key}:${p}`))
+      .map(p => ({ key: p, label: p === '-' ? `${CaseTypes.label(key)} — engedélytípus nélkül` : CaseTypes.title({ type: key, purpose: p }) }));
+    tipusok = [...db.keys()].map(key => ({ key, label: CaseTypes.label(key), kind: (CaseTypes.byKey(key) || {}).kind, celok: celok(key) }))
       .sort((a, b) => db.get(b.key) - db.get(a.key));
   } catch { /* nincs adat még */ }
   return DocgenKeret.lathatoNav({ lathatoTab: visibleTabs(), can: a => Auth.can(a), tipusok });
@@ -79,7 +86,8 @@ function navSzam(e) {
       case 'kilepett': return { n: Auth.can('registry.read') ? EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count() : 0 };
       case 'hossz':    return HosszabbitasModule.varDb();
       default:
-        if (e.tipus) return { n: CaseRepo.all().filter(c => c.type === e.tipus && CaseRepo.urgency(c) !== 'lezart').length };
+        if (e.tipus) return { n: CaseRepo.all().filter(c => c.type === e.tipus && (!e.cel || (c.purpose || '-') === e.cel)
+          && CaseRepo.urgency(c) !== 'lezart').length };
         return { n: 0 };
     }
   });
@@ -90,7 +98,7 @@ function aktivNavId(szakaszok) {
   const all = { cases: () => CasesModule.nezetAllapot(), registry: () => RegistryModule.nezetAllapot() }[aktivTab];
   let a = {};
   try { a = all ? all() : {}; } catch {}
-  return DocgenKeret.aktivElem(szakaszok, aktivTab, a.nezet, a.tipus);
+  return DocgenKeret.aktivElem(szakaszok, aktivTab, a.nezet, a.tipus, a.cel);
 }
 
 let navKeres = 0;
@@ -101,19 +109,22 @@ function rajzNav() {
     if (!nav) return;
     const sz = navSzakaszok();
     const aktiv = aktivNavId(sz);
-    nav.innerHTML = sz.map(s => `<h3>${escHtml(s.szakasz)}</h3>` + s.elemek.map(e => {
+    const el = DocgenKeret.elem(sz, aktiv);
+    // R16: a cél-alelemek csak a kinyitott (aktív) típus alatt látszanak
+    const nyitott = el && (el.szulo || el.id);
+    nav.innerHTML = sz.map(s => `<h3>${escHtml(s.szakasz)}</h3>` + s.elemek.filter(e => !e.szulo || e.szulo === nyitott).map(e => {
       const { n, alert } = navSzam(e);
-      return `<button type="button" class="nav-i" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}>
-        <svg class="i"><use href="#i-${e.ikon}"/></svg><span>${escHtml(e.cim)}</span>
+      return `<button type="button" class="nav-i${e.szulo ? ' nav-al' : ''}" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}${
+        e.teljes ? ` title="${escHtml(e.teljes)}"` : ''}${e.kinyithato ? ` aria-expanded="${e.id === nyitott}"` : ''}>
+        ${e.ikon ? `<svg class="i"><use href="#i-${e.ikon}"/></svg>` : ''}<span>${escHtml(e.cim)}</span>
         <span class="c${alert ? ' alert' : ''}"${alert ? ` title="${n} lejárt határidejű ügy"` : ''}>${n || ''}</span></button>`;
     }).join('')).join('');
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
     const g = document.getElementById('nav-beall');
     g.hidden = !visibleTabs().includes('settings');
     g.setAttribute('aria-pressed', String(aktiv === 'beall'));
-    const el = DocgenKeret.elem(sz, aktiv);
-    document.getElementById('tb-cim').textContent = el ? el.cim : '';
-    document.title = el ? `${el.cim} — DocGen` : 'DocGen — Dokumentumkezelő';
+    document.getElementById('tb-cim').textContent = el ? el.teljes || el.cim : '';
+    document.title = el ? `${el.teljes || el.cim} — DocGen` : 'DocGen — Dokumentumkezelő';
   });
 }
 
@@ -122,7 +133,7 @@ function navValt(id) {
   const e = DocgenKeret.elem(navSzakaszok(), id);
   if (!e) return;
   try {
-    if (e.tab === 'cases') CasesModule.mutat({ nezet: e.nezet, tipus: e.tipus || null });
+    if (e.tab === 'cases') CasesModule.mutat({ nezet: e.nezet, tipus: e.tipus || null, cel: e.cel || null });
     if (e.tab === 'registry') RegistryModule.mutat({ nezet: e.nezet });
   } catch (err) { BevLogger.error('NAV', 'Nézetváltás', err.message, ''); }
   Settings.setUser('last_nav', id);
@@ -173,7 +184,7 @@ document.addEventListener('keydown', e => {
   // Alt+1…9: a LÁTHATÓ oldalsáv n-edik eleme. AltGr (= Ctrl+Alt a Windowson)
   // mellett nem reagál: a magyar billentyűzeten az AltGr+1…4 jelet ír a mezőbe.
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
-    const cel = DocgenKeret.altFul(e.key, navSzakaszok().flatMap(s => s.elemek.map(x => x.id)));
+    const cel = DocgenKeret.altFul(e.key, navSzakaszok().flatMap(s => s.elemek.filter(x => !x.szulo).map(x => x.id)));
     if (cel) { e.preventDefault(); navValt(cel); }
     return;
   }

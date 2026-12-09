@@ -48,13 +48,13 @@ test('admin szakértő: minden elem, az Ügytípusok a nyitott ügyek típusaiva
   const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: () => true, tipusok: [{ key: 'th', label: 'Hosszabbítás' }] });
   assertEq(ids(sz), ['teendok', 'ugyek', 'tomeges', 'atutal', 'hossz', 'dolgozok', 'lejaro', 'kilepett',
                      'tipus:th', 'allapot', 'iratok']);
-  assertEq(sz.map(s => s.szakasz), ['Munka', 'Nyilvántartás', 'Ügytípusok', 'Vezetőknek', 'Eszközök']);
+  assertEq(sz.map(s => s.szakasz).join(), 'Munka,Nyilvántartás,Kérelmek,Vezetőknek,Eszközök');
 });
 test('Átutalások csak transfers.use-zal, Iratok (szakértő) csak ui.expert-tel', () => {
   const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: a => !['transfers.use', 'ui.expert'].includes(a) });
   assertEq(ids(sz).includes('atutal'), false);
   assertEq(ids(sz).includes('iratok'), false);
-  assertEq(sz.some(s => s.szakasz === 'Ügytípusok'), false, 'üres szakasz nem látszik');
+  assertEq(sz.some(s => ['Kérelmek', 'Bejelentések'].includes(s.szakasz)), false, 'üres szakasz nem látszik');
 });
 test('vezető: csak az Ügyállás és a Hosszabbítások', () => {
   const sz = K.lathatoNav({ lathatoTab: ['allapot', 'hosszabbitas'], can: () => false });
@@ -68,6 +68,24 @@ test('aktív elem: típusszűrős lista a típusé, különben a nézeté; Beál
   assertEq(K.aktivElem(sz, 'registry', 'ismeretlen', null), 'dolgozok');
   assertEq(K.aktivElem(sz, 'settings'), 'beall');
   assertEq(K.elem(sz, 'beall').tab, 'settings');
+});
+test('Kérelmek és Bejelentések rövid névvel; a cél a típus alatt, saját azonosítóval (R16)', () => {
+  const sz = K.lathatoNav({ lathatoTab: MIND_TAB, can: () => true, tipusok: [
+    { key: 'rp_elso', label: 'Tartózkodási engedély kiadása', kind: 'kerelem',
+      celok: [{ key: 'nemzeti_kartya', label: 'Nemzeti Kártya kiadása' }, { key: '-', label: 'Kiadás, engedélytípus nélkül' }] },
+    { key: 'szallashely_valtozas', label: 'Szálláshelyváltozás bejelentése', kind: 'bejelentes' },
+    { key: 'sajat', label: 'Saját, nagyon hosszú nevű ügytípus' }] });
+  assertEq(sz.map(s => s.szakasz).join(), 'Munka,Nyilvántartás,Kérelmek,Bejelentések,Vezetőknek,Eszközök');
+  const k = sz.find(s => s.szakasz === 'Kérelmek').elemek;
+  assertEq(k.map(e => e.cim).join('|'), 'Kiadás|Nemzeti Kártya|Nincs megadva|Saját, nagyon hosszú nevű ügytípus');
+  assertEq(k[0].teljes, 'Tartózkodási engedély kiadása');
+  assertEq(k[0].kinyithato, true);
+  assertEq(k[1].id, 'tipus:rp_elso:nemzeti_kartya');
+  assertEq(k[1].szulo, 'tipus:rp_elso');
+  assertEq(sz.find(s => s.szakasz === 'Bejelentések').elemek[0].cim, 'Szálláshely');
+  assertEq(K.aktivElem(sz, 'cases', 'ugyek', 'rp_elso', 'nemzeti_kartya'), 'tipus:rp_elso:nemzeti_kartya');
+  assertEq(K.aktivElem(sz, 'cases', 'ugyek', 'rp_elso', 'eu_kek_kartya'), 'tipus:rp_elso', 'nem látható cél: a típusé');
+  assertEq(K.aktivElem(sz, 'cases', 'ugyek', 'rp_elso'), 'tipus:rp_elso');
 });
 test('monogram', () => {
   assertEq(K.monogram('Kiss Anna'), 'KA');
