@@ -159,7 +159,8 @@ function iratok() {
   const kontextus = aktivTab === 'hosszabbitas' ? HosszabbitasModule.iratokhoz()
     : aktivTab === 'cases' ? CasesModule.iratokhoz()
     : aktivTab === 'registry' ? RegistryModule.iratokhoz() : null;
-  DocgenModule.lap(kontextus);
+  // A Hosszabbításokban a hosszabbítás iratai akkor is, ha még nincs nyitott ügy
+  DocgenModule.lap(kontextus, { tipusok: aktivTab === 'hosszabbitas' ? ['rp_hosszabbitas'] : [] });
 }
 document.getElementById('tb-iratok').addEventListener('click', iratok);
 

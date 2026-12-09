@@ -135,10 +135,11 @@ const CaseDocs = (() => {
   let st = null;   // { caseIds, sorok, fut, eredmeny }
 
   /** Az összesítő ablak a megadott ügyekre (egy ügy a részletezőből, több a listából). */
-  function open(caseIds) {
+  // `csak`: csak ezek a sablonok induljanak bejelölve (pl. az ügy még hiányzó iratai)
+  function open(caseIds, { csak = null } = {}) {
     if (!jog('docgen.generate')) { toast('Dokumentumot generálni a mostani szinttel nem lehet.', 'warn'); return; }
     if (!caseIds.length) { toast('Nincs kijelölt ügy.', 'warn'); return; }
-    st = { caseIds: caseIds.slice(), sorok: null, fut: false, eredmeny: null };
+    st = { caseIds: caseIds.slice(), sorok: null, fut: false, eredmeny: null, csak };
     keret();
   }
 
@@ -319,7 +320,7 @@ const CaseDocs = (() => {
     const elerheto = DocgenModule.templateNames().slice().sort((a, b) => a.localeCompare(b, 'hu'));
     if (!st.sorok) {
       st.sorok = terv(st.caseIds, elerheto).map(s => Object.assign(s, {
-        jelolt: new Set(s.sablonok), plusz: [],
+        jelolt: new Set(st.csak ? s.sablonok.filter(n => st.csak.includes(n)) : s.sablonok), plusz: [],
         eredeti: Object.assign({}, s.tarolt), ellenorizve: false, berValtozott: false,
       }));
     }

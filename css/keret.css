@@ -206,6 +206,7 @@ dialog.dialog-overlay::backdrop { background: rgb(20 24 25 / .32); }
 .kv { display: flex; justify-content: space-between; gap: 16px; padding: 0 14px; min-height: 40px; align-items: center; font-size: 14px; }
 .kv .v { color: var(--c-label-2); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kv .v.miss { font-style: italic; }
+.kv .v.ok { color: var(--c-green); }
 .kv .ok { color: var(--c-green-ink); display: inline-flex; gap: 5px; align-items: center; }
 .kv .no { color: var(--c-orange); }
 .kv .warn { color: var(--c-danger); }

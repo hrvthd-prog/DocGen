@@ -23,6 +23,8 @@
  *     validUntil   engedélyezésnél: az új engedély érvényessége a határozat szerint
  *                  (a sorozatszám csak az okmánnyal jön, hetekkel később)
  *     teendok      engedélyezés utáni teendők: { kulcs: kész-nap } (lásd TEENDOK)
+ *     iratok       az ügy sablonlistájából elkészült iratok: { sablonnév: ISO idő }
+ *                  (a generálás jegyzi fel; ebből az akta „N hiányzó” jelzése)
  *     note         szabad szöveg
  *     batchId      tömeges ügyintézésnél a közös kötegazonosító, egyébként null
  *                  (a köteg = az azonos batchId-jú ügyek; TERV-tomeges-ugyintezes.md)
@@ -127,6 +129,7 @@ const CaseRepo = (() => {
     o.producedId = o.producedId || null;
     o.validUntil = o.validUntil || null;
     o.teendok    = o.teendok || {};
+    o.iratok     = o.iratok || {};
     o.note       = o.note || '';
     o.batchId    = o.batchId || null;
     o.events     = Array.isArray(o.events) ? o.events.map(normalizeEvent) : [];
@@ -699,6 +702,7 @@ const CaseRepo = (() => {
       closedAt: null,
       outcome: null,
       producedId: null,
+      iratok: {},
       note: String(note || ''),
       batchId: batchId || null,
       ...(kerelemId ? { kerelemId } : {}),   // bejelentésnél: melyik kérelem döntése indította
@@ -1253,6 +1257,28 @@ const CaseRepo = (() => {
     return cache.cases[i];
   }
 
+  /**
+   * Elkészült irat feljegyzése a dolgozó minden nyitott ügyén, amelynek a
+   * sablonlistájában szerepel. → hány ügyre került fel
+   */
+  function iratKesz(employeeId, sablon) {
+    ensureLoaded();
+    let db = 0;
+    for (const c of cache.cases) {
+      if (c.employeeId !== employeeId || c.closedAt) continue;
+      if (!CaseTypes.templatesFor(c.type, c.purpose).includes(sablon)) continue;
+      c.iratok = Object.assign({}, c.iratok, { [sablon]: nowIso() });
+      db++;
+    }
+    if (db) { scheduleSave(); emit(); }
+    return db;
+  }
+
+  /** Az ügy sablonlistájából, ami még nem készült el. */
+  function hianyzoIratok(c) {
+    return CaseTypes.templatesFor(c.type, c.purpose).filter(n => !(c.iratok || {})[n]);
+  }
+
   /** Egy dolgozó törlésekor az ügyei is mennek – ne maradjanak árván. */
   function destroyForEmployee(employeeId) {
     ensureLoaded();
@@ -1333,7 +1359,7 @@ const CaseRepo = (() => {
     create, update, setStatus, addEvent, updateEvent, recordProducedIdentifier,
     teendok, nyitottTeendok, teendoLejart, setTeendo, bejelentesUgye, bejelentesInditasa, setSap,
     openNextCase, hasOpenCaseOfType, batch, newId, isBackdated, summary, EXPIRY_FIELD_MAP,
-    destroy, destroyForEmployee, suggestRenewals, restore,
+    destroy, destroyForEmployee, suggestRenewals, restore, iratKesz, hianyzoIratok,
     _validate: validate,
   };
 })();

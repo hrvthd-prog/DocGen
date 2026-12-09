@@ -393,6 +393,7 @@ const CasesModule = (() => {
     const kotegDb = c.batchId ? CaseRepo.batch(c.batchId).length : 0;
     const napok = c.closedAt ? null : CaseRepo.daysLeft(c);
     const iratok = CaseTypes.templatesFor(c.type, c.purpose);
+    const hiany = c.closedAt ? [] : CaseRepo.hianyzoIratok(c);
     return fej(DocgenKeret.monogram(dolgozoNeve(c.employeeId)), dolgozoNeve(c.employeeId),
         escHtml([CaseTypes.title(c), kotegDb ? `tömeges (${kotegDb} dolgozó)` : ''].filter(Boolean).join(' · ')), emp ? c.employeeId : null) +
       `<div class="prog" aria-hidden="true">${statuszok.map((s, j) => `<span class="${j < i || c.closedAt ? 'done' : j === i ? 'now' : ''}"></span>`).join('')}</div>
@@ -408,8 +409,10 @@ const CasesModule = (() => {
          ${c.validUntil ? kv('Új engedély érvényes', escHtml(CaseTimeline.huDatum(c.validUntil))) : ''}
          ${kotegDb ? `<div class="kv click" id="cv-batch" tabindex="0" role="button"><span>Tömeges ügy</span><span class="v">${kotegDb} dolgozó ›</span></div>` : ''}
        </div>
-       <div class="grp-t"><span>Iratok</span>${generalhat() ? '<button type="button" data-iratok>Iratok elkészítése…</button>' : ''}</div>
-       <div class="group">${iratok.length ? iratok.map(n => `<div class="kv"><span>${escHtml(n)}</span></div>`).join('')
+       <div class="grp-t"><span>Iratok</span>${generalhat() && hiany.length
+         ? `<button type="button" data-hianyzo title="Az Iratok lap csak a még el nem készült iratokkal bejelölve">${hiany.length} hiányzó elkészítése…</button>` : ''}</div>
+       <div class="group">${iratok.length ? iratok.map(n => { const kesz = (c.iratok || {})[n];
+         return kv(escHtml(n), kesz ? `kész · ${escHtml(CaseTimeline.huDatum(String(kesz).slice(0, 10)))}` : c.closedAt ? '—' : 'hiányzik', kesz ? 'ok' : c.closedAt ? '' : 'miss'); }).join('')
          : `<div class="kv"><span class="v miss">Ehhez az ügytípushoz nincs sablonlista${irhat() ? ' — „…” › Ügytípus-sablonok' : ''}</span></div>`}</div>
        <div class="grp-t"><span>Idővonal</span></div>
        <div class="group akta-tl">${CaseTimeline.render(c, dolgozoMezoi(c.employeeId))}</div>`;
@@ -937,6 +940,10 @@ const CasesModule = (() => {
     qa('[data-emp-adatlap]', b => b.addEventListener('click', () => {
       const x = teendoSorok().find(s => s.id === state.tSel);
       if (x && x.empId) EmployeeSummary.open(x.empId);
+    }));
+    qa('[data-hianyzo]', b => b.addEventListener('click', () => {
+      const c = CaseRepo.get(state.kivalasztott);
+      if (c) CaseDocs.open([c.id], { csak: CaseRepo.hianyzoIratok(c) });
     }));
     qa('[data-iratok]', b => b.addEventListener('click', () => {
       const ids = aktaUgyIdk();

@@ -1534,6 +1534,21 @@ atest('restore: törölt ügyre hibát ad', async () => {
   await assertThrows(() => CaseRepo.restore(m), /törlődött/);
 });
 
+atest('iratKesz: a nyitott ügy sablonlistájából feljegyzi, a hiányzó fogy', async () => {
+  await tisztaAllapot();
+  const emp = ujDolgozo();
+  const u = CaseRepo.create({ employeeId: emp.id, type: 'rp_elso' });
+  const regi = CaseTypes.templatesFor(u.type, u.purpose);
+  await CaseTypes.setTemplatesFor(u.type, u.purpose, ['A-kerelem', 'B-nyilatkozat']);
+  const lista = CaseTypes.templatesFor(u.type, u.purpose);
+  assertEq(lista.length, 2);
+  assertEq(CaseRepo.hianyzoIratok(CaseRepo.get(u.id)).length, lista.length);
+  assertEq(CaseRepo.iratKesz(emp.id, lista[0]), 1);
+  assertEq(CaseRepo.iratKesz(emp.id, 'nem-ehhez-valo-sablon'), 0);
+  assertEq(CaseRepo.hianyzoIratok(CaseRepo.get(u.id)).join('|'), lista.slice(1).join('|'));
+  await CaseTypes.setTemplatesFor(u.type, u.purpose, regi);
+});
+
 // ── Futtatás ────────────────────────────────────────────────────────────────
 (async () => {
   for (const item of queue) {

@@ -485,7 +485,7 @@ const DocgenModule = (() => {
   }
 
   /** A lap megnyitása; `empIds`: a kontextus dolgozói (előtölt, a sablon az ügytípusból). */
-  function lap(empIds = null) {
+  function lap(empIds = null, { tipusok = [] } = {}) {
     if (!lapEl) {
       lapEl = document.createElement('dialog');
       lapEl.className = 'ilap';
@@ -505,7 +505,7 @@ const DocgenModule = (() => {
       state.selectedClients = empIds.filter(id => van.has(id));
       state.chosenTemplates.clear();
       state.elojelolesSzoveg = '';
-      elojelol();
+      elojelol(tipusok);
       saveSettings();
     }
     fulContainer = container;
@@ -518,9 +518,10 @@ const DocgenModule = (() => {
   }
 
   /** Nyitott ügyek típusa szerint előjelöl, ha még nincs kijelölt sablon. */
-  function elojelol() {
+  /** `extra`: ügytípusok a nyitott ügyeken felül (pl. a Hosszabbításokból: rp_hosszabbitas). */
+  function elojelol(extra = []) {
     if (state.chosenTemplates.size) return;
-    const tipusok = state.selectedClients.flatMap(id => nyitottUgyek(id).map(c => c.type));
+    const tipusok = state.selectedClients.flatMap(id => nyitottUgyek(id).map(c => c.type)).concat(extra);
     const nevek = DocgenEgyszeru.elojelolendo(tipusok,
       t => (CaseTypes.byKey(t) || {}).templates || [], state.allTemplates.map(t => t.name));
     if (!nevek.length) return;
@@ -2175,6 +2176,7 @@ const DocgenModule = (() => {
             }
             await FsService.writeToDir(cel.dir, name, buf);
             g.ut = cel.ut.join('/');
+            iratFeljegyez(g);
             wi++;
             continue;
           } catch (e) {
@@ -2190,10 +2192,17 @@ const DocgenModule = (() => {
           type: kitoltott ? 'application/pdf'
                      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         }), name);
+        iratFeljegyez(g);
       }
       wi++;
     }
     return errors;
+  }
+
+  /** A mentett irat az ügy(ek)re: az akta ebből tudja, mi hiányzik még (CaseRepo.iratKesz). */
+  function iratFeljegyez(g) {
+    try { if (g.employeeId && typeof CaseRepo !== 'undefined') CaseRepo.iratKesz(g.employeeId, g.templateName); }
+    catch { /* ügyek nélkül (próba) nincs mit feljegyezni */ }
   }
 
   /** A fájl útja a kimeneti mappához képest, perjellel — a PDF-lánc kísérőfájlja
