@@ -16,8 +16,7 @@
  * el) a sorokban él tovább: egy sor = név + határidő, alatta a típus és a
  * hiányok; minden más az aktában van, ahol bőven elfér.
  *
- * A Lejáró engedélyek (D6-ig) és az Átutalások még a régi teljes szélességű
- * nézet; onnan egy ügy megnyitása a Minden ügy listára visz, az ügy aktájával.
+ * Az Átutalások ugyanígy lista + akta, a saját moduljában (TransfersView).
  */
 const CasesModule = (() => {
 
@@ -101,7 +100,9 @@ const CasesModule = (() => {
     });
 
     CaseRepo.onChange(() => { render(); frissitJelzo(); });
-    TransferRepo.onChange(() => { if (state.nezet === 'atutalasok') render(); });
+    // A tétel-mező mentésekor nem rajzolunk újra (a TransfersView a sort magát
+    // frissíti): a Tabbal elért következő mező elvesztené a fókuszt.
+    TransferRepo.onChange(() => { if (state.nezet === 'atutalasok' && !TransfersView.csendes()) render(); });
     // Az EH-panelen a mentés is ezt hívná, és a teljes újrarajzolás elvenné a
     // fókuszt a mezőről, ami épp aktív. Ott a sor magát frissíti.
     EmployeeRepo.onChange(() => { if (!ehPanelenDolgozunk()) render(); frissitJelzo(); });
@@ -798,7 +799,6 @@ const CasesModule = (() => {
     const el = container.querySelector('#cv-view');
 
     if (state.nezet === 'atutalasok') {
-      eszkoztarRajz('');
       TransfersView.render(el);
       return;
     }

@@ -1,21 +1,23 @@
 'use strict';
 
 /**
- * Átutalások nézet — az Ügyek fül második oldala.
+ * Átutalások — lista + akta (TERV-ux-d-asztali.md 2.: „lista (kötegek) + akta (köteg)”).
  *
- * Miért a fül SZINTJÉN van, és nem a kiválasztott ügy alatt: egy köteg sok ügyet
- * fog át, gyakran különböző dolgozókét. Egy ügy részletezőjébe zárva mindig
- * ki kellene lépni belőle, hogy a következő tétel bekerüljön.
+ * Miért nem az ügy alatt: egy köteg sok ügyet fog át, gyakran különböző
+ * dolgozókét. A gyors út megmarad az ügy felől is: az akta „…” menüjében a
+ * „Díj a kötegbe”, utána a HUD „Megnyitás” gombja ide hoz.
  *
- * A gyors út viszont megmarad az ügy felől is: az ügylistán a kiválasztott ügy
- * műveletsorában ott a „Díj a kötegbe" gomb.
+ * Az akta fő gombja a köteg következő lépése: PDF, utána „Kifizetettnek
+ * jelölés” (a mai nappal, a mező a gomb fölött) — azonnal, Visszavonással.
  */
 const TransfersView = (() => {
 
   let gyoker = null;
+  let csend = false;            // a tétel-mező saját mentése: nincs újrarajzolás
 
   const state = {
     kivalasztott: null,           // köteg id
+    nyitva: false,                // keskeny ablakban az akta látszik a lista helyett
   };
 
   function keszAll() {
@@ -23,14 +25,14 @@ const TransfersView = (() => {
   }
 
   function ft(n) { return Number(n || 0).toLocaleString('hu-HU') + ' Ft'; }
+  const kifizetett = b => b.status === TransferRepo.STATUS.KIFIZETVE;
+  const allapot = b => kifizetett(b) ? 'Kifizetve' : b.pdfAt ? 'Utalásra kiadva (PDF kész)' : 'Előkészítés alatt';
+  const ma = () => new Date().toISOString().slice(0, 10);
 
-  function aktivKoteg() {
-    const mind = TransferRepo.all();
-    if (!mind.length) return null;
-    const talalt = mind.find(b => b.id === state.kivalasztott);
-    if (talalt) return talalt;
-    state.kivalasztott = mind[mind.length - 1].id;
-    return mind[mind.length - 1];
+  /** A kötegek a lista sorrendjében: előkészítés, kiadva, kifizetve; azon belül a legújabb elöl. */
+  function kotegek() {
+    const rang = b => kifizetett(b) ? 2 : b.pdfAt ? 1 : 0;
+    return TransferRepo.all().slice().reverse().sort((a, b) => rang(a) - rang(b));
   }
 
   // ── Megjelenítés ───────────────────────────────────────────────────────────
@@ -38,122 +40,106 @@ const TransfersView = (() => {
   function render(el) {
     gyoker = el;
     if (!keszAll()) {
+      eszkoztar('cases', { al: '', html: '' });
       gyoker.innerHTML = `<div class="cv-notready">
         Előbb válaszd ki az adatmappát a <strong>Nyilvántartás</strong> fülön.</div>`;
       return;
     }
+    const lista = kotegek();
+    if (!lista.some(b => b.id === state.kivalasztott)) state.kivalasztott = lista.length ? lista[0].id : null;
+    const b = TransferRepo.get(state.kivalasztott);
+    const listaFokusz = document.activeElement && document.activeElement.id === 'tv-lista';
 
-    const kotegek = TransferRepo.all().slice().reverse();
-    const b = aktivKoteg();
+    const nyitottDb = lista.filter(TransferRepo.isOpen).length;
+    const slot = eszkoztar('cases', {
+      al: `${lista.length} köteg${nyitottDb ? ` · ${nyitottDb} nincs kifizetve` : ''}`,
+      html: '<button class="ib" id="tv-new" type="button" title="Új köteg"><svg class="i"><use href="#i-plus"/></svg><span class="lbl">Új köteg</span></button>',
+    });
+    slot?.querySelector('#tv-new')?.addEventListener('click', () => {
+      state.kivalasztott = TransferRepo.createBatch().id;
+      state.nyitva = true;
+      render(gyoker);
+    });
 
-    gyoker.innerHTML = `
-      <div class="tv-wrap">
-        <aside class="tv-side">
-          <div class="tv-side__head">Kötegek</div>
-          <div class="tv-list">
-            ${kotegek.length
-              ? kotegek.map(kotegSorHtml).join('')
-              : '<div class="cv-empty">Még nincs köteg.</div>'}
-          </div>
-          <div class="tv-side__foot">
-            <button class="btn btn-primary btn-sm" id="tv-new">Új köteg</button>
-          </div>
-        </aside>
-        <section class="tv-detail">${b ? kotegHtml(b) : uresHtml()}</section>
-      </div>`;
+    const sorok = lista.map(k => ({
+      id: k.id, csop: allapot(k), t: k.label, r: ft(TransferRepo.total(k)),
+      rc: kifizetett(k) ? 'ok' : '',
+      s: escHtml(`${k.rows.length} tétel${kifizetett(k) ? ` · kifizetve: ${k.paidOn}` : ''}`)
+        + (TransferRepo.batchIssues(k.id).length ? ' · <b class="miss">ellenőrzendő</b>' : ''),
+    }));
+    gyoker.innerHTML = `<div class="cv-split${state.nyitva ? ' open' : ''}">
+      <div class="cv-lcol">
+        <div class="cv-lista" id="tv-lista" role="listbox" tabindex="0" aria-label="Átutalási kötegek"
+             ${b ? `aria-activedescendant="r-${escHtml(b.id)}"` : ''}>
+          ${listaSorokHtml(sorok, new Set([state.kivalasztott])) || `<div class="empty-l">Még nincs köteg. Az ügy aktájának „…” menüjében
+            a <b>Díj a kötegbe</b> tesz ide ügyet, vagy kezdj egyet az <b>Új köteg</b> gombbal.</div>`}
+        </div>
+      </div>
+      <div class="cv-akta" id="tv-akta"><div class="akta tv-akta">${b ? aktaHtml(b) : '<p class="empty-l">Válassz a listából.</p>'}</div></div>
+    </div>`;
 
-    bind();
+    bind(b);
+    const lst = gyoker.querySelector('#tv-lista');
+    listaKezel(lst, id => { state.kivalasztott = id; state.nyitva = true; render(gyoker); });
+    if (listaFokusz && lst) { lst.focus({ preventScroll: true }); lst.querySelector('.row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }
   }
 
-  function uresHtml() {
-    return `<div class="ct-empty">
-      Nincs köteg. Hozz létre egyet, vagy az ügylistán egy ügynél nyomd meg a
-      <strong>Díj a kötegbe</strong> gombot.</div>`;
-  }
-
-  function kotegSorHtml(b) {
-    const kifizetve = b.status === TransferRepo.STATUS.KIFIZETVE;
-    return `
-      <button class="tv-row ${state.kivalasztott === b.id ? 'is-selected' : ''}" data-koteg="${escHtml(b.id)}">
-        <span class="tv-row__dot tv-row__dot--${kifizetve ? 'paid' : 'open'}"></span>
-        <span class="tv-row__main">
-          <span class="tv-row__label">${escHtml(b.label)}</span>
-          <span class="tv-row__meta">${b.rows.length} tétel · ${escHtml(ft(TransferRepo.total(b)))}</span>
-        </span>
-        <span class="tv-row__status">${kifizetve ? 'kifizetve' : b.pdfAt ? 'PDF kész' : 'előkészítés'}</span>
-      </button>`;
-  }
-
-  function kotegHtml(b) {
-    const kifizetve = b.status === TransferRepo.STATUS.KIFIZETVE;
+  function aktaHtml(b) {
+    const fizetve = kifizetett(b);
     const hibak = TransferRepo.batchIssues(b.id);
     const hibasSorok = new Set(hibak.map(h => h.rowId));
-
-    return `
-      <div class="tv-bar">
-        <div class="tv-bar__title">
-          <strong>${escHtml(b.label)}</strong>
-          <span class="tv-chip tv-chip--${kifizetve ? 'paid' : 'open'}">
-            ${kifizetve ? 'kifizetve — ' + escHtml(b.paidOn) : 'előkészítés alatt'}
-          </span>
-          ${!kifizetve && b.pdfAt
-            ? `<span class="tv-chip tv-chip--open" title="Az ügylista „Díj a kötegbe” gombja új köteget kezd; ide a lenti „Ügy hozzáadása” tesz.">PDF kész — ${escHtml(new Date(b.pdfAt).toLocaleDateString('hu-HU'))}</span>`
-            : ''}
-        </div>
-        <div class="tv-bar__sum">${b.rows.length} tétel · <strong>${escHtml(ft(TransferRepo.total(b)))}</strong></div>
-      </div>
-
-      <div class="tv-actions">
-        <button class="btn btn-ghost btn-sm" id="tv-add">Ügy hozzáadása</button>
-        <button class="btn btn-primary btn-sm" id="tv-pdf" ${b.rows.length ? '' : 'disabled'}>PDF</button>
-        ${kifizetve
-          ? `<button class="btn btn-ghost btn-sm" id="tv-reopen">Visszanyitás</button>`
-          : `<button class="btn btn-secondary btn-sm" id="tv-paid" ${b.rows.length ? '' : 'disabled'}>Kifizetettnek jelöl</button>`}
-        <button class="btn btn-ghost btn-sm" id="tv-log">Napló</button>
-        ${torolhet() ? '<button class="btn btn-ghost btn-sm cv-del" id="tv-del">Köteg törlése</button>' : ''}
-      </div>
-
+    const ures = !b.rows.length;
+    // A fő gomb a következő lépés: előbb a PDF, utána a kifizetés
+    const pdfFo = !fizetve && !b.pdfAt;
+    return `<button type="button" class="ib akta-back" id="tv-back"><svg class="i"><use href="#i-back"/></svg>Lista</button>
+      <div class="akta-fej"><span class="mono">${b.rows.length}</span><div>
+        <h2>${escHtml(b.label)}</h2>
+        <p>${escHtml(allapot(b))}${b.pdfAt ? ` · PDF: ${escHtml(new Date(b.pdfAt).toLocaleDateString('hu-HU'))}` : ''}</p></div></div>
+      <div class="due" style="margin-top:16px"><b>${escHtml(ft(TransferRepo.total(b)))}</b>· ${b.rows.length} tétel</div>
+      <div style="height:18px"></div>
       <div id="tv-issues-slot">${hibak.length ? hibaPanelHtml(hibak) : ''}</div>
-
-      <div class="tv-tablewrap">
+      ${!fizetve && !pdfFo && !ures ? `<div class="grp-t"><span>Kifizetés</span></div>
+        <div class="group"><div class="kv"><label class="lab" for="tv-paid-date">Az utalás napja</label>
+          <input class="in" type="date" id="tv-paid-date" value="${ma()}" max="${ma()}"></div></div>` : ''}
+      <div class="acts"${!fizetve && !pdfFo && !ures ? ' style="margin-top:-10px"' : ''}>
+        ${fizetve ? '' : pdfFo
+          ? `<button class="btn btn-primary" type="button" data-fo="pdf" title="Ctrl+Enter" ${ures ? 'disabled' : ''}>PDF készítése</button>`
+          : `<button class="btn btn-primary" type="button" data-fo="paid" title="Ctrl+Enter" ${ures ? 'disabled' : ''}>Kifizetettnek jelölés</button>
+             <button class="btn" type="button" id="tv-pdf">PDF újra</button>`}
+        ${fizetve ? `<button class="btn" type="button" id="tv-pdf" ${ures ? 'disabled' : ''}>PDF</button>` : ''}
+        <button class="btn" type="button" id="tv-add">Ügy hozzáadása…</button>
+        <button class="ib" id="tv-menu" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>
+      </div>
+      ${fizetve ? '<p class="hint" style="margin-top:-14px">Az azonosítói „már kifizetve” jelzést kapnak, ha egy másik kötegbe is bekerülnének.</p>' : ''}
+      <div class="grp-t"><span>Tételek</span></div>
+      <div class="group tv-tablewrap">
         <table class="tv-table">
-          <thead>
-            <tr>
-              <th>#</th><th>Név</th><th>Szem. sz.</th><th>Születés</th><th>Állampolg.</th>
-              <th>Azonosító</th><th>Összeg</th><th>Ügyintéző</th><th>Közlemény</th><th></th>
-            </tr>
-          </thead>
+          <thead><tr>
+            <th>#</th><th>Név</th><th>Szem. sz.</th><th>Születés</th><th>Állampolg.</th>
+            <th>Azonosító</th><th>Összeg</th><th>Ügyintéző</th><th>Közlemény</th><th></th>
+          </tr></thead>
           <tbody>
-            ${b.rows.length
-              ? b.rows.map((r, i) => sorHtml(b, r, i, hibasSorok.has(r.id))).join('')
-              : `<tr><td colspan="10" class="tv-empty">Nincs tétel a kötegben.</td></tr>`}
+            ${ures ? '<tr><td colspan="10" class="tv-empty">Nincs tétel a kötegben — Ügy hozzáadása…</td></tr>'
+              : b.rows.map((r, i) => sorHtml(r, i, hibasSorok.has(r.id))).join('')}
           </tbody>
         </table>
       </div>`;
   }
 
+  /** Figyelmeztetés, nem tiltás: a hiányos sor a PDF-et sem akadályozza meg. */
   function hibaPanelHtml(hibak) {
-    return `
-      <div class="tv-issues">
-        <div class="tv-issues__head">${hibak.length} sor ellenőrzendő</div>
-        <ul>
-          ${hibak.slice(0, 12).map(h =>
-            `<li><strong>${h.sorszam}. ${escHtml(h.name || '(névtelen)')}</strong> — ${escHtml(h.hibak.join('; '))}</li>`
-          ).join('')}
-          ${hibak.length > 12 ? `<li>… és még ${hibak.length - 12} sor</li>` : ''}
-        </ul>
-        <div class="tv-issues__note">
-          A hiányos sor nem akadályozza a PDF-et — a nyomtatott kép kell a javításhoz is.
-        </div>
-      </div>`;
+    return `<div class="note-box warn"><b>${hibak.length} sor ellenőrzendő</b>
+      <ul class="tv-hibak">${hibak.slice(0, 12).map(h =>
+        `<li><b>${h.sorszam}. ${escHtml(h.name || '(névtelen)')}</b> — ${escHtml(h.hibak.join('; '))}</li>`).join('')}
+        ${hibak.length > 12 ? `<li>… és még ${hibak.length - 12} sor</li>` : ''}</ul>
+      A hiányos sor nem akadályozza a PDF-et — a nyomtatott kép kell a javításhoz is.</div>`;
   }
 
-  function sorHtml(b, r, i, hibas) {
+  function sorHtml(r, i, hibas) {
     const kozl = TransferRepo.reference(r);
     const mezo = (nev, ertek, extra = '') =>
       `<td><input class="tv-input" data-row="${escHtml(r.id)}" data-field="${nev}"
          value="${escHtml(ertek == null ? '' : ertek)}" ${extra}></td>`;
-
     return `
       <tr class="${hibas ? 'is-bad' : ''}">
         <td class="tv-no">${i + 1}</td>
@@ -172,63 +158,57 @@ const TransfersView = (() => {
         ${mezo('handler', r.handler)}
         <td class="tv-ref ${kozl.length > TransferRepo.MAX_REF_LEN ? 'is-long' : ''}"
             title="${escHtml(kozl)}">${escHtml(kozl) || '<span class="muted">hiányos</span>'}</td>
-        <td>${torolhet() ? `<button class="tv-x" data-del="${escHtml(r.id)}" aria-label="Tétel törlése: ${escHtml(r.name)}">×</button>` : ''}</td>
+        <td>${torolhet() ? `<button class="tv-x" type="button" data-del="${escHtml(r.id)}" aria-label="Tétel törlése: ${escHtml(r.name)}">×</button>` : ''}</td>
       </tr>`;
   }
 
   // ── Események ──────────────────────────────────────────────────────────────
 
-  function bind() {
+  function bind(b) {
     const q = sel => gyoker.querySelector(sel);
-
-    gyoker.querySelectorAll('[data-koteg]').forEach(el =>
-      el.addEventListener('click', () => { state.kivalasztott = el.dataset.koteg; render(gyoker); }));
-
-    const uj = q('#tv-new');
-    if (uj) uj.addEventListener('click', () => {
-      state.kivalasztott = TransferRepo.createBatch().id;
-      render(gyoker);
+    q('#tv-back')?.addEventListener('click', () => { state.nyitva = false; render(gyoker); q('#tv-lista')?.focus(); });
+    q('.cv-split').addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !state.nyitva || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      state.nyitva = false; render(gyoker); gyoker.querySelector('#tv-lista')?.focus();
     });
-
-    const b = aktivKoteg();
     if (!b) return;
 
     // A mezőszerkesztés `change`-re megy, nem `input`-ra: minden leütés külön
-    // naplóbejegyzés lenne, és a napló a lényegről szólna kevesebbet.
+    // naplóbejegyzés lenne. Újrarajzolás nincs (a Tabbal elért következő mező
+    // elvesztené a fókuszt): a cases-view a `csendes()` alatt kihagyja.
     gyoker.querySelectorAll('.tv-input').forEach(el =>
       el.addEventListener('change', () => {
-        TransferRepo.updateRow(b.id, el.dataset.row, { [el.dataset.field]: el.value });
-        // NEM teljes újrarajzolás: a `change` akkor sül el, amikor a felhasználó
-        // Tabbal már a következő mezőben van – az újraépített tábla épp onnan
-        // venné el a fókuszt, és a sor közepén kellene újra odakattintani.
+        csend = true;
+        try { TransferRepo.updateRow(b.id, el.dataset.row, { [el.dataset.field]: el.value }); }
+        finally { csend = false; }
         frissitSor(b, el.dataset.row);
       }));
 
     gyoker.querySelectorAll('[data-del]').forEach(el =>
       el.addEventListener('click', () => torolTetel(b, el.dataset.del)));
 
-    const add = q('#tv-add');   if (add) add.addEventListener('click', () => ugyValaszto(b));
-    const pdf = q('#tv-pdf');   if (pdf) pdf.addEventListener('click', () => pdfKeszit(b));
-    const log = q('#tv-log');   if (log) log.addEventListener('click', () => naploDialogus(b));
-    const del = q('#tv-del');   if (del) del.addEventListener('click', () => torolKoteg(b));
-    const fiz = q('#tv-paid');  if (fiz) fiz.addEventListener('click', () => kifizetesDialogus(b));
-    const vn  = q('#tv-reopen'); if (vn) vn.addEventListener('click', () => {
-      TransferRepo.reopen(b.id);
-      toast('A köteg visszanyitva', '');
-      render(gyoker);
-    });
+    q('#tv-add')?.addEventListener('click', () => ugyValaszto(b));
+    q('#tv-pdf')?.addEventListener('click', () => pdfKeszit(b));
+    q('[data-fo="pdf"]')?.addEventListener('click', () => pdfKeszit(b));
+    q('[data-fo="paid"]')?.addEventListener('click', () => kifizet(b));
+    q('#tv-menu')?.addEventListener('click', e => nyitMenu(e.currentTarget, [
+      { label: 'Napló', fn: () => naploDialogus(b) },
+      ...(kifizetett(b) ? [{ label: 'Visszanyitás', fn: () => visszanyit(b),
+        title: 'A köteg újra előkészítés alatti lesz (a napló megőrzi)' }] : []),
+      ...(torolhet() ? ['-', { label: 'Köteg törlése…', danger: true, fn: () => torolKoteg(b) }] : []),
+    ]));
   }
 
   /**
-   * Egy sor és a köteg-összegzők frissítése újraépítés nélkül.
-   * Csak az változik, ami tényleg változott: a közlemény, a hibajelölés,
-   * a végösszeg és a hibalista.
+   * Egy sor és a köteg-összegzők frissítése újraépítés nélkül: a közlemény,
+   * a hibajelölés, a végösszeg és a hibalista.
    */
   function frissitSor(b, rowId) {
     const inp = gyoker.querySelector(`.tv-input[data-row="${rowId}"]`);
     const tr  = inp && inp.closest('tr');
     const r   = TransferRepo.getRow(b.id, rowId);
-
     if (tr && r) {
       const kozl = TransferRepo.reference(r);
       const cella = tr.querySelector('.tv-ref');
@@ -239,10 +219,10 @@ const TransfersView = (() => {
       }
       tr.classList.toggle('is-bad', TransferRepo.rowIssues(r).length > 0);
     }
-
-    const sum = gyoker.querySelector('.tv-bar__sum');
-    if (sum) sum.innerHTML = `${b.rows.length} tétel · <strong>${escHtml(ft(TransferRepo.total(b)))}</strong>`;
-
+    const sum = gyoker.querySelector('.akta .due');
+    if (sum) sum.innerHTML = `<b>${escHtml(ft(TransferRepo.total(b)))}</b>· ${b.rows.length} tétel`;
+    const listaR = gyoker.querySelector(`#tv-lista .row[data-sel="${b.id}"] .r`);
+    if (listaR) listaR.textContent = ft(TransferRepo.total(b));
     const slot = gyoker.querySelector('#tv-issues-slot');
     if (slot) {
       const hibak = TransferRepo.batchIssues(b.id);
@@ -279,7 +259,7 @@ const TransfersView = (() => {
       body: `<p style="font-size:13px;margin:0 0 8px">
                Törlöd a(z) <strong>${escHtml(b.label)}</strong> köteget ${b.rows.length} tétellel?</p>
              <p style="font-size:12px;color:var(--c-muted);margin:0">
-               ${b.status === TransferRepo.STATUS.KIFIZETVE
+               ${kifizetett(b)
                  ? 'Ez a köteg KIFIZETETT — a törlésével elvész a bizonyítéka annak, mi lett utalva. A napló megmarad.'
                  : 'A törlés bekerül a naplóba.'}</p>`,
       footer: `<button class="btn btn-danger btn-sm" id="tv-delb-ok">Köteg törlése (${b.rows.length} tétel)</button>
@@ -294,32 +274,28 @@ const TransfersView = (() => {
     });
   }
 
-  function kifizetesDialogus(b) {
-    const hibak = TransferRepo.batchIssues(b.id);
-    showDialog({
-      title: 'Kifizetettnek jelölés',
-      body: `
-        ${hibak.length ? `
-          <div style="background:var(--c-amber-bg,#fdf6e3);border:1px solid var(--c-amber);
-              border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px">
-            <strong>${hibak.length} sor ellenőrzendő</strong> — a rögzítés ettől még elvégezhető.
-          </div>` : ''}
-        <p style="font-size:13px;margin:0 0 8px">Mikor indult el ténylegesen az utalás?</p>
-        <input type="date" id="tv-paid-date" class="field-input" value="${new Date().toISOString().slice(0, 10)}">
-        <p style="font-size:12px;color:var(--c-muted);margin:10px 0 0">
-          Ezután a köteg azonosítói „már kifizetve" jelzést kapnak, ha egy másik kötegbe
-          is bekerülnének — ez akadályozza meg a dupla utalást.</p>`,
-      footer: `<button class="btn btn-primary btn-sm" id="tv-paid-ok">Rögzítés</button>
-               <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>`,
+  /**
+   * Kifizetettnek jelölés az akta dátumával, azonnal; a HUD-ban Visszavonás
+   * (= visszanyitás, a napló mindkettőt megőrzi). A hiányos sor nem akadály.
+   */
+  function kifizet(b) {
+    const nap = gyoker.querySelector('#tv-paid-date')?.value || ma();
+    try {
+      TransferRepo.markPaid(b.id, nap);
+    } catch (e) { toast(e.message, 'error'); return; }
+    toast(`Kifizetve: ${b.label} — ${ft(TransferRepo.total(b))}`, 'success', {
+      undo: () => { try { TransferRepo.reopen(b.id); toast('Visszavonva', 'info', { ms: 2500 }); } catch (e) { toast(e.message, 'error'); } },
     });
-    document.getElementById('tv-paid-ok').addEventListener('click', () => {
-      try {
-        TransferRepo.markPaid(b.id, document.getElementById('tv-paid-date').value);
-        closeDialog();
-        toast('✓ Kifizetettként rögzítve', 'success');
-        render(gyoker);
-      } catch (e) { toast(e.message, 'error'); }
+    render(gyoker);
+  }
+
+  function visszanyit(b) {
+    const nap = b.paidOn;
+    TransferRepo.reopen(b.id);
+    toast('A köteg visszanyitva', '', {
+      undo: () => { try { TransferRepo.markPaid(b.id, nap); } catch (e) { toast(e.message, 'error'); } },
     });
+    render(gyoker);
   }
 
   /** Ügyválasztó: a nyitott ügyek, jelölve, ami már szerepel valamelyik kötegben. */
@@ -456,10 +432,9 @@ const TransfersView = (() => {
   }
 
   /**
-   * Az ügylistából hívott gyors út: a gyűjtő kötegbe teszi az ügyet.
-   * Ha nincs ilyen, létrehoz egyet — a felhasználó egy kattintással
-   * végezhessen, ne kelljen előbb „kosarat" nyitnia. A már PDF-es (utalásra
-   * kiadott) köteg nem gyűjtő: oda csak a köteg saját gombjával kerül ügy.
+   * Az ügy aktájából hívott gyors út: a gyűjtő kötegbe teszi az ügyet.
+   * Ha nincs ilyen, létrehoz egyet. A már PDF-es (utalásra kiadott) köteg nem
+   * gyűjtő: oda csak a köteg saját „Ügy hozzáadása” gombja tesz ügyet.
    */
   function addFromCase(caseObj) {
     const megvan = TransferRepo.caseInAnyBatch(caseObj.id);
@@ -472,13 +447,14 @@ const TransfersView = (() => {
     const b = TransferRepo.openBatch();
     TransferRepo.addRow(b.id, TransferRepo.rowFromCase(caseObj, EmployeeRepo.get(caseObj.employeeId)));
     state.kivalasztott = b.id;
+    state.nyitva = true;
     toast(pdfes && TransferRepo.all().length > db
       ? `✓ Új köteg: ${b.label} — a(z) ${pdfes.label} kötegből már PDF készült`
       : `✓ Hozzáadva a(z) ${b.label} köteghez`, 'success',
-      // D3: egy kattintással a köteghez (TERV-ux-d-asztali.md 3.: „Díj a kötegbe → köteg”)
+      // Egy kattintással a köteghez (TERV-ux-d-asztali.md 3.: „Díj a kötegbe → köteg”)
       { open: { label: 'Megnyitás', fn: () => document.querySelector('.nav-i[data-nav="atutal"]')?.click() } });
     return b;
   }
 
-  return { render, addFromCase };
+  return { render, addFromCase, csendes: () => csend };
 })();

@@ -1,74 +1,18 @@
 .cv-view { display: flex; flex: 1; min-height: 0; width: 100%; }
 
-/* ── Átutalások nézet ────────────────────────────────────────────────────── */
+/* ── Átutalások: a köteg aktája (lista + akta: keret.css) ────────────────── */
 
-.tv-wrap { display: flex; flex: 1; width: 100%; min-width: 0; min-height: 0; }
+.tv-hibak { margin: 6px 0; padding-left: 18px; }
+.tv-hibak li { margin-bottom: 2px; }
 
-.tv-side {
-  width: 250px; flex: 0 0 250px;
-  display: flex; flex-direction: column; min-height: 0;
-  border-right: 1px solid var(--c-border); background: var(--c-sidebar);
-}
-.tv-side__head {
-  padding: 10px 12px 6px;
-  font-size: var(--fs-meta); font-weight: 600;color: var(--c-muted);
-}
-.tv-side__foot { padding: 8px 10px; border-top: 1px solid var(--c-border); }
-.tv-list { flex: 1; overflow-y: auto; min-height: 0; }
-
-.tv-row {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 8px 12px; border: none; border-bottom: 1px solid var(--c-border);
-  background: transparent; text-align: left; cursor: pointer; font: inherit;
-}
-.tv-row:hover { background: var(--c-bg); }
-.tv-row.is-selected { background: var(--c-card); box-shadow: inset 3px 0 0 var(--c-teal); }
-.tv-row__dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
-.tv-row__dot--open { background: var(--c-amber); }
-.tv-row__dot--paid { background: var(--c-green); }
-.tv-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.tv-row__label { font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
-.tv-row__meta  { font-size: var(--fs-meta); color: var(--c-muted); }
-.tv-row__status { font-size: var(--fs-meta); color: var(--c-muted); }
-
-.tv-detail { flex: 1; min-width: 0; overflow-y: auto; background: var(--c-card); }
-
-.tv-bar {
-  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
-  padding: 12px 14px 8px; border-bottom: 1px solid var(--c-border);
-}
-.tv-bar__title { font-size: var(--fs-body); color: var(--c-text); }
-.tv-bar__sum   { margin-left: auto; font-size: var(--fs-small); color: var(--c-muted); }
-
-.tv-chip {
-  display: inline-block; margin-left: 8px; padding: 2px 8px;
-  border-radius: 10px; font-size: var(--fs-meta); font-weight: 600;
-}
-.tv-chip--open { background: var(--c-warn-bg); color: #8A6410; }
-.tv-chip--paid { background: var(--c-ok-bg); color: var(--c-ok-ink); }
-
-.tv-actions {
-  display: flex; gap: 6px; flex-wrap: wrap;
-  padding: 8px 14px; border-bottom: 1px solid var(--c-border);
-}
-
-/* ── Hibalista ───────────────────────────────────────────────────────────── */
-/* Figyelmeztetés, nem tiltás: a hiányos sor a PDF-et sem akadályozza meg —
-   a javításhoz gyakran épp a kinyomtatott kép kell. */
-
-.tv-issues {
-  margin: 10px 14px; padding: 8px 12px;
-  border: 1px solid var(--c-amber); border-radius: 8px;
-  background: #FDF9EF;
-}
-.tv-issues__head { font-size: var(--fs-meta); font-weight: 600; color: #8A6410; margin-bottom: 4px; }
-.tv-issues ul { margin: 0; padding-left: 18px; font-size: var(--fs-meta); color: var(--c-text); }
-.tv-issues li { margin-bottom: 2px; }
-.tv-issues__note { font-size: var(--fs-meta); color: var(--c-muted); margin-top: 5px; }
-
-/* ── Tábla ───────────────────────────────────────────────────────────────── */
-
-.tv-tablewrap { padding: 10px 14px 20px; overflow-x: auto; }
+/* A köteg aktája szélesebb: tíz szerkeszthető oszlop. Ami így sem fér el,
+   az a tábla saját dobozában görög oldalra, nem az oldal. */
+.akta.tv-akta { max-width: 1100px; }
+.group.tv-tablewrap { overflow-x: auto; padding: 0; }
+.tv-table [data-field="name"]    { min-width: 150px; }
+.tv-table [data-field="handler"] { min-width: 100px; }
+.tv-table [data-field="dob"]     { min-width: 92px; }
+.tv-table [data-field="amount"]  { min-width: 96px; }
 
 .tv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-meta); }
 .tv-table th {
@@ -76,6 +20,7 @@
   font-size: var(--fs-meta); font-weight: 600;color: var(--c-muted); border-bottom: 1px solid var(--c-border); white-space: nowrap;
 }
 .tv-table td { padding: 2px 4px; border-bottom: 1px solid var(--c-border); vertical-align: middle; }
+.tv-table tr:last-child td { border-bottom: 0; }
 .tv-table tr.is-bad td { background: #FDF6F6; }
 .tv-no { width: 26px; text-align: right; color: var(--c-muted); font-size: var(--fs-meta); }
 .tv-empty { padding: 16px; text-align: center; color: var(--c-muted); font-style: italic; }
@@ -113,8 +58,6 @@
 .tv-log__val { color: var(--c-text); word-break: break-word; }
 .tv-log__val s { color: var(--c-muted); }
 
-/* Keskeny ablakban a kötegsáv a hely harmadát vinné. */
 @media (max-width: 760px) {
-  .tv-side { width: 180px; flex: 0 0 180px; }
   .tv-ref  { max-width: 140px; }
 }
