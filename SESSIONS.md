@@ -68,6 +68,34 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-09 (4) — Az ág nyitott kérdései: döntések (`ux-felulvizsgalat` ág)
+
+**Cél:** a `ux-felulvizsgalat` ág naplójában gyűlt kérdések a felhasználónak (Ask), a döntések rögzítése.
+**Változás:** csak `SESSIONS.md` (`v10.172`). A V6-összesítők képei: `_ux-audit/kepek/V6/` (új szkript:
+`_ux-audit/harness/kep-osszesitok.js` — a repón kívül; 1920×1080 @125%, a `-teljes` a teljes panel).
+**Döntések (felhasználó):**
+1. **Az új dolgozói mappa neve ékezet nélküli** („Kovacs Bela”). Csak új mappánál; a meglévő ékezetes mappák
+   maradnak, ott továbbra is másolat jön. Előtte ellenőrizve: a PDF Műhely `resolve_worker`-e ékezet- és
+   kisbetűfüggetlen, és csak meglévő mappán dolgozik → párhuzamos mappa nem lesz. Mellékhatás: a PDF Műhely
+   fájlneveibe a mappanév kerül (`target_name` → `dolgozo_nev(dir_name)`), ott is ékezet nélkül.
+2. **A nem kötelező hosszabbítási adat is mentődjön, ha kitöltik** és a `hosszEllenoriz` hibátlan
+   (`case-docs.js` `hosszMentes`: a ponytail-megjegyzés szerinti út). Hibás adatot nem ír be.
+3. **Hiánypótlás a folyamatjelzőn:** marad a V3 (csak akkor lépés, ha épp abban áll), kérelemnél is.
+4. **Külön ügytípus a munkaviszony meg nem kezdésére** — ugyanaz az EH-űrlap és mappa
+   (`03_Bejelentesek\01_Munkaviszony_megszunes`), saját név a Bejelentések közt, saját sablonok.
+   A `TERV-visszajelzesek-2026-12.md` V3 „[d] Meg nem kezdés” pontját ez felülírja.
+5. **V6-összesítők:** képeken nézi át, a visszajelzése még nincs meg. Feltűnt: a Teendők fejléce
+   „47 tétel, 11 lejárt”, a csempe „6 Lejárt határidő”; a „Mai teendő” csempe az összes teendő (47).
+   Több ponton eltér a TERV V6 szövegétől (pl. Hosszabbítások: „lejárt engedély” / „45 napon belül” helyett
+   „Késésben lévő döntés” / „Hosszabbít” / „Nem hosszabbít”).
+6. **Merge a `main`-be:** a céges próba után, a felhasználó szavára.
+**Tesztek:** kód nem változott; a képszkript JS-hiba nélkül futott.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után (a felhasználó szavára); az előző bejegyzés céges próbapontjai állnak.
+1. Megvalósítandó: az 1., 2. és 4. döntés.
+2. A V6-összesítők a felhasználó képes visszajelzése szerint.
+
 ## 2026-12-09 (3) — 20 visszajelzés feldolgozva: V1–V10 (`ux-felulvizsgalat` ág)
 
 **Cél:** a felhasználó 20 fejlesztési/javítási kérése (R1–R20) terv → ellenőrzés (Chrome) → kivitelezés,
