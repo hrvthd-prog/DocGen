@@ -384,7 +384,15 @@ const DocxService = (() => {
     return final;
   }
 
-  function fileSafe(s) { return s.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim(); }
+  // Ékezet nélkül (R13): a Chrome a Wordnek az ékezetet %XX-ként adja át, a Word
+  // pedig a fájl-URL-ből csak az ASCII-kódot fejti vissza — ékezetes nevet nem
+  // nyitna meg. Csak latin betűről vesszük le a jelet; a cirill stb. marad.
+  // A gondolatjel, a „” és a nem törő szóköz sem ASCII: kötőjel, ', szóköz.
+  function fileSafe(s) {
+    return s.normalize('NFD').replace(/([A-Za-z])[̀-ͯ]+/g, '$1').normalize('NFC')
+      .replace(/[‐-―]/g, '-').replace(/[‘-‟]/g, "'").replace(/ /g, ' ')
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim();
+  }
   function pad(n) { return String(n).padStart(2,'0'); }
 
   return {

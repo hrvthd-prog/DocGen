@@ -178,7 +178,7 @@ test('outputFilename pattern-ekkel: [Vezetéknév] és [Keresztnév] csere', () 
   const r = docxSandbox.DocxService.outputFilename('Sablon',
     { 'Vezetéknév': 'KOVÁCS', 'Keresztnév': 'János' },
     'Nyilatkozat [Vezetéknév] [Keresztnév]');
-  assertEq(r, 'Nyilatkozat KOVÁCS János.docx');
+  assertEq(r, 'Nyilatkozat KOVACS Janos.docx');  // ékezet nélkül (R13)
 });
 
 test('outputFilename üres pattern → default fallback', () => {
@@ -261,6 +261,16 @@ test('outputFilename tiltott karakterek (fileSafe) eltávolítása', () => {
   assert(!r.includes('<'), '< nem eltávolítva');
   assert(!r.includes('/'), '/ nem eltávolítva');
   assert(!r.includes('|'), '| nem eltávolítva');
+});
+
+test('outputFilename ékezet nélkül — a Word a böngészőből csak így nyitja (R13)', () => {
+  const r = docxSandbox.DocxService.outputFilename('Meghatalmazás ŐŰ őű – „TAJ” kétnyelvű',
+    { 'Vezetéknév': 'Kovács', 'Keresztnév': 'Ádám' });
+  assert(r === "Kovacs Adam Meghatalmazas OU ou - 'TAJ' ketnyelvu.docx", `kapott: ${r}`);
+  const p = docxSandbox.DocxService.outputFilename('Kérelem',
+    { 'Vezetéknév': 'Đorđević', 'Keresztnév': 'Йосип' }, '[Vezetéknév] [Keresztnév] – nyilatkozat');
+  // a nem latin betű marad (a „й” nem lehet „и”); a Đ nem bontható — ilyenkor másolat
+  assert(p === 'Đorđevic Йосип - nyilatkozat.docx', `kapott: ${p}`);
 });
 
 // ════════════════════════════════════════════════════════════════════════════

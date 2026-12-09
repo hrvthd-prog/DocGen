@@ -124,9 +124,22 @@ azonos URL-lel:
   Windows-út és `ms-word:file:` alak sem segít.
 → Böngészőből ékezetes útvonalú fájl nem nyitható meg a Wordben. **Döntés kell:** ékezet nélküli mentett
 fájlnév / helyi megnyitó segéd (HKCU-protokoll, egyszeri telepítés) / ékezetes útnál másolat letöltése.
+**Döntés (felhasználó): ékezet nélküli mentett fájlnév — `v10.171`.**
+- A `DocxService.fileSafe` a latin betűkről leveszi az ékezetet („Kovács … Meghatalmazás” → „Kovacs …
+  Meghatalmazas”). A gondolatjelből kötőjel lesz, a „”-ből ', a nem törő szóközből szóköz. A cirill és a
+  nem bontható betű (Đ) marad. A sablon neve a programban nem változik, csak a mentett fájlé.
+- Ha az út mégsem ASCII (ékezetes dolgozói mappa vagy mentés helye), a `fajlMegnyit` Word helyett másolatot
+  tölt le, és felugró üzenetben mondja meg, miért.
+- Kipróbálva: Word 16-tal végig, a Chrome-éval azonos URL-lel; a harnessben a három ág (Word / másolat /
+  kérdés).
+- Nem változott: a dolgozói mappa neve. A mappa egyeztetése már most is ékezetfüggetlen (`celmappa.fold`).
+  Az összefűzött PDF neve is maradt, mert az böngészőben nyílik.
 
 **Nyitott / következő:**
 0. **A felhasználó döntése:** merge a `main`-be (csak az ő szavára), előtte céges gépes próba.
+1. **Kérdés a felhasználónak:** az új dolgozói mappa neve is legyen-e ékezet nélküli (ékezetes latin nevű
+   dolgozónál most másolat jön)? Előtte meg kell nézni, hogy a PDF Műhely is ékezetfüggetlenül egyeztet-e,
+   különben párhuzamos mappa keletkezne.
 1. **Céges gépen (R13):** a Word-irat megnyitása `file://`-ról futó DocGenből: kérdez-e a Chrome („Megnyitja
    a Microsoft Wordöt?”), megnyitja-e a Word a helyi és a hálózati (UNC) utat `ofe|u|file:///…` alakban. Ha
    nem, a „Másolat letöltése” marad. A PDF `blob:` új lapja `file://` alól (itt csak http-n próbáltuk) —

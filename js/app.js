@@ -301,8 +301,13 @@ function hibajelentes(uzenet) {
 // nem ad, ezért egyszer be kell írni; különben másolat letöltése.
 // `rel`: a fájl útja a kimeneti mappán belül (perjellel); `fajl`: a tartalom, ha
 // már a memóriában van (Blob) — különben a kimeneti mappából olvassuk.
+// Ékezetes útnál nem: a Chrome az ékezetet %XX-ként adja át, a Word pedig a
+// fájl-URL-ből csak az ASCII-kódot fejti vissza („Érvénytelen a könyvtárnév”;
+// Word 16-tal kipróbálva). Ezért ékezet nélküli a mentett név; ha a mappa útja
+// mégis ékezetes (dolgozó neve, mentés helye), másolat.
 window.fajlMegnyit = async function({ nev, rel = '', fajl = null }) {
-  const word = /\.docx?$/i.test(nev) && rel;
+  const docx = /\.docx?$/i.test(nev);
+  const word = docx && rel && !/[^\x00-\x7f]/.test(FsService.kimenetUt() + rel);
   if (word && FsService.kimenetUt()) { wordbenNyit(nev, rel); return; }
   if (word) { wordUtKerdes(nev, rel); return; }
   try {
@@ -313,6 +318,7 @@ window.fajlMegnyit = async function({ nev, rel = '', fajl = null }) {
       if (window.open(url, '_blank')) return;
     }
     saveAs(blob, nev);
+    if (docx) toast('Másolat letöltve: ékezetes útvonalú fájlt a Word a böngészőből nem tud megnyitni.');
   } catch (e) {
     toast(`A fájl nem nyitható meg: ${e.message}`, 'error');
   }
@@ -347,7 +353,7 @@ function wordUtKerdes(nev, rel) {
     if (!be.value.trim()) { be.focus(); return; }
     FsService.kimenetUt(be.value);
     closeDialog();
-    wordbenNyit(nev, rel);
+    fajlMegnyit({ nev, rel });  // az új út is lehet ékezetes
   };
   document.getElementById('fm-ok').addEventListener('click', ok);
   // preventDefault: különben az Enter a bezárás után a fókuszba visszakerülő
