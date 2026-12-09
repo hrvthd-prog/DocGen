@@ -167,20 +167,6 @@ html, body { overflow: auto; }
 .group-filter-btn:hover { background: var(--c-green); color: #fff; }
 .group-filter-btn.active { background: var(--c-green); color: #fff; }
 
-/* ── Nyelv rádiógombok ────────────────────────────────── */
-.lang-radio-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-/* ── Generálás gombsor ────────────────────────────────── */
-.gen-btn-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
 /* ── Státusz szekció ──────────────────────────────────── */
 .status-section {
   display: flex;
@@ -240,14 +226,6 @@ html, body { overflow: auto; }
   gap: var(--sp-3);
 }
 .empty-state-msg { display: block; max-width: 32em; line-height: 1.45; }
-.bev-ui-icon {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin-bottom: var(--sp-3);
-  flex-shrink: 0;
-}
-.empty-state-icon { font-size: 28px; margin-bottom: var(--sp-2); }
 
 /* ── Checkbox lista dialog ────────────────────────────── */
 .checklist-scroll {
@@ -264,18 +242,11 @@ html, body { overflow: auto; }
   padding-top: var(--sp-5);
   padding-bottom: var(--sp-5);
 }
-
-.checklist-actions {
-  display: flex;
-  gap: var(--sp-2);
-  font-size: var(--fs-meta);
-}
 .checklist-action-link {
   color: var(--c-green);
   cursor: pointer;
   text-decoration: underline;
 }
-
 
 /* ── Info row (beállítás panel) ───────────────────────── */
 .info-row {
@@ -668,10 +639,8 @@ body:has(#tab-docgen.active) #toast-container { bottom: 68px; }
 }
 .dg-tpl-more:hover { border-color: var(--c-field); color: var(--c-ink); }
 
-/* ── Beállítások: szakasz-navigáció és jogrács-csoportok (A5c) ── */
+/* ── Beállítások: jogrács-csoportok (A5c) ── */
 #tab-settings .workspace { flex-direction: column; }
-.sv-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--c-line); margin-bottom: var(--sp-2); }
 .jog-csoport th { text-align: left; background: var(--c-page); font-weight: var(--fw-strong); padding-top: var(--sp-3); }
 
 /* ══ D8: Beállítások — bal szakaszlista, jobbra egy szakasz csoportosított sorokkal ══ */

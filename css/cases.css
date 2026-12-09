@@ -160,191 +160,16 @@
 /* Egy nézet = a sáv alatti egész hely. Mindegyik ugyanabból a három rétegből
    áll: eszköztár, görgethető törzs, lábléc – ezért közös a váz. */
 .cv-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.cv-page {
-  flex: 1; min-height: 0; display: flex; flex-direction: column;
-  background: var(--c-card);
-}
-/* Az áttekintő egyben görög: ott nincs külön fejléc és lábléc. */
-.cv-page--scroll { overflow-y: auto; }
 
 /* ── Eszköztár ───────────────────────────────────────────────────────────── */
 
-/* Kereső és szűrők EGY sorban, amíg elférnek. A sáv-elrendezésben ugyanez
-   három sort vitt el, mert 300 px-en minden tört; teljes szélességen a
-   szűrők a kereső mellé férnek, és a lista azonnal kezdődik. */
-.cv-toolbar {
-  display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap;
-  padding: 10px 14px; border-bottom: 1px solid var(--c-border);
-  flex: 0 0 auto;
-}
 .cv-search { flex: 0 1 320px; min-width: 180px; }
-.cv-filters { display: flex; gap: 4px; flex-wrap: wrap; }
 .cv-filter {
   font-size: var(--fs-meta); padding: 3px 9px; border-radius: 12px; cursor: pointer;
   border: 1px solid var(--c-border); background: transparent; color: var(--c-muted);
 }
 .cv-filter:hover { color: var(--c-text); }
 .cv-filter.is-active { background: var(--c-teal); border-color: var(--c-teal); color: #fff; }
-/* Az állapot-szűrő MÁS dimenzió (hol tart az ügy), nem sürgősség. A pontozott
-   keret ezt mondja ki, hogy a kettő ne tűnjön egy készletnek. */
-.cv-filter--allapot { border-style: dashed; font-size: var(--fs-meta); }
-/* A „Tömeges” kapcsoló és a típusszűrő szintén külön dimenzió: elválasztjuk. */
-.cv-filter--kapcsolo { margin-left: 8px; }
-.cv-tipusszuro { position: relative; }
-.cv-tipusszuro > summary { list-style: none; }
-.cv-tipusszuro > summary::-webkit-details-marker { display: none; }
-.cv-tipusszuro > summary::after { content: ' ▾'; }
-.cv-tipusszuro__lista {
-  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 260px;
-  display: flex; flex-direction: column; gap: 4px; padding: 8px 10px;
-  background: var(--c-card); border: 1px solid var(--c-border); border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .12); font-size: var(--fs-meta);
-}
-.cv-tipusszuro__lista label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
-
-/* ── Ügy- és dolgozótáblázat ─────────────────────────────────────────────── */
-
-.cv-table-wrap { flex: 1; min-height: 0; overflow: auto; }
-.cv-table { width: 100%; }
-/* A `.data-table` (app.css) a Nyilvántartás rácsáért csonkol: `nowrap` +
-   `max-width: 180px` + ellipszis. Itt ez pont a lényeget vágná el — a
-   határidő egész mondat („Nincs határidő – add meg: OIF érkeztetés napja"),
-   az azonosító-cella pedig két sorból áll. Ezért tördelünk. */
-.cv-table td { white-space: normal; max-width: none; overflow: visible; }
-
-.cv-th--sort { cursor: pointer; user-select: none; white-space: nowrap; }
-.cv-th--sort:hover { color: var(--c-teal); }
-.cv-th--sort.is-sorted { color: var(--c-teal); }
-.cv-th__arrow { font-size: var(--fs-meta); margin-left: 4px; }
-/* Rögzített arányok, hogy 1600 px-en se sodródjon szét a sor: a határidő
-   egész mondat lehet, ezért az kapja a legtöbbet, de nem az ÖSSZES maradékot. */
-.cv-th--nev      { width: 30%; }
-.cv-th--allapot  { width: 12%; }
-.cv-th--azon     { width: 18%; }
-.cv-th--hatarido { width: 40%; }
-.cv-th--go       { width: 1%; }
-
-/* A sürgősség bal oldali csík, nem pötty: a pötty külön cellát kért volna,
-   és szűk ablakban pont az első oszlopot szorította. */
-.cv-tr { cursor: pointer; }
-.cv-tr--lejart td:first-child { box-shadow: inset 3px 0 0 var(--c-red); }
-.cv-tr--surgos td:first-child { box-shadow: inset 3px 0 0 var(--c-amber); }
-.cv-tr--lezart td { opacity: .6; }
-/* A `tbody tr:nth-child(even) td` zebrája (app.css) ugyanilyen erős, ezért a
-   kijelölés is ennyi tagot kap – különben minden második sor elnyelné. */
-.cv-table tbody tr.is-selected td { background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
-.cv-tr:focus-visible { outline: 2px solid var(--c-teal); outline-offset: -2px; }
-
-.cv-t__nev { display: block; font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
-.cv-t__tip { display: block; font-size: var(--fs-meta); color: var(--c-muted); }
-.cv-td--allapot { font-size: var(--fs-meta); }
-.cv-td--date    { font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
-.cv-td--due     { font-size: var(--fs-meta); }
-.cv-tr--lejart .cv-td--due,
-.cv-td--due.is-late        { color: var(--c-red);   font-weight: 600; }
-.cv-tr--surgos .cv-td--due { color: var(--c-amber); font-weight: 600; }
-/* A sor végi művelet csak rámutatáskor látszik: a lista így nem lesz tele
-   ismétlődő „Megnyitás" szóval, de a kattintás célja mégis kiderül.
-   Átlátszó SZÍN, nem `opacity: 0`: az áttetsző cella a sor csíkozását is
-   elvinné, és a táblázat jobb széle megtörne. */
-.cv-td--go {
-  text-align: right; font-size: var(--fs-meta); white-space: nowrap;
-  color: transparent; transition: color .12s;
-}
-.cv-tr:hover .cv-td--go, .cv-tr:focus .cv-td--go { color: var(--c-teal); }
-
-/* A két azonosító egymás ALATT. Nem két oszlop: dokkolt ablakban nem férne el,
-   és így is teljesül a lényeg — a hiányok egy hasábban futnak egymás alatt,
-   tehát végig lehet pásztázni, kinél nincs még iktatószám. */
-.cv-id { display: block; font-size: var(--fs-meta); color: var(--c-muted); overflow-wrap: anywhere; }
-.cv-id b { color: var(--c-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.cv-id.is-missing { color: var(--c-amber); font-style: italic; }
-.cv-id.is-none    { color: var(--c-border); }
-
-.cv-empty { padding: 20px 14px; font-size: var(--fs-meta); color: var(--c-muted); font-style: italic; }
-
-.cv-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 14px; border-top: 1px solid var(--c-border); flex: 0 0 auto;
-}
-.cv-count { font-size: var(--fs-meta); color: var(--c-muted); }
-
-/* ── Részletező ──────────────────────────────────────────────────────────── */
-
-.cv-page--detail { min-width: 0; }
-
-.cv-dhead {
-  display: flex; align-items: center; gap: 12px;
-  padding: 8px 14px; border-bottom: 1px solid var(--c-border); flex: 0 0 auto;
-}
-.cv-dhead__who { flex: 1; min-width: 0; }
-.cv-dhead__nev { display: block; font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
-/* A név gomb: az adatlapot nyitja. Szövegnek látszik, rámutatva aláhúzódik. */
-.cv-dhead__link {
-  background: none; border: 0; padding: 0; font-family: inherit; text-align: left;
-  cursor: pointer; max-width: 100%;
-}
-.cv-dhead__link:hover, .cv-dhead__link:focus-visible { color: var(--c-teal); text-decoration: underline; }
-/* Ez az a néhány adat, amiért eddig vissza kellett lépni a listára: típus,
-   állapot, a két azonosító és a határidő. Nem csonkul, inkább tördel — a sor
-   VÉGÉN áll a határidő, pont az veszne el egy ellipszissel. */
-.cv-dhead__sub { display: block; font-size: var(--fs-meta); color: var(--c-muted); line-height: 1.4; }
-
-.cv-backbtn {
-  flex: 0 0 auto; padding: 4px 11px;
-  border: 1px solid var(--c-border); border-radius: 5px;
-  background: transparent; color: var(--c-muted);
-  cursor: pointer; font: inherit; font-size: var(--fs-meta); line-height: 1.5;
-}
-.cv-backbtn:hover { background: var(--c-teal); border-color: var(--c-teal); color: #fff; }
-
-/* Lépkedés a szűrt listában. Ez pótolja, amit az oldalsáv adott: hogy a
-   szomszédos ügy egy kattintásra legyen, anélkül hogy a lista végig ott
-   foglalná a hely harmadát. */
-.cv-step { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-.cv-stepbtn {
-  width: 24px; height: 24px; padding: 0; border-radius: 4px;
-  border: 1px solid var(--c-border); background: transparent;
-  color: var(--c-muted); cursor: pointer; font-size: var(--fs-body); line-height: 1;
-}
-.cv-stepbtn:hover:not(:disabled) { background: var(--c-teal); border-color: var(--c-teal); color: #fff; }
-.cv-stepbtn:disabled { opacity: .35; cursor: default; }
-.cv-step__num { font-size: var(--fs-meta); color: var(--c-muted); font-variant-numeric: tabular-nums; }
-
-/* A törzs görget; a fejléc, a fülsor és a műveleti sor a helyén marad.
-   Az EH-panel ragadó fejléce ebben a dobozban ragad. */
-.cv-dbody { flex: 1; min-height: 0; overflow-y: auto; }
-
-.cv-actions {
-  display: flex; gap: 8px; padding: 12px 14px; flex: 0 0 auto;
-  border-top: 1px solid var(--c-border);
-}
-/* A törlés a sor jobb szélére kerül, elhúzva a mindennapi műveletektől. */
-.cv-del { margin-left: auto; color: var(--c-red); }
-.cv-del:hover { background: var(--c-red); color: #fff; }
-
-/* ── Részletező fülei ────────────────────────────────────────────────────── */
-/* Mappa-fülek színezett sávon: az aktív fül fehér, vastag színes felső
-   csíkkal, és összenő az alatta lévő tartalommal. A nézetváltó (fent) gombsor,
-   ez fülsor — a két szint így ránézésre sem keveredik. */
-
-.cv-tabs {
-  display: flex; gap: 4px; padding: 8px 14px 0;
-  background: var(--c-sidebar);
-  border-bottom: 1px solid var(--c-border);
-}
-.cv-tab {
-  font-size: var(--fs-small); font-weight: 500; padding: 7px 18px 8px;
-  border: 1px solid var(--c-border); border-bottom: none;
-  border-radius: 8px 8px 0 0; background: var(--c-bg);
-  color: var(--c-muted); cursor: pointer;
-  position: relative; top: 1px;
-}
-.cv-tab:hover { color: var(--c-text); background: var(--c-card); }
-.cv-tab.is-active {
-  background: var(--c-card); color: var(--c-chrome); font-weight: 700;
-  box-shadow: inset 0 3px 0 var(--c-teal);
-}
 
 /* ── Enter Hungary panel ─────────────────────────────────────────────────── */
 
@@ -465,17 +290,10 @@ body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
    azonosító épp az, amiért ez a lista létezik. */
 @media (max-width: 1000px) {
   .cv-search { flex: 1 1 100%; }
-  .cv-table th, .cv-table td { padding-left: 8px; padding-right: 8px; }
-  .cv-th--nev { width: 34%; }
-  .cv-th--azon { width: 20%; }
-  .cv-t__nev  { font-size: var(--fs-meta); }
 }
 
 /* Ennél szűkebben a részletező fejlécében a „3 / 12" számláló lemarad; a két
    nyíl marad, mert azzal lehet lépkedni. */
-@media (max-width: 700px) {
-  .cv-step__num { display: none; }
-}
 
 @media (max-width: 780px) {
   .cf-grid { grid-template-columns: 1fr; }
@@ -503,49 +321,8 @@ body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
    szemnek vissza kellene találnia. A sávos elrendezésben a panel épp ekkora
    volt — ott ez véletlenül jött ki jól, itt szándékosan. */
 .dash { padding: 14px 16px 24px; max-width: 1150px; }
-/* Teljes magasságú nézetben a belső görgetők szorosabbak a kelleténél. */
-.cv-page--scroll .dash-list { max-height: 420px; }
 
-/* ── Számlálók ───────────────────────────────────────────────────────────── */
-
-
-
-/* A nulla nem hír: halványan marad, hogy a nem-nulla ugorjon ki. */
-
-/* Az állapot-bontás csempéi: ugyanaz a forma, kisebb súllyal — ez nem a
-   sürgősség, hanem a hol-tart kérdése. */
-
-/* ── „Nincs teendő" ──────────────────────────────────────────────────────── */
-
-.dash-ok {
-  padding: 14px 16px; margin-bottom: 16px;
-  border: 1px solid var(--c-border); border-left: 3px solid var(--c-green);
-  border-radius: 10px; background: var(--c-bg);
-}
-.dash-ok__title { font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
-.dash-ok__sub   { font-size: var(--fs-meta); color: var(--c-muted); margin-top: 3px; line-height: 1.5; }
-
-/* ── Blokkok ─────────────────────────────────────────────────────────────── */
-
-.dash-block {
-  margin-bottom: 16px; padding: 12px 14px;
-  border: 1px solid var(--c-border); border-radius: 10px; background: var(--c-bg);
-  border-left-width: 3px;
-}
-.dash-block--red   { border-left-color: var(--c-red); }
-.dash-block--amber { border-left-color: var(--c-amber); }
-
-.dash-block__title { font-size: var(--fs-small); font-weight: 600; color: var(--c-text); }
 .dash-block__sub   { font-size: var(--fs-meta); color: var(--c-muted); margin-top: 3px; line-height: 1.45; }
-
-.dash-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.dash-pill {
-  padding: 3px 9px; border-radius: 11px;
-  font-size: var(--fs-meta); font-weight: 600;
-}
-.dash-pill--green { background: var(--c-ok-bg); color: var(--c-ok-ink); }
-.dash-pill--amber { background: var(--c-warn-bg); color: #8A6410; }
-.dash-pill--red   { background: var(--c-err-bg); color: var(--c-err-ink); }
 
 /* ── Sorok ───────────────────────────────────────────────────────────────── */
 
@@ -559,9 +336,6 @@ body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
 }
 .dash-row:last-child { border-bottom: none; }
 .dash-row:hover { background: var(--c-card); }
-/* Nem kattintható sor (tájékoztató lista, pl. vezető nélküli dolgozók) */
-.dash-row--static { cursor: default; }
-.dash-row--static:hover { background: transparent; }
 
 .dash-row__main {
   flex: 1 1 auto; min-width: 0; font-size: var(--fs-small); color: var(--c-text);
@@ -607,8 +381,6 @@ body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
   background: var(--c-info-bg); border: 1px solid var(--c-green); color: var(--c-chrome);
   font-size: var(--fs-meta); font-weight: 600; vertical-align: 1px;
 }
-.cv-batch--warn { background: #FFF6E5; border-color: #E0A030; color: #7A4B00; }
-.cv-dash-tools { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
 
 /* ── Tömeges ügyintézés oldala (BulkCase) ───────────────────────────────── */
 dialog.ilap.bk-lap { width: min(1000px, calc(100vw - 32px)); }
@@ -672,10 +444,6 @@ dialog.ilap.bk-lap { width: min(1000px, calc(100vw - 32px)); }
 .cd-hossz__note.is-warn { color: var(--c-warn-ink) !important; }
 .cd-hossz .bk-ok, .cd-hossz .bk-warn { padding: 4px 8px; }
 
-/* Tömeges ügyek nézet: kijelölés törléshez */
-.cv-th--cb, .cv-td--cb { width: 34px; text-align: center; }
-.cv-td--cb input, .cv-th--cb input { cursor: pointer; }
-
 /* ── Engedélyezés utáni teendők (plans/TERV-kimenet-es-ugyek.md 6.2) ──────── */
 .ct-todo {
   margin: 8px 0 12px; padding: 8px 12px; border: 1px solid var(--c-border);
@@ -687,27 +455,7 @@ dialog.ilap.bk-lap { width: min(1000px, calc(100vw - 32px)); }
 .ct-todo__row.is-done label { color: var(--c-muted); text-decoration: line-through; }
 .ct-todo__due { font-size: var(--fs-meta); color: var(--c-muted); }
 .ct-todo__row.is-late .ct-todo__due { color: var(--c-red); font-weight: 600; }
-.cv-teendo {
-  font-size: var(--fs-meta); padding: 0 6px; border-radius: 8px; white-space: nowrap;
-  background: var(--c-warn-bg); color: var(--c-warn-ink);
-}
-.cv-teendo.is-late { background: #FBE4E4; color: var(--c-red); }
 
-/* ── Teendők, „…” menü, rendezhető fejléc (TERV-ux-felulvizsgalat.md A5a) ── */
-.dash-osszeg { margin: 0 0 var(--sp-3); color: var(--c-ink-2); }
-.dash-osszeg__elem.is-zero { color: var(--c-ink-2); text-decoration: none; }
-.dash-csoport { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-section); font-weight: var(--fw-strong); }
 .cv-more { position: relative; display: inline-block; }
 .cv-more > summary { list-style: none; }
 .cv-more > summary::-webkit-details-marker { display: none; }
-.cv-more__menu {
-  position: absolute; right: 0; top: calc(100% + 4px); z-index: var(--z-bar);
-  min-width: 200px; padding: var(--sp-2) var(--sp-3);
-  background: var(--c-surface); border: 1px solid var(--c-line);
-  border-radius: var(--r-surface); box-shadow: var(--shadow-overlay);
-}
-.cv-more__menu .cv-del { color: var(--c-danger); }
-.cv-th__btn {
-  background: none; border: 0; padding: 0; font: inherit; color: inherit;
-  cursor: pointer; display: inline-flex; gap: 4px; align-items: center;
-}

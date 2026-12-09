@@ -55,7 +55,7 @@ const CasesModule = (() => {
   };
 
   /** A görgető dobozok — újrarajzoláskor ezek helyzete marad meg. */
-  const GORGETOK = '.cv-lista, .cv-akta, .cv-table-wrap, .cv-page--scroll';
+  const GORGETOK = '.cv-lista, .cv-akta';
   let utolsoNezet = null;
 
   const keskeny = () => window.matchMedia && window.matchMedia('(max-width: 759px)').matches;
@@ -810,67 +810,65 @@ const CasesModule = (() => {
     }
 
     let lista = '', akta = '', al = '';
-    {
-      if (state.nezet === 'attekintes') {
-        const l = teendoSorok();
-        igazit(l, 'tSel');
-        const lejart = l.filter(x => x.jobbCls === 'late').length;
-        al = `${l.length} tétel${lejart ? `, ${lejart} lejárt` : ''}`;
-        lista = listaHtml(l.map(x => ({ id: x.id, csop: x.csopCim, t: x.nev, r: x.jobb, rc: x.jobbCls, s: escHtml(x.al) })),
-          new Set([state.tSel]), state.kereses ? `Nincs találat erre: „${escHtml(state.kereses)}”.`
-            : 'Nincs teendő: minden nyitott ügy határidőn belül, és minden lejáró engedélyhez elindult az ügy.', 'Teendők');
-        const x = l.find(s => s.id === state.tSel);
-        akta = x ? teendoAktaHtml(x) : '';
-      } else if (state.nezet === 'tomeges') {
-        const l = kotegek();
-        igazit(l.map(k => ({ id: k.batchId })), 'kSel');
-        for (const id of state.kotegJelolt) if (!l.some(k => k.batchId === id)) state.kotegJelolt.delete(id);
-        al = `${l.length} köteg`;
-        lista = listaHtml(l.map(k => ({ id: k.batchId, csop: k.nyitott ? 'Folyamatban' : 'Lezárva',
-            t: CaseTypes.label(k.tipus), r: k.openedAt || '', rc: '',
-            s: escHtml(`${k.ugyek.length} dolgozó: ${k.ugyek.map(c => dolgozoNeve(c.employeeId)).slice(0, 4).join(', ')}${k.ugyek.length > 4 ? ' …' : ''}`) })),
-          state.kotegJelolt.size > 1 ? state.kotegJelolt : new Set([state.kSel]),
-          state.kereses ? 'Nincs találat.' : 'Még nincs tömeges ügy — Új tömeges ügy.', 'Tömeges ügyek');
-        if (state.kotegJelolt.size > 1) {
-          const jk = l.filter(k => state.kotegJelolt.has(k.batchId));
-          akta = tobbesAktaHtml(`${jk.length} köteg kijelölve`, jk.map(k => `${CaseTypes.label(k.tipus)} (${k.openedAt || ''})`),
-            torolhetMost() ? `<button class="btn btn-danger" type="button" id="cv-batch-del">Kijelöltek törlése (${jk.length})…</button>` : '');
-        } else {
-          const k = l.find(x => x.batchId === state.kSel);
-          akta = k ? kotegAktaHtml(k) : '';
-        }
+    if (state.nezet === 'attekintes') {
+      const l = teendoSorok();
+      igazit(l, 'tSel');
+      const lejart = l.filter(x => x.jobbCls === 'late').length;
+      al = `${l.length} tétel${lejart ? `, ${lejart} lejárt` : ''}`;
+      lista = listaHtml(l.map(x => ({ id: x.id, csop: x.csopCim, t: x.nev, r: x.jobb, rc: x.jobbCls, s: escHtml(x.al) })),
+        new Set([state.tSel]), state.kereses ? `Nincs találat erre: „${escHtml(state.kereses)}”.`
+          : 'Nincs teendő: minden nyitott ügy határidőn belül, és minden lejáró engedélyhez elindult az ügy.', 'Teendők');
+      const x = l.find(s => s.id === state.tSel);
+      akta = x ? teendoAktaHtml(x) : '';
+    } else if (state.nezet === 'tomeges') {
+      const l = kotegek();
+      igazit(l.map(k => ({ id: k.batchId })), 'kSel');
+      for (const id of state.kotegJelolt) if (!l.some(k => k.batchId === id)) state.kotegJelolt.delete(id);
+      al = `${l.length} köteg`;
+      lista = listaHtml(l.map(k => ({ id: k.batchId, csop: k.nyitott ? 'Folyamatban' : 'Lezárva',
+          t: CaseTypes.label(k.tipus), r: k.openedAt || '', rc: '',
+          s: escHtml(`${k.ugyek.length} dolgozó: ${k.ugyek.map(c => dolgozoNeve(c.employeeId)).slice(0, 4).join(', ')}${k.ugyek.length > 4 ? ' …' : ''}`) })),
+        state.kotegJelolt.size > 1 ? state.kotegJelolt : new Set([state.kSel]),
+        state.kereses ? 'Nincs találat.' : 'Még nincs tömeges ügy — Új tömeges ügy.', 'Tömeges ügyek');
+      if (state.kotegJelolt.size > 1) {
+        const jk = l.filter(k => state.kotegJelolt.has(k.batchId));
+        akta = tobbesAktaHtml(`${jk.length} köteg kijelölve`, jk.map(k => `${CaseTypes.label(k.tipus)} (${k.openedAt || ''})`),
+          torolhetMost() ? `<button class="btn btn-danger" type="button" id="cv-batch-del">Kijelöltek törlése (${jk.length})…</button>` : '');
       } else {
-        const sorok = ugySorok();
-        igazit(sorok, 'kivalasztott');
-        for (const id of state.ugyJelolt) if (!sorok.some(s => s.id === id)) state.ugyJelolt.delete(id);
-        const lejart = sorok.filter(s => s.rc === 'late').length;
-        al = `${sorok.length} ügy · ${szuroCimke()}${lejart ? ` · ${lejart} lejárt` : ''}`;
-        lista = listaHtml(sorok, state.ugyJelolt.size > 1 ? state.ugyJelolt : new Set([state.kivalasztott]),
-          state.kereses || state.szuro !== 'nyitott' || state.tipusok.size
-            ? 'Nincs a szűrésnek megfelelő ügy. <button type="button" class="btn-link" id="cv-empty-reset">Szűrők törlése</button>'
-            : (irhat() ? 'Még nincs nyitott ügy. Új ügyet az <b>Új ügy</b> gombbal nyithatsz.' : 'Még nincs nyitott ügy. Ügyet az ügyintéző nyit.'),
-          'Ügyek');
-        if (state.ugyJelolt.size > 1) {
-          const ids = [...state.ugyJelolt];
-          akta = tobbesAktaHtml(`${ids.length} ügy kijelölve`, ids.map(id => dolgozoNeve((CaseRepo.get(id) || {}).employeeId)),
-            generalhat() ? `<button class="btn btn-primary" type="button" data-iratok>Iratok (${ids.length})…</button>` : '');
-        } else {
-          const c = CaseRepo.get(state.kivalasztott);
-          akta = c ? ugyAktaHtml(c) : '';
-        }
+        const k = l.find(x => x.batchId === state.kSel);
+        akta = k ? kotegAktaHtml(k) : '';
       }
-      eszkoztarRajz(al);
-
-      // Az EH-lap az akta helyén (TERV-ux-d-asztali.md 2.: „lapként nyílik az aktából”)
-      const ehUgy = state.lap === 'eh' ? aktaUgy() : null;
-      const ehEmp = ehUgy && EmployeeRepo.get(ehUgy.employeeId);
-      if (ehEmp) akta = `<button type="button" class="ib" id="cv-eh-vissza" title="Vissza az aktához (Esc)"><svg class="i"><use href="#i-back"/></svg>Akta</button>
-        <div class="akta-eh-cim"><b>${escHtml(dolgozoNeve(ehUgy.employeeId))}</b> — ${escHtml(CaseTypes.title(ehUgy))} · Enter Hungary</div>
-        ${CaseEh.render(ehUgy, ehEmp)}`;
-
-      el.innerHTML = `<div class="cv-split${state.nyitva ? ' open' : ''}${ehEmp ? ' is-eh' : ''}">${lista}
-        <div class="cv-akta" id="cv-akta"><div class="akta">${akta || '<p class="empty-l">Válassz a listából.</p>'}</div></div></div>`;
+    } else {
+      const sorok = ugySorok();
+      igazit(sorok, 'kivalasztott');
+      for (const id of state.ugyJelolt) if (!sorok.some(s => s.id === id)) state.ugyJelolt.delete(id);
+      const lejart = sorok.filter(s => s.rc === 'late').length;
+      al = `${sorok.length} ügy · ${szuroCimke()}${lejart ? ` · ${lejart} lejárt` : ''}`;
+      lista = listaHtml(sorok, state.ugyJelolt.size > 1 ? state.ugyJelolt : new Set([state.kivalasztott]),
+        state.kereses || state.szuro !== 'nyitott' || state.tipusok.size
+          ? 'Nincs a szűrésnek megfelelő ügy. <button type="button" class="btn-link" id="cv-empty-reset">Szűrők törlése</button>'
+          : (irhat() ? 'Még nincs nyitott ügy. Új ügyet az <b>Új ügy</b> gombbal nyithatsz.' : 'Még nincs nyitott ügy. Ügyet az ügyintéző nyit.'),
+        'Ügyek');
+      if (state.ugyJelolt.size > 1) {
+        const ids = [...state.ugyJelolt];
+        akta = tobbesAktaHtml(`${ids.length} ügy kijelölve`, ids.map(id => dolgozoNeve((CaseRepo.get(id) || {}).employeeId)),
+          generalhat() ? `<button class="btn btn-primary" type="button" data-iratok>Iratok (${ids.length})…</button>` : '');
+      } else {
+        const c = CaseRepo.get(state.kivalasztott);
+        akta = c ? ugyAktaHtml(c) : '';
+      }
     }
+    eszkoztarRajz(al);
+
+    // Az EH-lap az akta helyén (TERV-ux-d-asztali.md 2.: „lapként nyílik az aktából”)
+    const ehUgy = state.lap === 'eh' ? aktaUgy() : null;
+    const ehEmp = ehUgy && EmployeeRepo.get(ehUgy.employeeId);
+    if (ehEmp) akta = `<button type="button" class="ib" id="cv-eh-vissza" title="Vissza az aktához (Esc)"><svg class="i"><use href="#i-back"/></svg>Akta</button>
+      <div class="akta-eh-cim"><b>${escHtml(dolgozoNeve(ehUgy.employeeId))}</b> — ${escHtml(CaseTypes.title(ehUgy))} · Enter Hungary</div>
+      ${CaseEh.render(ehUgy, ehEmp)}`;
+
+    el.innerHTML = `<div class="cv-split${state.nyitva ? ' open' : ''}${ehEmp ? ' is-eh' : ''}">${lista}
+      <div class="cv-akta" id="cv-akta"><div class="akta">${akta || '<p class="empty-l">Válassz a listából.</p>'}</div></div></div>`;
 
     bind();
     if (gorgetes) {

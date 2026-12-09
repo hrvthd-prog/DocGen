@@ -17,27 +17,8 @@
   background: var(--hs-bg); color: var(--hs-fg); font-weight: 600;
   box-shadow: inset 3px 0 0 var(--hs-jel);
 }
-.cp-table tbody tr.hs-kozel td[data-col="Hátralévő nap"] { font-weight: 700; }
 
-/* Módosított döntés és nyugtázandó: jel a Dolgozó cellán */
-.cp-table tbody tr.hs-mod td[data-col="Dolgozó"] { box-shadow: inset 3px 0 0 var(--c-warn-ink); }
 .cp-table tbody tr.hs-eros td[data-col="Dolgozó"] { box-shadow: inset 3px 0 0 var(--c-danger); font-weight: 600; }
-
-.hs-legend { display: flex; gap: 6px; margin: 8px 0 12px; overflow-x: auto; }
-.hs-chip {
-  display: inline-flex; align-items: baseline; gap: 5px;
-  padding: 3px 9px; border-radius: 11px; font-size: var(--fs-meta); font-weight: 600;
-  background: var(--hs-bg); color: var(--hs-fg); border: 1px solid var(--hs-jel);
-}
-.hs-chip small { font-weight: 400; }
-
-.hs-szakasz {
-  margin: 4px 0 8px; padding: 6px 10px; border-radius: 6px;
-  font-size: var(--fs-small); font-weight: 700;
-}
-.hs-szakasz--igen { background: var(--c-ok-bg); color: var(--c-ok-ink); }
-.hs-szakasz--nem  { background: var(--c-err-bg); color: var(--c-err-ink); margin-top: 18px; }
-.hs-korabbi { margin-left: auto; font-size: var(--fs-meta); }
 
 .hs-alert {
   margin: 0 0 12px; padding: 8px 12px; border-radius: 8px;
@@ -93,9 +74,6 @@
   display: inline-block; padding: 0 6px; border-radius: 8px; margin-right: 2px;
   background: var(--c-green); color: #fff; font-size: var(--fs-meta); font-weight: 700;
 }
-
-/* Ügyek → Áttekintés: „Indítható — a K2 jóváhagyta” */
-.dash-block--green { border-left-color: var(--c-green); }
 
 @media print {
   .cp-table tbody tr[class*="hs-sav--"] td { background: none; color: #000; }

@@ -148,11 +148,9 @@ body.sb-alt .main { margin-left: 0; }
 .btn-primary:hover:not(:disabled) { background: var(--c-accent-hover); }
 .btn-danger { background: var(--c-danger); color: #fff; font-weight: 600; }
 .btn-danger:hover:not(:disabled) { background: var(--c-danger-hover); }
-.btn-secondary, .btn-blue, .btn-purple, .btn-amber, .btn-teal, .btn-ghost { background: var(--c-fill); color: var(--c-label); border: 0; }
-.btn-secondary:hover:not(:disabled), .btn-blue:hover:not(:disabled), .btn-purple:hover:not(:disabled),
-.btn-amber:hover:not(:disabled), .btn-teal:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: var(--c-fill-2); }
+.btn-secondary, .btn-teal, .btn-ghost { background: var(--c-fill); color: var(--c-label); border: 0; }
+.btn-secondary:hover:not(:disabled), .btn-teal:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: var(--c-fill-2); }
 .btn-sm { min-height: 26px; padding: 0 10px; border-radius: 7px; font-size: 13px; }
-.btn-lg { min-height: 40px; padding: 0 20px; font-size: 16px; }
 .btn.is-hianyos { outline: 1px dashed var(--c-field); outline-offset: -1px; }
 
 /* ── HUD: a toast() kijelzője, alul középen ── */

@@ -25,15 +25,6 @@
 .rg-bulk .btn[disabled] { opacity: .4; cursor: default; }
 
 .rg-exited td { opacity: .55; font-style: italic; }
-.rg-dim { color: var(--c-muted); }
-
-.rg-exit-badge {
-  margin-right: var(--sp-2);
-  font-size: var(--fs-meta);
-  font-style: normal;
-  color: var(--c-muted);
-  white-space: nowrap;
-}
 
 /* Bejelentési figyelmeztetés – lejárt határidőnél hangosabb */
 .rg-exit-warn { font-size: var(--fs-small); line-height: 1.6; }
@@ -227,7 +218,6 @@ margin-bottom: var(--sp-2);
 .sv-row:hover { background: var(--c-bg); }
 
 .sv-row-label { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
-.sv-key { font-size: var(--fs-meta); color: var(--c-muted); font-family: var(--font-mono, monospace); }
 .sv-type { font-size: var(--fs-meta); color: var(--c-muted); }
 
 /* Kész dokumentum-jelölő, kattintásra vágólapra. Enélkül a jelölőt fejben
@@ -301,7 +291,6 @@ margin-bottom: var(--sp-2);
 .data-table i { color: var(--c-muted); font-size: var(--fs-meta); }
 
 /* ── Sérült adatfájl és visszaállítás ────────────────────────────────────── */
-
 
 .rg-backups { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
 .rg-backup {

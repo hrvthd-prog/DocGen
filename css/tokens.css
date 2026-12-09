@@ -165,15 +165,12 @@ input, select, textarea {
 .btn-primary:hover:not(:disabled) { background: var(--c-accent-hover); }
 .btn-danger    { background: var(--c-danger); color: #fff; }
 .btn-danger:hover:not(:disabled) { background: var(--c-danger-hover); }
-.btn-secondary, .btn-blue, .btn-purple, .btn-amber, .btn-teal, .btn-ghost {
+.btn-secondary, .btn-teal, .btn-ghost {
   background: var(--c-surface); color: var(--c-accent); border: 1px solid var(--c-field);
 }
-.btn-secondary:hover:not(:disabled), .btn-blue:hover:not(:disabled),
-.btn-purple:hover:not(:disabled), .btn-amber:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
 .btn-teal:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background: var(--c-accent-tint); }
 .btn-sm        { padding: 4px 10px; font-size: var(--fs-small); min-height: 24px; }
-.btn-lg        { padding: 10px 20px; font-size: var(--fs-section); }
-.btn-full      { width: 100%; justify-content: center; }
 
 /* ── Kártya ───────────────────────────────────────────── */
 .card {
@@ -182,14 +179,6 @@ input, select, textarea {
   border-radius: var(--radius-md);
   padding: var(--sp-4);
   box-shadow: var(--shadow-sm);
-}
-
-/* ── Szakasz fejléc ───────────────────────────────────── */
-.section-label {
-  font-size: var(--fs-meta);
-  font-weight: var(--fw-strong);
-  color: var(--c-ink-2);
-  margin-bottom: var(--sp-2);
 }
 
 /* ── Badge ────────────────────────────────────────────── */
