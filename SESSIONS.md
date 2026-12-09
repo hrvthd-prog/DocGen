@@ -68,6 +68,56 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-09 — A végleges asztali felület (D1–D8) elkészült (`ux-felulvizsgalat` ág)
+
+**Cél:** a `plans/TERV-ux-d-asztali.md` D1–D8 szeletei a `plans/mockup-e/E-asztali.html` mintájára;
+a mérce: a terv 2. fejezetének minden sora működjön az új helyen. Szeletenként egy commit, zöld tesztekkel.
+**Változás:** `v10.144`–`v10.151`, szeletenként:
+- **D1 `v10.144` — keret:** oldalsáv mély linkekkel (`DocgenKeret.NAV`, `keret.js`), eszköztár
+  (`eszkoztar(tab, {al, html})`), fiók és csengő az oldalsáv alján; `css/keret.css`.
+- **D2 `v10.145` — közös elemek:** HUD Visszavonással a `toast(msg, type, {undo, open, action, ms})`
+  mögött, nyitó gombból kinövő lap (`showDialog`), rugós mozgás, popover menü (`nyitMenu`), csoportosított sorok.
+- **D3 `v10.146` — Ügyek:** lista + akta (Teendők, Minden ügy, ügytípusok, Tömeges), a fő gomb
+  Visszavonással; a `cases-dashboard.js` nagy része kiesett.
+- **D4 `v10.147` — Hosszabbítások:** lista + akta; a közös `listaSorokHtml` / `listaKezel` (app.js) és
+  a `.cv-split/.cv-lista/.cv-akta/.akta` stílus a `keret.css`-be költözött; Átutalás-HUD „Megnyitás”.
+- **D5 `v10.148` — Iratok-lap (Ctrl+I) bárhonnan:** `DocgenModule.lap(empIds)` saját `<dialog class="ilap">`-ban,
+  a hívó fül kontextusával előtöltve (`iratokhoz()` a Hosszabbításokban, Ügyekben, Nyilvántartásban);
+  „Szakértői nézet…” az Iratok fülre visz. A fül egyszerű nézete a lap idejére kiürül (duplikált ID-k ellen).
+- **D6 `v10.149` — Nyilvántartás:** sávos tábla (`ClientPicker` `egyKattintas` módja: kattintás = egy sor,
+  Ctrl kapcsol, Shift tartomány), jobbra adatlap (`#rg-insp`) helyben szerkesztéssel (séma-validáció,
+  `source:'adatlap'`, toast-visszavonás), többes kijelölés menüje; a „Lejáró engedélyek” a NAV-ból
+  (`nezet:'lejaro'`). Az Ügyek régi „Dolgozók” nézete megszűnt (mentett állapot → `attekintes`).
+- **D7 `v10.150` — Ügyállás:** lista + akta (Folyamatban / Lezárva 30 napig / Nincs ügy, a legsürgősebb
+  elöl), Előzmények `CaseTimeline`-nal; „…” Letöltés (Excel)/Nyomtatás; a helyettesítés a fiókmenübe került
+  (`#helyettes-btn`).
+- **D8 `v10.151` — Beállítások:** bal oldalt a szakaszok listája (a kártyacímekből), jobbra egy szakasz
+  (`beall_szakasz`; csak a `hidden` vált, a mentetlen szótár megmarad); új **Adatmappa** szakasz (másik
+  mappa, kivonat) — a Nyilvántartás „…” menüje ide visz; Új fiók Enterrel.
+**Miért / döntés:**
+- A modulok belseje a régi maradt, ahol nem kellett hozzányúlni (pl. Átutalások = a meglévő `TransfersView`,
+  a Tömeges 5 lépése teljes oldal) — a cél a funkció-azonosság volt, nem újraírás.
+- A böngészős próbák a repón kívül vannak: `_ux-audit/harness/verify-d.js`, `verify-d3.js`…`verify-d8.js`,
+  `verify-d6b.js`, `verify-csp.js` (fiókok: Kiss Anna admin, Szabó Éva ügyintéző, Tóth Gábor HRBP,
+  Varga Péter vezető; 1536×729 és 911×377), képek: `_ux-audit/kepek/D*`.
+**Tesztek:** `node test/run-all.js` minden szelet után zöld (a D6-ban az `auto-tests.js` nyilvántartás-tesztje
+átírva, az `indulas.test.js` fakeEl-je `contains`-t kapott). Böngészőben: oldalhiba nincs, CSP-sértés nincs
+(`file://` is), vízszintes görgetés nincs; a vezetőnél nincs szivárgás (registry-sor 0, érzékeny mező a DOM-ban nincs).
+
+**Nyitott / következő:**
+0. **A felhasználó döntése:** merge a `main`-be (csak az ő szavára), előtte céges gépes próba.
+1. **Ismert eltérések a TERV-től** (döntésre vagy következő szeletre):
+   - Az Iratok csoport csak sablonokat listáz, a „N hiányzó” jelzés nincs (mappalistázás kellene).
+   - A Tömeges 5 lépése teljes oldal maradt; az Átutalások a régi `TransfersView`.
+   - A Lezárásnak és a K2-döntésnek nincs visszavonása.
+   - A Teendők nav-száma még `CaseRepo.summary().lejart`.
+   - A D6-ban a többes „Új tömeges ügy” nincs (a `BulkCase` nem fogad előre kijelölt dolgozót).
+   - A Lejáró nézetben a mentett oszlopbeállítás miatt a lejárat-oszlop nem mindig látszik.
+   - Az Iratok-lap a Hosszabbításokból nem jelöl elő sablont (ott nincs nyitott ügy).
+   - A Kilépettek nézet a seedben 0 sor — valós adaton nincs kipróbálva.
+2. **Halott CSS** maradt (jelezve, nem törölve): `cv-filter`, `hs-legend`, a Beállítások régi `.sv-nav`-ja;
+   a `cases-view.js`-ben egy üres `{ … }` blokk a régi Dolgozók-ág helyén.
+
 ## 2026-12-02 — Redesign: C és D mockup, a D irány elfogadva, terv (`ux-felulvizsgalat` ág)
 
 **Cél:** a felhasználó nem volt elégedett az A2a–A6 eredményével („AI-slop szerű megoldások”);
