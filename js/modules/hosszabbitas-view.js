@@ -96,6 +96,7 @@ const HosszabbitasModule = (() => {
   // kapcsoló (alap: Hosszabbít), a mezők, Rögzítés — utána a következő dolgozó jön.
   let mod = 'var';                         // var | dontes | minoseg | naplo
   const sel = { var: null, dontes: null };
+  let kereses = '';                        // a lista keresője (név, K2)
   let nyitva = false;                      // keskeny ablakban az akta látszik
 
   function savTart() {
@@ -145,6 +146,7 @@ const HosszabbitasModule = (() => {
       nem olvasható: ${escHtml(serult.message)}. Amíg ez fennáll, döntést nem lehet
       rögzíteni — szólj az adminnak.</div>` : '';
     const listaFokusz = document.activeElement && document.activeElement.id === 'hs-lista';
+    const keresoFokusz = document.activeElement && document.activeElement.id === 'hs-search';
 
     if (mod === 'minoseg' || mod === 'naplo') {
       eszkoztarRajz(mod === 'naplo' ? `${Hosszabbitas.osszes().length} esemény` : '');
@@ -167,7 +169,7 @@ const HosszabbitasModule = (() => {
     if (mod === 'var') {
       const varo = Hosszabbitas.dontesreVar(f, ma);
       const tart = savTart();
-      sorok = varo.map(a => ({ id: a.emp.id, a, csop: `${Hosszabbitas.savLabel(a.sav)} · ${tart[a.sav] || ''} nap`,
+      sorok = varo.map(a => ({ id: a.emp.id, a, csop: `${Hosszabbitas.savLabel(a.sav)} · ${tart[a.sav] || ''} nap`, gc: `sav-${a.sav}`,
         t: Hosszabbitas.nev(a.emp), r: a.napok < 0 ? `${-a.napok} napja lejárt` : `${a.napok} nap`,
         rc: a.napok < 0 ? 'late' : a.napok <= 44 ? 'soon' : '',
         s: escHtml([`Lejár: ${a.lejarat}`, `K2: ${Hosszabbitas.k2Of(a.emp) || '—'}`, ...jelzesek(a)].join(' · ')) }));
@@ -180,25 +182,46 @@ const HosszabbitasModule = (() => {
         .sort((p, q) => (p.csop === q.csop ? 0 : p.csop === 'Hosszabbít' ? -1 : 1));
       al = `${dontesek.length} döntés${korabbiak ? ' (a korábbi körökkel)' : ''}`;
     }
-    if (!sorok.some(s => s.id === sel[mod])) sel[mod] = sorok.length ? sorok[0].id : null;
+    const kq = kereses.trim().toLowerCase();
+    if (kq) sorok = sorok.filter(x => `${x.t} ${x.s}`.toLowerCase().includes(kq));
+    // Kijelölés nélkül az összesítő látszik (V6); a döntéssel eltűnt sor helyére az első jön
+    if (sel[mod] != null && !sorok.some(s => s.id === sel[mod])) sel[mod] = sorok.length ? sorok[0].id : null;
     const s = sorok.find(x => x.id === sel[mod]);
     if (s) akta = mod === 'var' ? varAktaHtml(s.a) : dontesAktaHtml(s.x);
     eszkoztarRajz(al);
 
     container.innerHTML = `${hiba}<div class="cv-split${nyitva ? ' open' : ''}">
       <div class="cv-lcol">
+        <div class="cv-lkereso"><input type="search" id="hs-search" class="field-input" placeholder="Keresés név vagy K2 szerint"
+          aria-label="Keresés név vagy K2 szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
         <div class="cv-lista" id="hs-lista" role="listbox" tabindex="0" aria-label="${mod === 'var' ? 'Döntésre vár' : 'Döntések'}"
              ${s ? `aria-activedescendant="r-${escHtml(s.id)}"` : ''}>
-          ${listaSorokHtml(sorok, new Set([sel[mod]])) || `<div class="empty-l">${mod === 'var'
+          ${listaSorokHtml(sorok, new Set([sel[mod]])) || `<div class="empty-l">${kq ? 'Nincs találat.' : mod === 'var'
             ? 'Nincs döntésre váró dolgozó.' : 'Még nincs döntés ebben a körben.'}</div>`}
         </div>
       </div>
-      <div class="cv-akta"><div class="akta">${akta || `<p class="empty-l">${mod === 'var' ? bevezeto() : 'Válassz a listából.'}</p>`}</div></div>
+      <div class="cv-akta"><div class="akta">${akta || osszesitoHtml(f, ma)}</div></div>
     </div>`;
     bindAkta();
     const lst = container.querySelector('#hs-lista');
-    listaKezel(lst, id => { sel[mod] = id; nyitva = true; render(); });
+    listaKezel(lst, id => { sel[mod] = id; nyitva = true; render(); }, () => { sel[mod] = null; nyitva = false; render(); });
     if (listaFokusz && lst) { lst.focus({ preventScroll: true }); lst.querySelector('.row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }
+    const kr = container.querySelector('#hs-search');
+    kr.addEventListener('input', () => { kereses = kr.value; render(); });
+    if (keresoFokusz) { kr.focus(); kr.setSelectionRange(kr.value.length, kr.value.length); }
+  }
+
+  /** Összesítő az akta helyén, ha nincs kijelölt sor (V6): a kör számai, sávok, K2-k. */
+  function osszesitoHtml(f, ma) {
+    const varo = Hosszabbitas.dontesreVar(f, ma);
+    const dontesek = Hosszabbitas.dontesek(f, { ma });
+    const keso = varo.filter(a => ['kesesben', 'utolso', 'vismaior', 'nemadhato', 'lejart'].includes(a.sav)).length;
+    const igen = dontesek.filter(x => x.kor.dontes.dontes === 'igen').length;
+    return `${dashCsempek([['Döntésre vár', varo.length], ['Késésben lévő döntés', keso, keso ? 'late' : ''],
+        ['Hosszabbít', igen], ['Nem hosszabbít', dontesek.length - igen]])}
+      ${dashSavok('Döntésre várók sávonként', Hosszabbitas.SAVOK.map(s => ({ l: s.label, n: varo.filter(a => a.sav === s.key).length })))}
+      ${mindent() ? dashSavok('Döntésre várók K2-nként', dashSzamol(varo, a => Hosszabbitas.k2Of(a.emp) || 'Nincs K2', true), 'Nincs döntésre váró dolgozó.') : ''}
+      ${mod === 'var' ? `<p class="ds-note">${bevezeto()}</p>` : ''}`;
   }
 
   function bevezeto() {

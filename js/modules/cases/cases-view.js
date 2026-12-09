@@ -75,6 +75,7 @@ const CasesModule = (() => {
     CasesDashboard.init({ dolgozoNeve });
     render();
     frissitJelzo();
+    oraLep();
     window.addEventListener('docgenTabActivated', e => {
       if (e.detail === 'cases') render();
     });
@@ -832,6 +833,41 @@ const CasesModule = (() => {
     return null;
   }
 
+  // ── Összesítő (V6): a Teendők aktája, ha nincs kijelölt sor ─────────────────
+  const napSzoveg = () => new Date().toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const oraSzoveg = () => new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+  /** Az óra a perc elején lép: egy időzítő, a látható órát frissíti. */
+  function oraLep() {
+    document.querySelectorAll('[data-ora]').forEach(el => { el.textContent = oraSzoveg(); });
+    document.querySelectorAll('[data-nap]').forEach(el => { el.textContent = napSzoveg(); });
+    setTimeout(oraLep, 60000 - Date.now() % 60000 + 50);
+  }
+
+  function teendoDashHtml() {
+    let d = null, t = [], nyitott = [];
+    try { d = CasesDashboard.adatok(); t = CasesDashboard.teendoLista(d); nyitott = CaseRepo.openCases(); } catch { /* üres összesítő */ }
+    const sz = (d && d.szamok) || {};
+    // Ma és a következő 14 nap: hány nyitott ügy határideje esik az egyes napokra
+    const napok = Array(15).fill(0);
+    for (const c of nyitott) {
+      const n = CaseRepo.daysLeft(c);
+      if (n != null && n >= 0 && n <= 14) napok[n]++;
+    }
+    const max = Math.max(1, ...napok), ma = new Date();
+    const oszlopok = napok.map((n, i) => {
+      const nap = new Date(ma.getFullYear(), ma.getMonth(), ma.getDate() + i);
+      return `<div class="ds-col" title="${nap.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' })}: ${n} határidő">
+        <span class="ds-cn">${n || ''}</span><span class="ds-cb"><i style="height:${Math.round(n / max * 90)}px"></i></span>
+        <span class="ds-cl">${i ? `${nap.getDate()}.` : 'ma'}<br>${nap.toLocaleDateString('hu-HU', { weekday: 'short' })}</span></div>`;
+    }).join('');
+    return `<div class="ds-ora"><span class="ds-ido" data-ora>${oraSzoveg()}</span><span class="ds-nap" data-nap>${napSzoveg()}</span></div>
+      ${dashCsempek([['Folyamatban lévő ügy', sz.nyitott || 0], ['Mai teendő', t.length],
+        ['Lejárt határidő', sz.lejart || 0, sz.lejart ? 'late' : ''], ['14 napon belül lejár', sz.surgos || 0]])}
+      ${dashSavok('Teendők csoportonként', dashSzamol(t, x => x.csopCim), 'Nincs teendő.')}
+      <div class="grp-t">Határidők: ma és a következő 14 nap</div><div class="ds-card ds-cols">${oszlopok}</div>
+      ${dashSavok('Nyitott ügyek állapot szerint', ((d && d.allapotok) || []).filter(a => a.db).map(a => ({ l: a.label, n: a.db })), 'Nincs nyitott ügy.')}`;
+  }
+
   function render() {
     if (!container) return;
     // Jog nélkül a mentett „Átutalások” nézet sem nyílik meg
@@ -863,14 +899,15 @@ const CasesModule = (() => {
     let lista = '', akta = '', al = '';
     if (state.nezet === 'attekintes') {
       const l = teendoSorok();
-      igazit(l, 'tSel');
+      // Kijelölés nélkül az összesítő látszik (V6): az üres kijelölést nem töltjük ki
+      if (state.tSel != null) igazit(l, 'tSel');
       const lejart = l.filter(x => x.jobbCls === 'late').length;
       al = `${l.length} tétel${lejart ? `, ${lejart} lejárt` : ''}`;
       lista = listaHtml(l.map(x => ({ id: x.id, csop: x.csopCim, t: x.nev, r: x.jobb, rc: x.jobbCls, s: escHtml(x.al) })),
         new Set([state.tSel]), state.kereses ? `Nincs találat erre: „${escHtml(state.kereses)}”.`
           : 'Nincs teendő: minden nyitott ügy határidőn belül, és minden lejáró engedélyhez elindult az ügy.', 'Teendők');
       const x = l.find(s => s.id === state.tSel);
-      akta = x ? teendoAktaHtml(x) : '';
+      akta = x ? teendoAktaHtml(x) : teendoDashHtml();
     } else if (state.nezet === 'tomeges') {
       const l = kotegek();
       igazit(l.map(k => ({ id: k.batchId })), 'kSel');
@@ -977,7 +1014,8 @@ const CasesModule = (() => {
     }
 
     // ── Lista: kattintás és billentyűk
-    listaKezel(q('#cv-lista'), valaszt);
+    listaKezel(q('#cv-lista'), valaszt, state.nezet === 'attekintes'
+      ? () => { state.tSel = null; state.nyitva = false; render(); } : null);
     q('#cv-szuro')?.addEventListener('click', e =>
       nyitMenu(e.currentTarget, state.nezet === 'tomeges' ? kotegSzuroMenu() : szuroMenu()));
     q('#cv-empty-reset')?.addEventListener('click', () => {

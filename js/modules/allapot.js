@@ -138,7 +138,8 @@ const AllapotModule = (() => {
     const rows = q ? mind.filter(r => r['Dolgozó'].toLowerCase().includes(q)) : mind;
     // Csoportonként, azon belül a legsürgősebb elöl (a lejárt a lista tetején)
     const lista = rows.map(listaSor).sort((a, b) => CSOP.indexOf(a.csop) - CSOP.indexOf(b.csop) || a.n - b.n);
-    if (!lista.some(s => s.id === sel)) sel = lista.length ? lista[0].id : null;
+    // Kijelölés nélkül az összesítő látszik (V6): az üres kijelölést nem töltjük ki
+    if (sel != null && !lista.some(s => s.id === sel)) sel = lista.length ? lista[0].id : null;
     const r = rows.find(x => x.__id === sel);
     const ae = document.activeElement;
     const fokusz = ae && ['al-lista', 'al-search'].includes(ae.id) ? ae.id : null;
@@ -155,16 +156,35 @@ const AllapotModule = (() => {
         <p class="al-note">A hozzád tartozó dolgozók — a beosztott vezetőkéi és akiket épp helyettesítesz,
           azokéi is. A hozzárendelés a nyilvántartás „Közvetlen vezető” mezőjéből jön.</p>
       </div>
-      <div class="cv-akta"><div class="akta">${r ? aktaHtml(r) : '<p class="empty-l">Válassz a listából.</p>'}</div></div>
+      <div class="cv-akta"><div class="akta">${r ? aktaHtml(r) : osszesitoHtml(mind, emps)}</div></div>
     </div>`;
 
     const lst = container.querySelector('#al-lista');
-    listaKezel(lst, id => { sel = id; nyitva = true; render(); });
+    listaKezel(lst, id => { sel = id; nyitva = true; render(); }, () => { sel = null; nyitva = false; render(); });
     container.querySelector('#al-back')?.addEventListener('click', () => { nyitva = false; render(); container.querySelector('#al-lista')?.focus(); });
     const s = container.querySelector('#al-search');
     s.addEventListener('input', () => { kereses = s.value; render(); });
     if (fokusz === 'al-search') { const e = container.querySelector('#al-search'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
     if (fokusz === 'al-lista') { lst.focus({ preventScroll: true }); lst.querySelector('.row[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  /**
+   * Összesítő az akta helyén, ha nincs kijelölt sor (V6). Csak a `sorok()`
+   * mezőiből számol (A2a): ami a listában nincs, az itt sem jelenhet meg.
+   */
+  function osszesitoHtml(mind, emps) {
+    const nyitott = mind.filter(r => r.__case && !r['Lezárva']);
+    const lezart = mind.filter(r => r['Lezárva']);
+    const l = nyitott.map(listaSor);
+    const lejart = l.filter(s => s.rc === 'late').length;
+    const vezetok = dashSzamol(nyitott, r => r['Közvetlen vezető'] || 'Nincs megadva', true);
+    const ures = 'Nincs folyamatban lévő ügy.';
+    return `${dashCsempek([['Dolgozó', emps.length], ['Folyamatban lévő ügy', nyitott.length],
+        ['Lejárt határidő', lejart, lejart ? 'late' : ''], ['7 napon belül lejár', l.filter(s => s.rc === 'soon').length]])}
+      ${dashSavok('Folyamatban lévő ügyek állás szerint', dashSzamol(nyitott, r => r['Állás'], true), ures)}
+      ${dashSavok('Folyamatban lévő ügyek típus szerint', dashSzamol(nyitott, r => r['Ügy'], true), ures)}
+      ${vezetok.length > 1 ? dashSavok('Folyamatban lévő ügyek közvetlen vezetőnként', vezetok) : ''}
+      ${lezart.length ? dashSavok(`Lezárva az utolsó ${LEZART_NAPOK} napban`, dashSzamol(lezart, r => r['Eredmény'] || 'lezárva', true)) : ''}`;
   }
 
   /** Az akta: a sor mezői, és nyitott/lezárt ügynél az idővonal (csak olvasható). */

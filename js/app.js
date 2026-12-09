@@ -436,7 +436,8 @@ window.nyitMenu = function(gomb, elemek) {
 
 /**
  * Csoportosított lista sorai (D3–D7: Ügyek, Hosszabbítások, Ügyállás).
- * `sorok`: [{ id, csop, t, r, rc, s (kész HTML) }]; `jelolt`: a kijelölt id-k.
+ * `sorok`: [{ id, csop, gc?, t, r, rc, s (kész HTML) }]; `jelolt`: a kijelölt id-k.
+ * `gc`: a csoportfejléc saját osztálya (pl. a hosszabbítási sáv színe).
  * Csoportonként saját doboz: így a ragadó fejlécet a következő kitolja, nem takarja.
  */
 window.listaSorokHtml = function(sorok, jelolt) {
@@ -445,7 +446,7 @@ window.listaSorokHtml = function(sorok, jelolt) {
   for (const s of sorok) db.set(s.csop, (db.get(s.csop) || 0) + 1);
   for (const s of sorok) {
     if (s.csop != null && s.csop !== utolso) {
-      html += `${utolso != null ? '</div>' : ''}<div role="group" aria-label="${escHtml(s.csop)}"><div class="gh" role="presentation">${escHtml(s.csop)}<span>${db.get(s.csop)}</span></div>`;
+      html += `${utolso != null ? '</div>' : ''}<div role="group" aria-label="${escHtml(s.csop)}"><div class="gh${s.gc ? ' ' + s.gc : ''}" role="presentation">${escHtml(s.csop)}<span>${db.get(s.csop)}</span></div>`;
       utolso = s.csop;
     }
     html += `<div class="row" role="option" id="r-${escHtml(s.id)}" data-sel="${escHtml(s.id)}"
@@ -457,14 +458,19 @@ window.listaSorokHtml = function(sorok, jelolt) {
 /**
  * A lista kattintása és billentyűi: ↑↓ Home End léptet (Shift: tartomány),
  * Enter az akta első mezőjére/gombjára visz. `valaszt(id, {ctrlKey, shiftKey})`.
+ * `torol` (V6, ahol kijelölés nélkül összesítő látszik): a kijelölt sorra újra
+ * kattintva vagy Esc-re megszűnik a kijelölés.
  */
-window.listaKezel = function(lst, valaszt) {
+window.listaKezel = function(lst, valaszt, torol = null) {
   if (!lst) return;
   lst.addEventListener('click', e => {
     const r = e.target.closest('.row[data-sel]');
-    if (r) valaszt(r.dataset.sel, e);
+    if (!r) return;
+    if (torol && r.getAttribute('aria-selected') === 'true' && !e.ctrlKey && !e.metaKey && !e.shiftKey) torol();
+    else valaszt(r.dataset.sel, e);
   });
   lst.addEventListener('keydown', e => {
+    if (torol && e.key === 'Escape' && lst.querySelector('.row[aria-selected="true"]')) { e.preventDefault(); torol(); return; }
     const sorok = [...lst.querySelectorAll('.row[data-sel]')];
     if (!sorok.length) return;
     const most = lst.querySelector('.row[aria-selected="true"]');
@@ -486,6 +492,31 @@ window.listaKezel = function(lst, valaszt) {
         .find(el => el.offsetParent !== null)?.focus();
     }
   });
+};
+
+/**
+ * Összesítő (V6) az akta helyén, ha nincs kijelölt sor: KPI-csempék és
+ * vízszintes sávok. Egy szín (accent); a szám és a felirat szöveg-tinta.
+ * `cs`: [[felirat, szám, 'late'?]]; `sorok`: [{ l, n }].
+ */
+window.dashCsempek = cs => `<div class="ds-tiles">${cs.map(([l, n, cls = '']) =>
+  `<div class="ds-tile"><span class="ds-n ${cls}">${n}</span><span class="ds-l">${escHtml(l)}</span></div>`).join('')}</div>`;
+
+window.dashSavok = function(cim, sorok, ures = 'Nincs adat.') {
+  const max = Math.max(1, ...sorok.map(s => s.n));
+  return `<div class="grp-t">${escHtml(cim)}</div><div class="ds-card">${sorok.length ? sorok.map(s =>
+    `<div class="ds-bar"><span class="ds-bl" title="${escHtml(s.l)}">${escHtml(s.l)}</span><span class="ds-bt"><i style="width:${s.n / max * 100}%"></i></span><span class="ds-bn">${s.n}</span></div>`).join('')
+    : `<p class="ds-ures">${escHtml(ures)}</p>`}</div>`;
+};
+
+/** Darabszám kulcsonként, az első előfordulás sorrendjében; `rang`: csökkenő, a 8. helytől „Többi”. */
+window.dashSzamol = function(lista, kulcs, rang = false) {
+  const m = new Map();
+  for (const x of lista) { const k = kulcs(x); m.set(k, (m.get(k) || 0) + 1); }
+  const s = [...m].map(([l, n]) => ({ l, n }));
+  if (!rang) return s;
+  s.sort((a, b) => b.n - a.n);
+  return s.length > 8 ? [...s.slice(0, 7), { l: `Többi (${s.length - 7})`, n: s.slice(7).reduce((t, x) => t + x.n, 0) }] : s;
 };
 
 window.closeDialog = function() {

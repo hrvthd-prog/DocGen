@@ -257,9 +257,13 @@ details.group[open] summary svg { rotate: 90deg; }
 .cv-lista { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; overscroll-behavior: contain; }
 .cv-lista:focus { outline: none; }
 .cv-lista .gh { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 10px 20px 4px;
-                font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--c-label-2);
+                font-size: 12.5px; font-weight: 600; letter-spacing: .01em; color: var(--c-label);
                 background: var(--c-surface); }
-.cv-lista .gh span { font-weight: 400; }
+.cv-lista .gh span { font-weight: 400; color: var(--c-label-2); }
+/* A csoportok ne olvadjanak egybe (R14): térköz; a késő sávok fejléce színes, felirattal */
+.cv-lista [role="group"] + [role="group"] { margin-top: 12px; }
+.cv-lista .gh.sav-kesesben, .cv-lista .gh.sav-utolso { color: var(--c-orange); }
+.cv-lista .gh.sav-vismaior, .cv-lista .gh.sav-nemadhato, .cv-lista .gh.sav-lejart { color: var(--c-danger); }
 .cv-lista .row { position: relative; margin: 0 8px; padding: 8px 12px; border-radius: 8px; display: grid;
                  grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 1px; cursor: default; }
 .cv-lista .row::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px; background: var(--c-sep); }
@@ -334,3 +338,26 @@ dialog.ilap::backdrop { background: rgb(20 24 25 / .32); }
 .ilap .dg-actionbar #ilap-szakerto { margin-left: auto; }
 .ilap .dg-actionbar #ilap-zar:first-of-type { margin-left: auto; }
 .ilap #ilap-szakerto + #ilap-zar { margin-left: 0; }
+
+/* ── Összesítő (V6): az akta helyén, ha nincs kijelölt sor ── */
+.ds-ora { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 20px; }
+.ds-ido { font-size: 44px; font-weight: 600; letter-spacing: -.02em; line-height: 1; color: var(--c-label); }
+.ds-nap { font-size: 15px; color: var(--c-label-2); }
+.ds-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 22px; }
+.ds-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--c-surface); }
+.ds-n { font-size: 28px; font-weight: 600; line-height: 1.15; color: var(--c-label); }
+.ds-n.late { color: var(--c-danger); }
+.ds-l { font-size: 12.5px; color: var(--c-label-2); }
+.ds-card { margin-bottom: 22px; padding: 8px 14px; border-radius: 10px; background: var(--c-surface); }
+.ds-bar { display: grid; grid-template-columns: minmax(0, 2fr) 3fr 4ch; gap: 10px; align-items: center; min-height: 30px; font-size: 13px; }
+.ds-bl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-label); }
+.ds-bt i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--c-accent); }
+.ds-bn { text-align: right; font-variant-numeric: tabular-nums; color: var(--c-label-2); }
+.ds-ures, .ds-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--c-label-2); }
+.ds-ures { padding: 6px 0; }
+.ds-cols { display: flex; gap: 2px; padding-top: 12px; }
+.ds-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
+.ds-cb { height: 90px; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--c-sep); }
+.ds-cb i { width: 60%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--c-accent); }
+.ds-cn { min-height: 15px; color: var(--c-label); }
+.ds-cl { color: var(--c-label-2); text-align: center; line-height: 1.3; }
