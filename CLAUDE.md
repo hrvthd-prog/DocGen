@@ -45,7 +45,9 @@ hátravan a céges gépen a kézi próba és a D4 felhasználói próba; mellék
 `plans/ux-felulvizsgalat/`, mockupjai a `plans/mockup/` alatt),
 `TERV-ux-d-asztali.md` (**D irány, elfogadva**: a DocGen asztali alkalmazásként —
 oldalsáv | lista | akta, az apple-design elvei szerint; funkció-leltár → új hely, kattintások
-most → cél, szeletek D1–D8; mockup: `plans/mockup-d/D-apple.html`). Felhasználói útmutató:
+most → cél, szeletek D1–D8; mockup: `plans/mockup-d/D-apple.html`),
+`TERV-visszajelzesek-2026-12.md` (a felhasználó 20 visszajelzése, R1–R20 → szeletek V1–V10,
+**kész v10.159–v10.168-ban**; a céges gépes próbák a SESSIONS „Nyitott” pontjában). Felhasználói útmutató:
 `docs/UTMUTATO.md`; képernyőkép-próba: `node tools/ui-kepek.js`.
 A használat: `README.md`.
 

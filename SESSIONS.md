@@ -68,6 +68,63 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-09 (3) — 20 visszajelzés feldolgozva: V1–V10 (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználó 20 fejlesztési/javítási kérése (R1–R20) terv → ellenőrzés (Chrome) → kivitelezés,
+szeletenként egy commit. Terv: `plans/TERV-visszajelzesek-2026-12.md`. Push az ágra; **main-be NEM**.
+Próbakörnyezet: `_ux-audit/harness` (`proba-szerver.js` + `/__proba/reset.html`, teljes anonim adatkészlet
+minden adattípusra, sablonokkal) — a repón kívül.
+**Változás:** `v10.159`–`v10.168`:
+- **`v10.159` (V1):** az új egyéni ügy és az adatlap → szerkesztés nem nyílt meg (a késve érkező `close`
+  esemény a már új ablak Mégse-jét nyomta); az Új ügy választóból nyitott űrlap „Vissza”-ja a választóra visz.
+- **`v10.160` (V2):** a Minden ügy szűrője a lista fejlécében, a Tömeges ügyeknek is van szűrő; a menü
+  görgethető, ha nem fér ki; fogaskerék-ikon; az azonosító-időszak „?” helyett csak az ismert dátum; az
+  engedélyezés utáni teendők saját aktacsoport; Iratok-ablak: a pipálás nem ugrik a lista tetejére.
+- **`v10.161` (V3):** bejelentés lezárása: Tudomásul véve / Technikailag lezárva (törölve); ritka hiánypótlás
+  halk gombbal; munkaviszony kezdete/vége bejelentésnél nincs iktatószám (nem kéri, nem jelzi hiánynak).
+- **`v10.162` (V4):** Nyilvántartás táblái teljes magasságban, oszlop áthelyezése húzással, „+” új oszlophoz.
+- **`v10.163` (V5):** Átutalások: az „N sor ellenőrzendő” soronként/egyben elrejthető (naplózva, visszavonható);
+  Iratok: a hosszabbítási adat (tervezett kezdet/vége, bruttó bér) csak akkor kötelező, ha egy kijelölt sablon
+  jelölője használja (a sablonokat a háttérben egyszer beolvassa).
+- **`v10.164` (V6):** Teendők, Hosszabbítások, Ügyállás: kapcsolós kijelölés (újrakattintás / Esc), kijelölés
+  nélkül összesítő (óra, KPI-csempék, sávok, 14 napos határidő-oszlopok; közös `dashCsempek`/`dashSavok`/
+  `dashSzamol` az app.js-ben). Hosszabbítások: kereső, a sávok fejléce elválik és színes.
+- **`v10.165` (V7):** az Ügytípusok helyett Kérelmek és Bejelentések szakasz rövid nevekkel (`DocgenKeret`
+  `ROVID`); a Kiadás/Hosszabbítás kinyílik az előforduló engedélytípusokra (`CasesModule.mutat({cel})`).
+- **`v10.166` (V8):** dolgozói adatlap és szerkesztő a D-irányban; az adatlap ügysora az ügy aktáját nyitja.
+- **`v10.167` (V9):** Iratok (szakértői, egyszerű nézet, Iratok-lap) a D-irányban, funkcióvesztés nélkül.
+- **`v10.168` (V10):** generált fájl megnyitása a programból (`fajlMegnyit`, app.js): Iratok eredménykártya,
+  akta kész iratai (`CaseRepo.iratKesz(…, ut)` → ügyön `iratUt`), Átutalások PDF (üzenet + köteg fejléce,
+  `pdfNev`).
+**Miért / döntés:**
+- R13: böngészőből helyi fájl nem nyitható „alapértelmezett alkalmazással”, és a mappaválasztó abszolút utat sem
+  ad. PDF → `blob:` új lapon; Word-irat → `ms-word:ofe|u|file:///…` (az EREDETIT nyitja), ehhez a mentés
+  helyét egyszer be kell írni (fiókonként, gépenként: `localStorage docgen_<fiók>_kimenet_ut`,
+  `FsService.kimenetUt`); enélkül vagy helyette „Másolat letöltése”.
+- V8: a szerkesztő stílusa `.ef-dialog` alá szűkítve, mert az `ef-*` osztályokat a tömeges szerkesztő és a
+  tömeges ügy is használja. V9: CSS-első, `#tab-docgen` / `.ilap` alá szűkítve; inline stílus csak a látható
+  helyeken cserélődött osztályra (a generálás előnézete és élő követője marad).
+- Ügyállás összesítője csak a lista mezőiből számol (A2a: a vezető ennyit lát).
+- A „Beadva” (kérelem) és a „Benyújtva” (bejelentés) külön állapotfelirat — szándékos (V3), az Ügyállás
+  sávjain is külön látszik.
+**Tesztek:** `node test/run-all.js` zöld (új többek közt: `keret.test.js` R16, `fs-service.test.js`
+`fileUrl` R13). Böngészőben (harness, Claude in Chrome) szeletenként: V10-nél valódi kattintással az
+eredménykártya, az akta és az Átutalások PDF-je (új lapon nyílik), a Word-útvonal kérdése (egyszer fut,
+UNC-út is) — a Word indítását itt elfogtuk, nem futott.
+
+**Nyitott / következő:**
+0. **A felhasználó döntése:** merge a `main`-be (csak az ő szavára), előtte céges gépes próba.
+1. **Céges gépen (R13):** a Word-irat megnyitása `file://`-ról futó DocGenből: kérdez-e a Chrome („Megnyitja
+   a Microsoft Wordöt?”), megnyitja-e a Word a helyi és a hálózati (UNC) utat `ofe|u|file:///…` alakban. Ha
+   nem, a „Másolat letöltése” marad. A PDF `blob:` új lapja `file://` alól (itt csak http-n próbáltuk) —
+   ha a böngésző letiltja, a kód letöltésre esik vissza.
+2. Céges gépen: a mappaengedély kérése az akta / köteg „Megnyitás”-ánál (olvasási engedély, ha nincs meg);
+   a V5 kötelezőség-szűrése a valódi sablonok jelölőivel.
+3. A felhasználóval átnézendő: a három összesítő (V6) tartalma; kell-e a „munkaviszony meg nem kezdése”
+   külön típusnak (most a `munkaviszony_kijelentes` fedi); a hiánypótlás folyamatjelző-változása (V3) a
+   kérelemre is vonatkozik; ha a kijelölt sablonok nem használják a hosszabbítási adatot, a lap nem kéri,
+   így nem is menti (V5).
+
 ## 2026-12-09 (2) — A D1–D8 eltérései pótolva, régi UI és halott CSS törölve (`ux-felulvizsgalat` ág)
 
 **Cél:** az előző bejegyzés „Ismert eltérések” listája, és hogy a régi felületből semmi ne maradjon
