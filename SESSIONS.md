@@ -68,6 +68,48 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-09 (2) — A D1–D8 eltérései pótolva, régi UI és halott CSS törölve (`ux-felulvizsgalat` ág)
+
+**Cél:** az előző bejegyzés „Ismert eltérések” listája, és hogy a régi felületből semmi ne maradjon
+az ágon (a nem használt CSS-sel együtt). Push az ágra; **main-be NEM**.
+**Változás:** `v10.153`–`v10.157`:
+- **`v10.153` — Átutalások:** a `TransfersView` lista + akta lett (Előkészítés alatt / Utalásra kiadva /
+  Kifizetve); a fő gomb PDF vagy Kifizetve, Visszavonással; mezőnként menti a sort újrarajzolás nélkül
+  (`TransfersView.csendes()`, különben a gépelés közbeni change elvitte a fókuszt).
+- **`v10.154` — Tömeges ügy lapként:** `BulkCase.open({batchId, ids, onClose})` saját `dialog.ilap`-ban;
+  a Nyilvántartás többes kijelölésének menüjében „Új tömeges ügy (N dolgozó)…” (`CasesModule.tomegesNyit`).
+  A `ClientPicker` nem-inline választója `<dialog>` lett (`showModal`), mert a modális lap alatt inert volt —
+  ez a D5 Iratok-lap „Több dolgozó…”-ját is javította; Esc csak a választót zárja.
+- **`v10.155` — Visszavonás:** Lezárás az aktából → HUD Visszavonással (az ügy és a dolgozóra átírt lejárat
+  is visszaáll), a tájékoztató ablak helyett a HUD mondja a bejelentés határidejét, „Előjegyzés…” gombbal.
+  K2-döntés → Visszavonás: új `VISSZAVONAS` esemény a naplóban (`Hosszabbitas.visszavon`, `visszavontIdk`),
+  csak a saját, még utolsó döntés vonható vissza. Teendők nav-száma = a Teendők lista hossza.
+  Lejáró engedélyek: saját oszlopkészlet és mentés (`docgen-registry-lejaro`), legkorábban lejáró elöl.
+- **`v10.156` — Iratok:** a generálás a mentett iratot feljegyzi a dolgozó nyitott ügyeire
+  (`CaseRepo.iratKesz`, ügyön `iratok: {sablon: idő}`); az akta soronként kész/hiányzik, és
+  „N hiányzó elkészítése…” (az Iratok lap csak a hiányzókkal bejelölve, `CaseDocs.open(ids, {csak})`).
+  A Hosszabbításokból nyitott Iratok-lap a `rp_hosszabbitas` sablonjait is előjelöli (`lap(ids, {tipusok})`).
+- **`v10.157` — takarítás:** ~390 sor halott CSS (régi Ügyek-tábla, részletező fejléc/fülek/lépkedő,
+  irányítópult-blokkok, szűrősor, `hs-legend`/`hs-chip`/`hs-szakasz`, `.sv-nav`, `btn-blue/purple/amber/lg/full`,
+  `section-label` stb.); a cases-view render üres blokkja feloldva.
+**Miért / döntés:**
+- Az „N hiányzó” nem mappalistázásból jön (az engedélyhez kötött és lassú), hanem a generálás feljegyzéséből.
+  Ami a DocGenen kívül készült, „hiányzik”-nak látszik — ez vállalt korlát.
+- A „N hiányzó elkészítése…” a lapot nyitja (előjelölve), nem generál vakon: a lap kérdezi a mappát és
+  ellenőrzi a hosszabbítás adatait.
+- Halott CSS-nek az számított, aminek az osztályneve a kiszolgált JS/HTML-ben (js/, vendor/, index.html)
+  sehol nem szerepel; a dinamikusan képzett nevek (`hs-sav--*`, `ct-item--*`, `bk-step--*`, `dialog-box--*`,
+  `ct-window__*--*`, `hs-opt--*`, `hs-tetel--*`) maradtak. A docs/plans makett-HTML-jei nem számítanak.
+**Tesztek:** `node test/run-all.js` zöld (új: K2-visszavonás, `iratKesz`/`hianyzoIratok`). Böngészőben
+(`_ux-audit/harness`): `verify-tv.js`, `verify-bulk.js`, `verify-undo.js`, `verify-iratok.js`,
+`verify-kilepett.js`, plusz a D-próbák regressziója — oldalhiba nincs.
+
+**Nyitott / következő:**
+0. **A felhasználó döntése:** merge a `main`-be (csak az ő szavára), előtte céges gépes próba.
+1. Céges gépen érdemes megnézni: Iratok-lap előjelölése a Hosszabbításokból és a „N hiányzó” (itt nincs
+   sablonmappa, így a lap jelölését nem lehetett kipróbálni); a feljegyzés csak az ág óta generált iratokra él.
+2. A Kilépettek nézet a seedben üres (nincs kilépett dolgozó); kipróbálva kilépettnek jelöléssel — működik.
+
 ## 2026-12-09 — A végleges asztali felület (D1–D8) elkészült (`ux-felulvizsgalat` ág)
 
 **Cél:** a `plans/TERV-ux-d-asztali.md` D1–D8 szeletei a `plans/mockup-e/E-asztali.html` mintájára;
