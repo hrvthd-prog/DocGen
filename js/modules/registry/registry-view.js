@@ -444,7 +444,9 @@ const RegistryModule = (() => {
     const kilepett = state.nezet === 'kilepett';
     let rows = EmployeeRepo.search(state.query, { includeExited: kilepett });
     if (kilepett) rows = rows.filter(e => e.exited);
-    if (state.nezet === 'lejaro') rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90);
+    // A legkorábban lejáró elöl (a tábla saját rendezése felülírhatja)
+    if (state.nezet === 'lejaro') rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90)
+      .sort((a, b) => String(a.fields.expiration_of_rp).localeCompare(String(b.fields.expiration_of_rp)));
     return rows;
   }
 
@@ -534,7 +536,10 @@ const RegistryModule = (() => {
     // oszlopbeállítás és a kijelölés csak így éli túl egy mentést vagy importot.
     // A fiók is része a kulcsnak: a tábla a belépés ELŐTT készül, a mentett
     // oszlopbeállítás viszont felhasználónkénti.
-    const alairas = oszlopok.join('|') + '#' + Settings.currentUser();
+    // A Lejáró engedélyek nézetnek saját oszlopkészlete van (saját mentéssel):
+    // ott a lejárat és az ügy állása a kérdés — a közös beállításból kieshetett.
+    const lejaro = state.nezet === 'lejaro';
+    const alairas = oszlopok.join('|') + '#' + Settings.currentUser() + (lejaro ? '#lejaro' : '');
     if (picker && picker._oszlopok === alairas) {
       picker.setRows(tRows);
       return;
@@ -544,10 +549,11 @@ const RegistryModule = (() => {
       container:  box,
       rows:       tRows,
       columns:    oszlopok,
-      visibleColumns: LIST_COLUMNS.map(k => labels.get(k)).filter(Boolean)
-                        .concat(['Azonosító', UGY, HOSSZABBITAS]),
+      visibleColumns: lejaro
+        ? ['surname', 'forename', 'expiration_of_rp', 'position'].map(k => labels.get(k)).filter(Boolean).concat([UGY, HOSSZABBITAS])
+        : LIST_COLUMNS.map(k => labels.get(k)).filter(Boolean).concat(['Azonosító', UGY, HOSSZABBITAS]),
       rowKey:     r => r.__id,
-      storageKey: Settings.userKey('docgen-registry'),
+      storageKey: Settings.userKey(lejaro ? 'docgen-registry-lejaro' : 'docgen-registry'),
       search:     false,          // a kereső az eszköztárban van
       egyKattintas: true,         // D6: kattintás = ez a sor, Ctrl/Shift = több
       rowClass:   r => {

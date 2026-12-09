@@ -22,7 +22,17 @@ const HosszabbitasModule = (() => {
   let korabbiak = false;
 
   const DONT = { igen: 'Hosszabbít', nem: 'Nem hosszabbít' };
-  const TIPUS_CIMKE = { DONTES: 'Döntés', MODOSITAS: 'Módosítás', JEGYZET: 'Jegyzet', NYUGTA: 'Nyugtázás' };
+  const TIPUS_CIMKE = { DONTES: 'Döntés', MODOSITAS: 'Módosítás', JEGYZET: 'Jegyzet', NYUGTA: 'Nyugtázás', VISSZAVONAS: 'Visszavonás' };
+
+  /** A rögzítés HUD-ja: Visszavonás (a naplóba új sor kerül, a döntés érvényét veszti). */
+  function rogzitveHud(ev, szoveg, opts = {}) {
+    toast(szoveg, 'success', Object.assign({}, opts, {
+      undo: async () => {
+        try { await Hosszabbitas.visszavon(iro(), ev.id); toast('Visszavonva — a naplóban megmarad', 'info', { ms: 3000 }); render(); }
+        catch (e) { toast(e.message, 'error'); }
+      },
+    }));
+  }
 
   function fiok() {
     if (Auth.isProba()) return { name: '(próba mód)', proba: true };
@@ -312,9 +322,9 @@ const HosszabbitasModule = (() => {
     const gomb = q('[data-fo]');
     gomb.disabled = true;
     try {
-      await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
+      const ev = await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
       sel.var = kov;
-      toast(`Rögzítve: ${Hosszabbitas.nev(EmployeeRepo.get(empId))} — ${DONT[valasz.value]}`, 'success',
+      rogzitveHud(ev, `Rögzítve: ${Hosszabbitas.nev(EmployeeRepo.get(empId))} — ${DONT[valasz.value]}`,
         { open: { label: 'Előzmény', fn: () => elozmeny(empId) } });
       render();
     } catch (e) {
@@ -392,6 +402,7 @@ const HosszabbitasModule = (() => {
       'Forrás': e.forras ? `${e.forras.tipus}${e.forras.megj ? ' — ' + e.forras.megj : ''}` : '',
       'Szöveg': e.tipus === 'JEGYZET' ? e.szoveg
         : e.tipus === 'NYUGTA' ? 'tudomásul vette a módosítást'
+        : e.tipus === 'VISSZAVONAS' ? `visszavonta a döntést (${DONT[e.dontes] || ''})`
         : Object.entries(e.mezok || {}).filter(([, v]) => v !== '' && v !== false)
             .map(([k, v]) => `${(Hosszabbitas.mezok().find(m => m.key === k) || {}).label || k}: ${v === true ? 'igen' : v}`).join(' · '),
       'Ügy futott': e.ugyFutott ? 'igen' : '',
@@ -599,9 +610,9 @@ const HosszabbitasModule = (() => {
       const gomb = document.getElementById('hs-ok');
       gomb.disabled = true;
       try {
-        await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
+        const ev = await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
         closeDialog();
-        toast(`✓ Rögzítve: ${DONT[valasz.value]}`, 'success');
+        rogzitveHud(ev, `Rögzítve: ${DONT[valasz.value]}`);
       } catch (e) {
         gomb.disabled = false;
         toast(e.message, 'error');
@@ -639,9 +650,10 @@ const HosszabbitasModule = (() => {
     const mn = Hosszabbitas.minoseg(f, emp);
     const nyugtazhat = Auth.can('renewals.decide') || Auth.can('cases.write');
     const korok = a.korok.slice().reverse();
+    const vissza = Hosszabbitas.visszavontIdk();
     const sor = e => `
-      <tr class="${Hosszabbitas.nyugtazando(e) ? 'hs-eros' : ''}">
-        <td>${escHtml(ido(e.at))}</td><td>${escHtml(TIPUS_CIMKE[e.tipus] || e.tipus)}</td>
+      <tr class="${Hosszabbitas.nyugtazando(e) && !vissza.has(e.id) ? 'hs-eros' : ''}${vissza.has(e.id) ? ' muted' : ''}">
+        <td>${escHtml(ido(e.at))}</td><td>${escHtml(TIPUS_CIMKE[e.tipus] || e.tipus)}${vissza.has(e.id) ? ' (visszavonva)' : ''}</td>
         <td>${e.dontes ? `<b>${DONT[e.dontes]}</b>${e.elozo ? ` <span class="muted">(volt: ${DONT[e.elozo]})</span>` : ''}` : ''}
           ${e.szoveg ? escHtml(e.szoveg) : ''}${(e.mezok || {}).indoklas ? `<div class="muted">Indoklás: ${escHtml(e.mezok.indoklas)}</div>` : ''}</td>
         <td>${escHtml(kiRogzitette(e) || e.rogzitette || '')}</td>
@@ -657,9 +669,9 @@ const HosszabbitasModule = (() => {
         ${korok.map((k, i) => `
           <div class="hs-kor">${i === 0 ? 'Aktuális kör' : `Lezárt kör — ${escHtml(Hosszabbitas.ugyAllasa(emp, k))}`}
             ${k.dontes ? ` · <b>${DONT[k.dontes.dontes]}</b>` : ' · nincs döntés'}</div>
-          ${(k.dontesek.length + k.jegyzetek.length) ? `<table class="data-table hs-elozmeny">
+          ${(k.dontesek.length + k.jegyzetek.length + k.visszavonasok.length) ? `<table class="data-table hs-elozmeny">
             <thead><tr><th>Időpont</th><th>Esemény</th><th>Tartalom</th><th>Rögzítette</th><th>Lejárat / sáv</th><th></th></tr></thead>
-            <tbody>${[...k.dontesek, ...k.jegyzetek].sort((x, y) => String(y.at).localeCompare(String(x.at))).map(sor).join('')}</tbody>
+            <tbody>${[...k.dontesek, ...k.visszavonasok, ...k.jegyzetek].sort((x, y) => String(y.at).localeCompare(String(x.at))).map(sor).join('')}</tbody>
           </table>` : ''}`).join('')}`,
       footer: `${mn ? `<button class="btn btn-primary btn-sm" id="hs-e-dont">Döntés…</button>
                        <button class="btn btn-ghost btn-sm" id="hs-e-jegyzet">Jegyzet…</button>` : ''}

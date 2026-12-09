@@ -662,5 +662,5 @@ const CaseForm = (() => {
     });
   }
 
-  return { open, openStatus, openEvent, openSorozatszam, openSap, openPurposes, tajekoztat };
+  return { open, openStatus, openEvent, openSorozatszam, openSap, openPurposes, tajekoztat, ajanljKovetkezot };
 })();

@@ -69,7 +69,8 @@ function navSzam(e) {
   const safe = fn => { try { return fn(); } catch { return { n: 0 }; } };
   return safe(() => {
     switch (e.id) {
-      case 'teendok':  return { n: CaseRepo.summary().lejart, alert: CaseRepo.summary().lejart > 0 };
+      // Ugyanaz a lista, amit a Teendők mutat; piros, ha van köztük lejárt
+      case 'teendok':  { const l = CasesDashboard.teendoLista(CasesDashboard.adatok()); return { n: l.length, alert: l.some(x => x.jobbCls === 'late') }; }
       case 'ugyek':    return { n: CaseRepo.summary().nyitott };
       case 'tomeges':  return { n: BulkCase.kotegek().filter(k => k.nyitott).length };
       case 'atutal':   return { n: CasesModule.atutalasDb() };

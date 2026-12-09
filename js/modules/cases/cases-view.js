@@ -1025,10 +1025,11 @@ const CasesModule = (() => {
   }
 
   /**
-   * A következő (vagy a mellék-) lépés rögzítése az akta mezőiből, azonnal.
-   * Nem záró lépésnél Visszavonás a HUD-ban (az ügy előző másolata áll vissza);
-   * a lezárás a dolgozó lejáratát is átírhatja, ezért ott nincs — helyette a
-   * megszokott tájékoztató és előjegyzés jön.
+   * A következő (vagy a mellék-) lépés rögzítése az akta mezőiből, azonnal,
+   * Visszavonással a HUD-ban: az ügy előző másolata áll vissza, lezárásnál a
+   * dolgozóra átírt mezők (az új lejárat) is. A lezárás után a teendők az akta
+   * idővonalán vannak; a HUD a bejelentés határidejét mondja, és felajánlja a
+   * következő hosszabbítás előjegyzését.
    */
   function lepesRogzit(statusz) {
     const c = aktaUgy();
@@ -1048,17 +1049,31 @@ const CasesModule = (() => {
     }
     const elotte = masolat(c);
     const nev = dolgozoNeve(c.employeeId);
+    const mezokElotte = Object.assign({}, dolgozoMezoi(c.employeeId));
     try {
       CaseRepo.setStatus(c.id, statusz, opts);
     } catch (e) { toast(e.message, 'error'); return; }
-    const cimke = CaseTypes.statusLabel(c.type, statusz);
+    const undo = () => {
+      try {
+        CaseRepo.restore(elotte);
+        // A lezárás a dolgozóra is írhatott (új lejárat): az is visszaáll
+        const most = dolgozoMezoi(c.employeeId), vissza = {};
+        for (const k of new Set([...Object.keys(most), ...Object.keys(mezokElotte)])) {
+          if (most[k] !== mezokElotte[k]) vissza[k] = mezokElotte[k] == null ? '' : mezokElotte[k];
+        }
+        if (Object.keys(vissza).length) EmployeeRepo.update(c.employeeId, { fields: vissza, source: 'ugy' });
+        toast('Visszavonva', 'info', { ms: 2500 });
+      } catch (e) { toast(e.message, 'error'); }
+    };
     if (zaro) {
-      toast(`Lezárva: ${nev} — ${CaseTypes.outcomeLabel(opts.outcome)}`, 'success');
-      CaseForm.tajekoztat(c.id);
-    } else {
-      toast(`${cimke} rögzítve: ${nev}`, 'success', {
-        undo: () => { try { CaseRepo.restore(elotte); toast('Visszavonva', 'info', { ms: 2500 }); } catch (e) { toast(e.message, 'error'); } },
+      const bej = (CaseRepo.teendok(CaseRepo.get(c.id)) || []).find(t => t.key === 'bejelentes');
+      toast(`Lezárva: ${nev} — ${CaseTypes.outcomeLabel(opts.outcome)}${bej
+        ? `. A munkaviszony bejelentése: ${CaseTimeline.huDatum(bej.hatarido).replace(/\.$/, '')}-ig` : ''}`, 'success', {
+        undo, ms: bej ? 12000 : 8000,
+        open: opts.validUntil ? { label: 'Előjegyzés…', fn: () => CaseForm.ajanljKovetkezot(c.id) } : null,
       });
+    } else {
+      toast(`${CaseTypes.statusLabel(c.type, statusz)} rögzítve: ${nev}`, 'success', { undo });
     }
   }
 

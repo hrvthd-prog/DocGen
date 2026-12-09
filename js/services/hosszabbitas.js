@@ -182,7 +182,9 @@ const Hosszabbitas = (() => {
   function torzsszam(emp) { return String(((emp && emp.fields) || {}).personnel_reg_number || ''); }
 
   // ── A napló ─────────────────────────────────────────────────────────────────
-  const TIPUS = { DONTES: 'DONTES', MODOSITAS: 'MODOSITAS', JEGYZET: 'JEGYZET', NYUGTA: 'NYUGTA' };
+  // VISSZAVONAS: a HUD „Visszavonás” gombja (D-felület) — a döntés nem törlődik
+  // a naplóból, csak érvényét veszti (`ref` = a döntés id-je).
+  const TIPUS = { DONTES: 'DONTES', MODOSITAS: 'MODOSITAS', JEGYZET: 'JEGYZET', NYUGTA: 'NYUGTA', VISSZAVONAS: 'VISSZAVONAS' };
   const MINOSEG = { k2: 'K2', helyettes: 'helyettes', hrbp: 'HRBP' };
   const FORRASOK = ['e-mail', 'telefon', 'személyesen', 'egyéb'];
 
@@ -302,15 +304,21 @@ const Hosszabbitas = (() => {
    *   parhuzamos, jegyzetek[] }], a legrégebbitől az aktuálisig. Az utolsó elem
    *   mindig az aktuális (nyitott) kör.
    */
+  /** A visszavont döntések id-jei. */
+  function visszavontIdk(evs = osszes()) {
+    return new Set(evs.filter(e => e.tipus === TIPUS.VISSZAVONAS).map(e => e.ref));
+  }
+
   function korok(empId) {
     const hatar = korHatarok(empId);
     const evs = esemenyei(empId);
+    const vissza = visszavontIdk(evs);
     const out = [];
     let kezdet = '';
     for (let i = 0; i <= hatar.length; i++) {
       const vege = i < hatar.length ? hatar[i].at : null;
       const benne = evs.filter(e => e.at > kezdet && (vege === null || e.at <= vege));
-      const dontesek = benne.filter(e => DONTES_TIPUS.includes(e.tipus));
+      const dontesek = benne.filter(e => DONTES_TIPUS.includes(e.tipus) && !vissza.has(e.id));
       // Párhuzamos rögzítés: a későbbi döntés nem a valódi előzőre épült (pl. a
       // K2 és a HRBP egyszerre rögzített). Mindkettő megmarad, a későbbi érvényes.
       const parhuzamos = dontesek.some((e, j) => j > 0 &&
@@ -321,6 +329,8 @@ const Hosszabbitas = (() => {
         modositasok: dontesek.filter(e => e.tipus === TIPUS.MODOSITAS).length,
         parhuzamos,
         jegyzetek: benne.filter(e => e.tipus === TIPUS.JEGYZET),
+        // Az Előzménynek: a visszavont döntések és maguk a visszavonások
+        visszavonasok: benne.filter(e => e.tipus === TIPUS.VISSZAVONAS || vissza.has(e.id)),
       });
       kezdet = vege;
     }
@@ -441,6 +451,21 @@ const Hosszabbitas = (() => {
     });
   }
 
+  /**
+   * A saját, még érvényes döntés visszavonása (a HUD Visszavonás gombja).
+   * Csak az utolsó döntésé: ha azóta más is döntött, az övét nem írjuk felül.
+   */
+  async function visszavon(fiok, refId, { ma = today() } = {}) {
+    const ref = osszes().find(e => e.id === refId);
+    if (!ref || !DONTES_TIPUS.includes(ref.tipus)) throw new Error('Nincs ilyen döntés.');
+    if (!fiok || Auth.fold(ref.rogzitette) !== Auth.fold(fiok.name)) throw new Error('Csak a saját döntésed vonhatod vissza.');
+    const emp = EmployeeRepo.get(ref.empId);
+    const a = emp && allapot(emp, ma);
+    if (!a || !a.dontes || a.dontes.id !== refId) throw new Error('Azóta újabb döntés született — az Előzményben látszik.');
+    return hozzafuz({ tipus: TIPUS.VISSZAVONAS, ref: refId, empId: ref.empId, nev: ref.nev,
+      torzsszam: ref.torzsszam, k2: ref.k2, dontes: ref.dontes, rogzitette: fiok.name });
+  }
+
   /** Jegyzet a dolgozóhoz — közös: a HR is látja. */
   async function jegyzet(fiok, empId, szoveg, { ma = today() } = {}) {
     const emp = EmployeeRepo.get(empId);
@@ -478,7 +503,9 @@ const Hosszabbitas = (() => {
     return olvasatlanTetelek.some(t => t.nyugtazando || t.erosseg === 'surgos' || t.erosseg === 'eros');
   }
 
-  function nyugtazando(e) { return e.tipus === TIPUS.MODOSITAS && !!e.ugyFutott; }
+  // ponytail: a visszavontak halmaza hívásonként épül (néhány száz esemény);
+  // ha a napló nagyon megnő, a cache-sel együtt tárolandó.
+  function nyugtazando(e) { return e.tipus === TIPUS.MODOSITAS && !!e.ugyFutott && !visszavontIdk().has(e.id); }
 
   // ── Listák (3.3, 3.7) ───────────────────────────────────────────────────────
   function aktivDolgozok() {
@@ -659,8 +686,9 @@ const Hosszabbitas = (() => {
     // Naplóesemények: a nevében döntöttek (K2), döntés és módosítás (HRBP),
     // erős figyelmeztetés futó ügynél (HRBP, ügyintéző).
     const empById = new Map(aktivDolgozok().map(e => [e.id, e]));
+    const vissza = visszavontIdk(evs);
     for (const e of evs) {
-      if (!DONTES_TIPUS.includes(e.tipus)) continue;
+      if (!DONTES_TIPUS.includes(e.tipus) || vissza.has(e.id)) continue;
       const emp = empById.get(e.empId);
       const sajat = Auth.fold(e.rogzitette) === en;
       const eros = nyugtazando(e) && !nyugtazva(e.id);
@@ -693,7 +721,7 @@ const Hosszabbitas = (() => {
     ablak, hatarok, sav, savLabel, napokIg,
     useBackend, createFileBackend, load, loaded, serult, onChange, osszes, esemenyei,
     korok, allapot, minoseg, lathato, k2Kapcsolat, vezetoKapcsolat,
-    dont, jegyzet, nyugtaz, nyugtazva, nyugtazando, indulaskorNyit,
+    dont, visszavon, visszavontIdk, jegyzet, nyugtaz, nyugtazva, nyugtazando, indulaskorNyit,
     dontesreVar, dontesek, ugyAllasa, adatminoseg, teendok, ertesitesek,
     nev, torzsszam, k2Of, vezetoOf, lejaratOf,
   };

@@ -186,6 +186,18 @@ async function kornyezet() {
       assertEq(H.allapot(EmployeeRepo.get(e.id), MA).kor.modositasok, 1);
       await throws(() => H.dont(anna, e.id, { dontes: 'nem', ma: MA }), /már a rögzített/);
     });
+    await test('visszavonás: a naplóban marad, az előző döntés áll vissza', async () => {
+      const ev = await H.dont(anna, e.id, { dontes: 'igen', ma: MA });
+      await throws(() => H.visszavon(fiok('HR Bea'), ev.id, { ma: MA }), /saját döntésed/);
+      const v = await H.visszavon(anna, ev.id, { ma: MA });
+      assertEq(v.tipus, 'VISSZAVONAS');
+      const a = H.allapot(EmployeeRepo.get(e.id), MA);
+      assertEq(a.dontes.dontes, 'nem', 'nem az előző döntés érvényes');
+      assertEq(a.kor.modositasok, 1);
+      assert(a.kor.visszavonasok.some(x => x.id === ev.id), 'a visszavont döntés eltűnt az előzményből');
+      assert(H.osszes().some(x => x.id === ev.id), 'a napló törlődött');
+      await throws(() => H.visszavon(anna, a.dontes.id === ev.id ? 'x' : ev.id, { ma: MA }), /újabb döntés|Nincs ilyen/);
+    });
     await test('futó ügynél a módosításhoz indoklás kell', async () => {
       CaseRepo.create({ employeeId: e.id, type: 'rp_hosszabbitas' });
       await throws(() => H.dont(anna, e.id, { dontes: 'igen', ma: MA }), /indoklás/);

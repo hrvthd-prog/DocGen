@@ -1240,8 +1240,8 @@ const CaseRepo = (() => {
   /**
    * Visszavonás (D3, HUD): az ügy egy korábbi másolatát teszi vissza. A hívó
    * a művelet ELŐTT vett másolatot adja (`JSON.parse(JSON.stringify(get(id)))`).
-   * Csak az ügyet állítja vissza — a dolgozóra átírt adatot (lejárat) nem,
-   * ezért a lezárásnak nincs Visszavonása.
+   * Csak az ügyet állítja vissza — a dolgozóra átírt adatot (lejárat) a hívó
+   * írja vissza (cases-view, lepesRogzit).
    */
   function restore(masolat) {
     ensureLoaded();
