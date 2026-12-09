@@ -43,6 +43,8 @@ const EmployeeForm = (() => {
         <button class="btn btn-primary btn-sm" id="ef-save">Mentés</button>
       `,
     });
+    // V8 (R8b): a D-irányú megjelenés csak ennek a párbeszédnek (registry.css)
+    document.querySelector('#dialog-overlay .dialog-box').classList.add('ef-dialog');
     bind();
     document.getElementById('ef-cancel').addEventListener('click', () => {
       closeDialog();

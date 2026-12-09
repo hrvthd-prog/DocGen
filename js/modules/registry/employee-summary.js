@@ -17,6 +17,10 @@
  *
  * Az üres mezők alapból rejtve, a címek egy sorban; a „Minden mező” kapcsoló
  * (felhasználónként megmarad) mindkettőt kibontja.
+ *
+ * 2026-12-09 (V8, R7): a D-irány — szürke alap, fehér „inset” csoportok a
+ * címmel fölöttük, monogramos fejléc, egy 16 px-es ritmus; az ügy sora az
+ * ügy aktáját nyitja.
  */
 const EmployeeSummary = (() => {
 
@@ -75,6 +79,8 @@ const EmployeeSummary = (() => {
     if (torzs && gorgetes) torzs.scrollTop = gorgetes;
     const box = document.querySelector('.es-wrap');
     box.addEventListener('click', e => {
+      const ugy = e.target.closest('[data-es-case]');
+      if (ugy) { closeDialog(); CasesModule.megnyit(ugy.dataset.esCase); return; }
       const sor = e.target.closest('[data-es-key]');
       if (!sor) return;
       // Kijelölés közben nem nyílik a szerkesztő — a szöveg másolható marad
@@ -110,6 +116,7 @@ const EmployeeSummary = (() => {
     ].filter(Boolean);
     return `
       <div class="es-hero">
+        <span class="es-mono" aria-hidden="true">${escHtml(DocgenKeret.monogram(nev))}</span>
         <div class="es-hero__main">
           <div class="es-name">${escHtml(nev)}</div>
           ${tenyek.length ? `<div class="es-facts">${tenyek.map(escHtml).join(' · ')}</div>` : ''}
@@ -184,8 +191,8 @@ const EmployeeSummary = (() => {
     if (!lathato.length) return '';
     return `
       <section class="es-card">
-        <h4 class="ef-group-title">${escHtml(g.group.label)}</h4>
-        ${lathato.map(sorHtml).join('')}
+        <h4 class="es-card__t">${escHtml(g.group.label)}</h4>
+        <div class="es-rows">${lathato.map(sorHtml).join('')}</div>
       </section>`;
   }
 
@@ -199,8 +206,8 @@ const EmployeeSummary = (() => {
     if (!egyeb.length) return '';
     return `
       <section class="es-card">
-        <h4 class="ef-group-title">Egyéb azonosítók</h4>
-        ${egyeb.map(i => sorHtml({ kulcs: AZONOSITO, cimke: EmployeeRepo.idTypeLabel(i.type), ertek: i.value })).join('')}
+        <h4 class="es-card__t">Egyéb azonosítók</h4>
+        <div class="es-rows">${egyeb.map(i => sorHtml({ kulcs: AZONOSITO, cimke: EmployeeRepo.idTypeLabel(i.type), ertek: i.value })).join('')}</div>
       </section>`;
   }
 
@@ -208,17 +215,19 @@ const EmployeeSummary = (() => {
     let ugyek = [];
     try { ugyek = CaseRepo.forEmployee(emp.id); } catch { return ''; }
     if (!ugyek.length) return '';
+    // A sor az ügy aktáját nyitja — ha a felhasználó látja az Ügyek fület
+    const nyithato = typeof visibleTabs === 'function' && visibleTabs().includes('cases');
+    const tag = nyithato ? 'button' : 'div';
     return `
       <section class="es-card es-cases">
-        <h4 class="ef-group-title">Ügyek (${ugyek.length})</h4>
-        ${ugyek.map(c => `
-          <div class="es-case${c.closedAt ? ' is-closed' : ''}">
-            <b>${escHtml(CaseTypes.title(c))}</b>
-            <span>${escHtml(CaseRepo.allapotSzoveg(c))}</span>
-            <span class="es-none">${escHtml(c.closedAt
-              ? 'lezárva ' + CaseTimeline.huDatum(c.closedAt) : CaseRepo.deadlineText(c))}</span>
-            ${c.ehNumber ? `<span class="es-none">${escHtml(c.ehNumber)}</span>` : ''}
-          </div>`).join('')}
+        <h4 class="es-card__t">Ügyek (${ugyek.length})</h4>
+        <div class="es-rows">${ugyek.map(c => `
+          <${tag} ${nyithato ? `type="button" data-es-case="${escHtml(c.id)}" title="Az ügy aktája" ` : ''}class="es-case${c.closedAt ? ' is-closed' : ''}">
+            <span class="es-case__t">${escHtml(CaseTypes.title(c))}</span>
+            <span class="es-case__r">${escHtml(CaseRepo.allapotSzoveg(c))}</span>
+            <span class="es-case__s">${escHtml(c.closedAt ? 'lezárva ' + CaseTimeline.huDatum(c.closedAt) : CaseRepo.deadlineText(c))}${
+              c.ehNumber ? ` · ${escHtml(c.ehNumber)}` : ''}</span>
+          </${tag}>`).join('')}</div>
       </section>`;
   }
 
