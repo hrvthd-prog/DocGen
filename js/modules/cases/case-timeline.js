@@ -247,26 +247,30 @@ const CaseTimeline = (() => {
     return escHtml(b.ehNumber ? `Bejelentés: ${b.ehNumber}` : 'Bejelentés megnyitása');
   }
 
-  /** Az engedélyezés utáni teendők (CaseRepo.teendok) — pipálható lista. */
-  function teendokHtml(ugy, maIso) {
+  /**
+   * Az engedélyezés utáni teendők (CaseRepo.teendok) — pipálható lista, saját
+   * aktacsoportként (cím + csoport), nem az idővonal dobozán belül egy újabb
+   * keretes dobozban (a felhasználó kérése, 2026-12-09).
+   */
+  function teendokHtml(ugy, maIso = CaseTypes.isoDate(new Date())) {
     const lista = CaseRepo.teendok(ugy);
     if (!lista) return '';
     const ir = irhat();
     const gomb = (kulcs, felirat) => ir
       ? `<button type="button" class="btn btn-ghost btn-sm" data-teendo-gomb="${kulcs}">${felirat}</button>` : '';
     return `
-      <div class="ct-todo">
-        <div class="ct-todo__head">Teendők az engedélyezés után
-          (${lista.filter(t => t.kesz).length}/${lista.length} kész)</div>
+      <div class="grp-t"><span>Teendők az engedélyezés után</span>
+        <span class="grp-n">${lista.filter(t => t.kesz).length}/${lista.length} kész</span></div>
+      <div class="group ct-todo">
         ${lista.map(t => {
           const kesik = !t.kesz && t.hatarido && t.hatarido < maIso;
           return `
           <div class="ct-todo__row ${t.kesz ? 'is-done' : ''} ${kesik ? 'is-late' : ''}">
             <label><input type="checkbox" data-teendo="${t.key}" ${t.kesz ? 'checked' : ''}
-                          ${t.key === 'okmany' || !ir ? 'disabled' : ''}> ${escHtml(t.label)}</label>
+                          ${t.key === 'okmany' || !ir ? 'disabled' : ''}><span>${escHtml(t.label)}</span></label>
             ${t.kesz ? `<span class="ct-todo__due">kész: ${escHtml(huDatum(t.kesz))}</span>`
-              : t.hatarido ? `<span class="ct-todo__due">határidő: ${escHtml(huDatum(t.hatarido))}
-                               (${escHtml(napSzoveg(t.hatarido, maIso))})</span>` : ''}
+              : t.hatarido ? `<span class="ct-todo__due">${escHtml(huDatum(t.hatarido))}
+                               · ${escHtml(napSzoveg(t.hatarido, maIso))}</span>` : ''}
             ${t.key === 'bejelentes' ? gomb('bejelentes', bejelentesFelirat(ugy)) : ''}
             ${t.key === 'sap' ? gomb('sap', 'SAP-táblázat') : ''}
             ${t.key === 'okmany' && !t.kesz ? gomb('okmany', 'Sorozatszám rögzítése') : ''}
@@ -306,12 +310,11 @@ const CaseTimeline = (() => {
     }
 
     return fejlec
-      + teendokHtml(ugy, maIso)
       + renderWindowBar(st, maIso)
       + `<ul class="ct-list">${
           pontok.map(p => renderPoint(p, maIso, CaseTypes.outcomeLabel)).join('')
         }</ul>`;
   }
 
-  return { render, renderWindowBar, barModel, huDatum, napSzoveg, FAZIS_CIMKE };
+  return { render, teendokHtml, renderWindowBar, barModel, huDatum, napSzoveg, FAZIS_CIMKE };
 })();

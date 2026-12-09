@@ -179,7 +179,7 @@ const AllapotModule = (() => {
     const tl = emp && Auth.ownsEmployee(emp) ? safe(() => CaseTimeline.render(u, emp.fields || {})) : '';
     return fej + `<div style="height:18px"></div><div class="group">${kv('Állás', r['Állás'])}${kv('Határidő', r['Határidő'])}
         ${kv('Következő lépés', r['Következő lépés'])}${kv('Lezárva', r['Lezárva'])}${kv('Eredmény', r['Eredmény'])}</div>`
-      + (tl ? `<div class="grp-t"><span>Előzmények</span></div><div class="group akta-tl">${tl}</div>` : '');
+      + (tl ? `${safe(() => CaseTimeline.teendokHtml(u))}<div class="grp-t"><span>Előzmények</span></div><div class="group akta-tl">${tl}</div>` : '');
   }
 
   /** Adatváltozáskor újrarajzol; a kijelölés és a keresés megmarad. */

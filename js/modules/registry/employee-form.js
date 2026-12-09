@@ -266,9 +266,22 @@ const EmployeeForm = (() => {
       </section>`;
   }
 
+  /**
+   * Az azonosító érvényessége szövegben — csak ami ismert (a régi „?” azt jelezte, hogy a kezdet
+   * nincs rögzítve, és félreérthető volt). Az aktuális útlevél és engedély dátumai a dolgozó
+   * mezőiben is állnak: ha az azonosítónál nincsenek, onnan. A SAP-törzsszámnak nincs lejárata.
+   */
+  function idoszakSzoveg(i) {
+    const f = (editingId && (EmployeeRepo.get(editingId) || {}).fields) || {};
+    const tartalek = (i.current && { passport: [f.pp_issuance_date, f.pp_validity],
+                                     residence_permit: ['', f.expiration_of_rp] }[i.type]) || [];
+    const tol = i.validFrom || tartalek[0] || '', ig = i.validTo || tartalek[1] || '';
+    return tol && ig ? `${tol} – ${ig}` : tol ? `kezdete: ${tol}` : ig ? `lejárat: ${ig}` : '';
+  }
+
   function renderIdentifierRow(i) {
     const label = EmployeeRepo.idTypeLabel(i.type);
-    const idoszak = [i.validFrom || '?', i.validTo || ''].filter(Boolean).join(' – ');
+    const idoszak = idoszakSzoveg(i);
     return `
       <div class="ef-id-row${i.current ? ' is-current' : ''}">
         <span class="ef-id-type">${escHtml(label)}</span>

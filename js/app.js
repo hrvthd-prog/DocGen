@@ -420,9 +420,17 @@ window.nyitMenu = function(gomb, elemek) {
   const dlg = gomb.closest('dialog');
   (dlg || document.body).appendChild(m);
   m.showPopover();
-  const r = gomb.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  // A gomb alatti vagy — ha ott kevés a hely — a fölötti nagyobb helyre kerül,
+  // legfeljebb akkora magasan; ami így sem fér ki, görgethető (overflow-y: auto:
+  // a görgetősáv csak akkor jelenik meg, ha tényleg kell).
+  const r = gomb.getBoundingClientRect();
+  m.style.maxHeight = '';
+  const lent = innerHeight - r.bottom - 12, fent = r.top - 12;
+  const alatta = m.getBoundingClientRect().height <= lent || lent >= fent;
+  m.style.maxHeight = Math.max(80, Math.floor(alatta ? lent : fent)) + 'px';
+  const mr = m.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(innerWidth - mr.width - 8, r.right - mr.width)) + 'px';
-  m.style.top = (r.bottom + mr.height + 8 > innerHeight ? Math.max(8, r.top - mr.height - 4) : r.bottom + 4) + 'px';
+  m.style.top = Math.max(8, alatta ? r.bottom + 4 : r.top - mr.height - 4) + 'px';
   m.querySelector('button:not([disabled])')?.focus();
 };
 

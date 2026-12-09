@@ -1493,8 +1493,11 @@ atest('az idővonal: teendőlista, érvényesség a fejlécben és a záró beje
   const { emp, u } = await engedelyezettUgy();
   sandbox.escHtml = sandbox.escHtml || (s => String(s ?? ''));
   const html = CaseTimeline.render(u, EmployeeRepo.get(emp.id).fields, '2026-10-29');
-  assert(/Teendők az engedélyezés után\s+\(0\/5 kész\)/.test(html), 'nincs teendőlista');
-  assert(/data-teendo="bejelentes"/.test(html));
+  // A teendőlista saját aktacsoport (2026-12-09): nem az idővonal dobozában
+  assert(!/data-teendo=/.test(html), 'a teendőlista nem az idővonal része');
+  const teendok = CaseTimeline.teendokHtml(u, '2026-10-29');
+  assert(/Teendők az engedélyezés után[\s\S]*0\/5 kész/.test(teendok), 'nincs teendőlista');
+  assert(/data-teendo="bejelentes"/.test(teendok));
   assert(/új engedély: 2027\. 12\. 01\.-ig/.test(html), 'a fejlécben nincs az érvényesség');
   const zaro = CaseRepo.timeline(u, {}, '2026-10-29').find(p => p.outcome);
   assertEq(zaro.validUntil, '2027-12-01');

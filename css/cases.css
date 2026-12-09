@@ -445,16 +445,13 @@ dialog.ilap.bk-lap { width: min(1000px, calc(100vw - 32px)); }
 .cd-hossz .bk-ok, .cd-hossz .bk-warn { padding: 4px 8px; }
 
 /* ── Engedélyezés utáni teendők (plans/TERV-kimenet-es-ugyek.md 6.2) ──────── */
-.ct-todo {
-  margin: 8px 0 12px; padding: 8px 12px; border: 1px solid var(--c-border);
-  border-radius: 8px; background: var(--c-card);
-}
-.ct-todo__head { font-weight: 600; font-size: var(--fs-small); margin-bottom: 6px; }
-.ct-todo__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--fs-small); padding: 3px 0; }
-.ct-todo__row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.ct-todo__row.is-done label { color: var(--c-muted); text-decoration: line-through; }
-.ct-todo__due { font-size: var(--fs-meta); color: var(--c-muted); }
-.ct-todo__row.is-late .ct-todo__due { color: var(--c-red); font-weight: 600; }
+/* Saját aktacsoport (.group): a sorok a .kv ritmusát követik, külön keret nélkül. */
+.ct-todo__row { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 14px; font-size: 14px; }
+.ct-todo__row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; cursor: pointer; }
+.ct-todo__row.is-done label span { color: var(--c-label-2); text-decoration: line-through; }
+.ct-todo__due { font-size: 13px; color: var(--c-label-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ct-todo__row.is-late .ct-todo__due { color: var(--c-danger); font-weight: 600; }
+.ct-todo__row .btn { flex: none; }
 
 .cv-more { position: relative; display: inline-block; }
 .cv-more > summary { list-style: none; }

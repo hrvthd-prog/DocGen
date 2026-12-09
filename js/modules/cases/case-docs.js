@@ -326,6 +326,9 @@ const CaseDocs = (() => {
     }
     const kimenet = DocgenModule.outputDirName();
     const kellMappa = FsService.hasFsApi;
+    // Az újrarajzolás (pl. sablon hozzáadása) ne ugorjon a lista tetejére
+    const gorgetok = () => [body.querySelector('.data-table-wrap'), body.closest('.dialog-body')];
+    const gorgetes = gorgetok().map(g => (g ? g.scrollTop : 0));
 
     body.innerHTML = `
       <p class="ef-hint">Dolgozónként az ügy iratlistája előre bejelölve
@@ -365,12 +368,15 @@ const CaseDocs = (() => {
       <div class="bk-status" id="cd-status"></div>
       <div id="cd-result">${eredmenyHtml()}</div>`;
 
+    gorgetok().forEach((g, i) => { if (g && gorgetes[i]) g.scrollTop = gorgetes[i]; });
     gombAllapot();
 
+    // A pipa csak az állapotot és a gombot frissíti — az újrarajzolás a lista
+    // tetejére ugrott minden kattintásnál (a felhasználó jelzése, 2026-12-09).
     body.querySelectorAll('[data-cd-tpl]').forEach(cb => cb.addEventListener('change', () => {
       const s = st.sorok[Number(cb.dataset.cdRow)];
       if (cb.checked) s.jelolt.add(cb.dataset.cdTpl); else s.jelolt.delete(cb.dataset.cdTpl);
-      rajzol();
+      frissit();
     }));
     body.querySelectorAll('[data-cd-add]').forEach(sel => sel.addEventListener('change', () => {
       if (!sel.value) return;

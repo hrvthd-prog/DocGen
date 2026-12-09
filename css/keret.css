@@ -183,6 +183,7 @@ dialog.dialog-overlay::backdrop { background: rgb(20 24 25 / .32); }
         background: rgb(255 255 255 / .92); backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow-menu);
         outline: .5px solid rgb(0 0 0 / .08); color: var(--c-label);
         opacity: 0; scale: .96; transform-origin: top right;
+        overflow-y: auto; overscroll-behavior: contain;   /* a max-height-ot a nyitMenu adja */
         transition: opacity 140ms ease-out, scale 180ms cubic-bezier(.2, .9, .25, 1), display 180ms allow-discrete, overlay 180ms allow-discrete; }
 .menu:popover-open { opacity: 1; scale: 1; }
 @starting-style { .menu:popover-open { opacity: 0; scale: .96; } }
@@ -199,6 +200,7 @@ dialog.dialog-overlay::backdrop { background: rgb(20 24 25 / .32); }
          font-weight: 600; color: var(--c-label-2); padding: 0 14px 6px; }
 .grp-t button { border: 0; background: none; color: var(--c-accent); font-weight: 600; font-size: 13px; padding: 0; }
 .grp-t button:hover { text-decoration: underline; }
+.grp-n { font-weight: 400; font-variant-numeric: tabular-nums; }
 .group { background: var(--c-surface); border-radius: 10px; margin-bottom: 22px; overflow: hidden; }
 .group > * + * { border-top: 1px solid var(--c-sep); margin-left: 14px; padding-left: 0 !important; }
 .kv { display: flex; justify-content: space-between; gap: 16px; padding: 0 14px; min-height: 40px; align-items: center; font-size: 14px; }
@@ -244,7 +246,13 @@ details.group[open] summary svg { rotate: 90deg; }
 .cv-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; }
 .cv-lcol { display: flex; flex-direction: column; min-height: 0; background: var(--c-surface);
            border-right: 1px solid var(--c-sep); }
-.cv-lkereso { padding: 10px 12px 6px; flex: none; }
+.cv-lkereso { padding: 10px 12px 6px; flex: none; display: flex; gap: 6px; align-items: center; }
+.cv-lkereso input { flex: 1; min-width: 0; }
+/* A lista szűrője a kereső mellett: aktív szűrésnél kiemelve (nem a „Nyitott” alapállás). */
+.cv-lszuro { flex: none; max-width: 48%; }
+.cv-lszuro .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-lszuro.is-on { background: var(--c-accent-soft); }
+.cv-lszuro.is-on .i { color: var(--c-accent); }
 .cv-lkereso input { width: 100%; height: 30px; border-radius: 8px; border: 0; background: var(--c-fill); padding: 0 10px; }
 .cv-lista { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; overscroll-behavior: contain; }
 .cv-lista:focus { outline: none; }

@@ -33,6 +33,9 @@ const CasesModule = (() => {
     { key: 'mind',    label: 'Mind' },
   ];
   const RENDEZES = [['hatarido', 'Határidő (a sürgős elöl)'], ['nev', 'Név'], ['allapot', 'Állapot']];
+  // Tömeges ügyek szűrője: [kulcs, címke, feltétel a kötegre]
+  const KOTEG_SZUROK = [['mind', 'Mind', () => true], ['folyamatban', 'Folyamatban', k => k.nyitott > 0],
+                        ['lezarva', 'Lezárva', k => !k.nyitott]];
 
   // A mentett nézet és rendezés felhasználónkénti — az `init()` tölti be,
   // mert a modul a belépés előtt töltődik, akkor még nincs fiók.
@@ -52,6 +55,8 @@ const CasesModule = (() => {
     ugyJelolt: new Set(),     // Minden ügy: Ctrl/Shift-kattintással kijelölt ügyek (iratok)
     tomegesLatszik: true,     // a „Tömeges” kapcsoló: látszanak-e a kötegek ügyei
     tipusok: new Set(),       // ügytípus-szűrő; üres = mind
+    kSzuro:  'mind',          // Tömeges ügyek: KOTEG_SZUROK kulcsa
+    kTipusok: new Set(),      // Tömeges ügyek: ügytípus-szűrő; üres = mind
   };
 
   /** A görgető dobozok — újrarajzoláskor ezek helyzete marad meg. */
@@ -242,8 +247,9 @@ const CasesModule = (() => {
   function eszkoztarRajz(al) {
     const n = state.nezet;
     const listas = ['attekintes', 'ugyek', 'tomeges'].includes(n);
+    // A Szűrő a lista fejlécében van (a kereső mellett), nem itt: az akta fölött
+    // nem látszott, hogy a listát szűri (a felhasználó jelzése, 2026-12-09).
     const html = [
-      n === 'ugyek' ? ikonGomb('cv-szuro', 'Szűrés és rendezés', `Szűrő: ${szuroCimke()}`, 'filter') : '',
       irhat() && ['attekintes', 'ugyek'].includes(n) ? ikonGomb('cv-new', 'Új ügy', 'Új ügy', 'plus') : '',
       irhat() && n === 'tomeges' && BulkCase.hasznalhato() ? ikonGomb('cv-new-bulk', 'Új tömeges ügy', 'Új tömeges ügy', 'plus') : '',
       listas ? '<button class="ib" id="cv-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>' : '',
@@ -251,7 +257,6 @@ const CasesModule = (() => {
     const slot = eszkoztar('cases', { al, html });
     if (!slot) return;
     const q = s => slot.querySelector(s);
-    q('#cv-szuro')?.addEventListener('click', e => nyitMenu(e.currentTarget, szuroMenu()));
     q('#cv-new')?.addEventListener('click', ujUgyValaszto);
     q('#cv-new-bulk')?.addEventListener('click', () => tomegesNyit());
     q('#cv-more')?.addEventListener('click', e => nyitMenu(e.currentTarget, tobbMenu()));
@@ -286,6 +291,29 @@ const CasesModule = (() => {
     ];
   }
 
+  /** Tömeges ügyek: állapot (Folyamatban / Lezárva) és ügytípus szerint. */
+  function kotegSzuroMenu() {
+    const pipa = (b, t) => (b ? '✓ ' : '  ') + t;
+    let mind = [];
+    try { mind = BulkCase.kotegek(); } catch { mind = []; }
+    const db = f => mind.filter(f).length;
+    const tipusok = [...new Set(mind.map(k => k.tipus))];
+    return [
+      ...KOTEG_SZUROK.map(([k, l, f]) => ({ label: pipa(state.kSzuro === k, `${l} (${db(f)})`), fn: () => { state.kSzuro = k; render(); } })),
+      ...(tipusok.length > 1 ? ['-',
+        { label: pipa(!state.kTipusok.size, 'Minden ügytípus'), fn: () => { state.kTipusok.clear(); render(); } },
+        ...tipusok.map(t => ({ label: pipa(state.kTipusok.has(t), `${CaseTypes.label(t)} (${db(k => k.tipus === t)})`), fn: () => {
+          if (state.kTipusok.has(t)) state.kTipusok.delete(t); else state.kTipusok.add(t);
+          render();
+        } }))] : []),
+    ];
+  }
+
+  function kotegSzuroCimke() {
+    const l = KOTEG_SZUROK.find(([k]) => k === state.kSzuro)[1];
+    return state.kTipusok.size ? `${l} · ${state.kTipusok.size} típus` : l;
+  }
+
   function tobbMenu() {
     let celDb = 0;
     try { celDb = CaseRepo.all().filter(c => CaseTypes.needsPurpose(c.type) && !c.purpose).length; } catch { /* 0 */ }
@@ -312,11 +340,17 @@ const CasesModule = (() => {
    */
   function listaHtml(sorok, jelolt, ures, cimke) {
     const html = listaSorokHtml(sorok, jelolt);
+    const tomeges = state.nezet === 'tomeges';
+    const szuro = tomeges || state.nezet === 'ugyek';
+    const szukit = tomeges ? state.kSzuro !== 'mind' || state.kTipusok.size : state.szuro !== 'nyitott' || state.tipusok.size;
     return `
       <div class="cv-lcol">
         <div class="cv-lkereso"><input type="search" id="cv-search" class="field-input"
-             placeholder="${escHtml(state.nezet === 'tomeges' ? 'Keresés: dolgozó, ügytípus' : 'Keresés: név, EH szám, iktatószám')}"
-             value="${escHtml(state.kereses)}" aria-label="Keresés a listában"></div>
+             placeholder="${escHtml(tomeges ? 'Keresés: dolgozó, ügytípus' : 'Keresés: név, EH szám, iktatószám')}"
+             value="${escHtml(state.kereses)}" aria-label="Keresés a listában">
+          ${szuro ? `<button class="ib cv-lszuro${szukit ? ' is-on' : ''}" id="cv-szuro" type="button" aria-haspopup="menu"
+             title="A lista szűrése és rendezése"><svg class="i"><use href="#i-filter"/></svg><span class="lbl">${
+             escHtml(tomeges ? kotegSzuroCimke() : szuroCimke())}</span></button>` : ''}</div>
         <div class="cv-lista" id="cv-lista" role="listbox" tabindex="0" aria-label="${escHtml(cimke)}"
              ${sorok.length ? `aria-activedescendant="r-${escHtml([...jelolt][0] || '')}"` : ''}>
           ${html || `<div class="empty-l">${ures}</div>`}
@@ -361,6 +395,8 @@ const CasesModule = (() => {
   function kotegek() {
     let l = [];
     try { l = BulkCase.kotegek(); } catch { l = []; }
+    l = l.filter(KOTEG_SZUROK.find(([k]) => k === state.kSzuro)[2]);
+    if (state.kTipusok.size) l = l.filter(k => state.kTipusok.has(k.tipus));
     if (state.kereses) {
       const q = state.kereses.toLowerCase();
       l = l.filter(k => (CaseTypes.label(k.tipus) + ' ' + k.ugyek.map(c => dolgozoNeve(c.employeeId)).join(' ')).toLowerCase().includes(q));
@@ -414,6 +450,7 @@ const CasesModule = (() => {
        <div class="group">${iratok.length ? iratok.map(n => { const kesz = (c.iratok || {})[n];
          return kv(escHtml(n), kesz ? `kész · ${escHtml(CaseTimeline.huDatum(String(kesz).slice(0, 10)))}` : c.closedAt ? '—' : 'hiányzik', kesz ? 'ok' : c.closedAt ? '' : 'miss'); }).join('')
          : `<div class="kv"><span class="v miss">Ehhez az ügytípushoz nincs sablonlista${irhat() ? ' — „…” › Ügytípus-sablonok' : ''}</span></div>`}</div>
+       ${CaseTimeline.teendokHtml(c)}
        <div class="grp-t"><span>Idővonal</span></div>
        <div class="group akta-tl">${CaseTimeline.render(c, dolgozoMezoi(c.employeeId))}</div>`;
   }
@@ -835,7 +872,8 @@ const CasesModule = (() => {
           t: CaseTypes.label(k.tipus), r: k.openedAt || '', rc: '',
           s: escHtml(`${k.ugyek.length} dolgozó: ${k.ugyek.map(c => dolgozoNeve(c.employeeId)).slice(0, 4).join(', ')}${k.ugyek.length > 4 ? ' …' : ''}`) })),
         state.kotegJelolt.size > 1 ? state.kotegJelolt : new Set([state.kSel]),
-        state.kereses ? 'Nincs találat.' : 'Még nincs tömeges ügy — Új tömeges ügy.', 'Tömeges ügyek');
+        state.kereses || state.kSzuro !== 'mind' || state.kTipusok.size ? 'Nincs a szűrésnek megfelelő köteg.'
+          : 'Még nincs tömeges ügy — Új tömeges ügy.', 'Tömeges ügyek');
       if (state.kotegJelolt.size > 1) {
         const jk = l.filter(k => state.kotegJelolt.has(k.batchId));
         akta = tobbesAktaHtml(`${jk.length} köteg kijelölve`, jk.map(k => `${CaseTypes.label(k.tipus)} (${k.openedAt || ''})`),
@@ -932,6 +970,8 @@ const CasesModule = (() => {
 
     // ── Lista: kattintás és billentyűk
     listaKezel(q('#cv-lista'), valaszt);
+    q('#cv-szuro')?.addEventListener('click', e =>
+      nyitMenu(e.currentTarget, state.nezet === 'tomeges' ? kotegSzuroMenu() : szuroMenu()));
     q('#cv-empty-reset')?.addEventListener('click', () => {
       state.szuro = 'nyitott'; state.kereses = ''; state.tipusok.clear();
       render(); window.dispatchEvent(new Event('docgenNav'));
