@@ -91,6 +91,12 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 6. **Merge a `main`-be:** a céges próba után, a felhasználó szavára.
 **Tesztek:** kód nem változott; a képszkript JS-hiba nélkül futott.
 
+**Utólag, az első képes visszajelzés (V6):** a Teendők határidő-oszlopdiagramján a nem nulla oszlopok
+alapvonala lejjebb volt (a 17. Cs-nél szembetűnő). Ok: a számsor (`.ds-cn`) szöveggel a betűtípus
+sormagasságát kapta (18 px), üresen a 15 px-es `min-height`-ot, és a 90 px-es oszlop ez alatt kezdődik.
+Javítás: `.ds-cn { height: 18px; line-height: 18px }` (`css/keret.css`) — `v10.173`. Böngészőben mérve:
+előtte két alapvonal (3 px eltérés), utána mind a 15 oszlopé egy.
+
 **Nyitott / következő:**
 0. Merge a `main`-be a céges próba után (a felhasználó szavára); az előző bejegyzés céges próbapontjai állnak.
 1. Megvalósítandó: az 1., 2. és 4. döntés.

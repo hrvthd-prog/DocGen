@@ -364,7 +364,8 @@ dialog.ilap::backdrop { background: rgb(20 24 25 / .32); }
 .ds-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
 .ds-cb { height: 90px; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--c-sep); }
 .ds-cb i { width: 60%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--c-accent); }
-.ds-cn { min-height: 15px; color: var(--c-label); }
+/* Fix sormagasság: üresen (0) és számmal is ugyanannyi, így minden oszlop alapvonala egy szintben van */
+.ds-cn { height: 18px; line-height: 18px; color: var(--c-label); }
 .ds-cl { color: var(--c-label-2); text-align: center; line-height: 1.3; }
 
 /* ══ V9 (R18): Iratok — a D-irány; minden funkció marad ═══════════════════════════ */
