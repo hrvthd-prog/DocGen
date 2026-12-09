@@ -48,9 +48,6 @@ const CasesModule = (() => {
                            // aki EH-t tölt, sorra veszi a dolgozókat
     rend:    'hatarido',   // hatarido | nev | allapot
     irany:   1,
-    // Nyitva a tömeges ügyintézés oldala (BulkCase)? Amíg igen, a fül nem
-    // rajzol újra: az `onChange`-ek nem tüntethetik el a félig kitöltött lépést.
-    tomeges: false,
     kotegJelolt: new Set(),   // Tömeges ügyek: Ctrl/Shift-kattintással kijelölt kötegek (törléshez)
     ugyJelolt: new Set(),     // Minden ügy: Ctrl/Shift-kattintással kijelölt ügyek (iratok)
     tomegesLatszik: true,     // a „Tömeges” kapcsoló: látszanak-e a kötegek ügyei
@@ -80,7 +77,7 @@ const CasesModule = (() => {
     // Esc: az EH-lapról vissza az aktára; keskeny ablakban az aktáról a listára.
     // Csak ha nincs nyitott párbeszéd és nem egy mezőben gépel valaki.
     document.addEventListener('keydown', e => {
-      if (!container.classList.contains('active') || state.tomeges) return;
+      if (!container.classList.contains('active')) return;
       const dlg = document.getElementById('dialog-overlay');
       if (dlg && dlg.open) return;
       const a = document.activeElement;
@@ -643,7 +640,6 @@ const CasesModule = (() => {
     if (nezet !== state.nezet) state.kereses = '';
     state.nezet = nezet;
     state.nyitva = false;
-    if (state.tomeges) { state.tomeges = false; }
     if (nezet === 'ugyek') state.tipusok = new Set(tipus ? [tipus] : []);
     Settings.setUser('cases_view', nezet);
   }
@@ -724,13 +720,21 @@ const CasesModule = (() => {
     });
   }
 
-  /** A tömeges oldal a fül teljes területét kapja; Vissza → ahonnan jöttünk. */
-  function tomegesNyit(batchId = null) {
-    state.tomeges = true;
-    BulkCase.open(container, {
-      batchId,
-      onClose: () => { state.tomeges = false; render(); },
-    });
+  /**
+   * A tömeges ügy lapja (BulkCase). `ids`: előre kijelölt dolgozók. Bezárás
+   * után a rögzített köteg a Tömeges ügyek listában, kijelölve.
+   */
+  function tomegesNyit(batchId = null, ids = null) {
+    BulkCase.open({ batchId, ids, onClose: bid => { if (bid && !batchId) kotegMutat(bid); else render(); } });
+  }
+
+  /** A Tömeges ügyek nézet egy köteggel (bárhonnan: az oldalsáv eleme rajzol). */
+  function kotegMutat(bid) {
+    state.kSel = bid;
+    state.kotegJelolt.clear();
+    state.nyitva = true;
+    const nav = document.querySelector('.nav-i[data-nav="tomeges"]');
+    if (nav) nav.click(); else render();
   }
 
   /**
@@ -776,7 +780,6 @@ const CasesModule = (() => {
 
   function render() {
     if (!container) return;
-    if (state.tomeges) return;   // a tömeges oldal magát rajzolja (BulkCase)
     // Jog nélkül a mentett „Átutalások” nézet sem nyílik meg
     if (state.nezet === 'atutalasok' && !atutalhat()) state.nezet = 'attekintes';
 
@@ -1059,5 +1062,5 @@ const CasesModule = (() => {
     }
   }
 
-  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, iratokhoz, megnyit, _render: render, _badge: frissitJelzo };
+  return { init, mutat, nezetAllapot, atutalasDb, iratokKijeloltre, iratokhoz, megnyit, tomegesNyit, _render: render, _badge: frissitJelzo };
 })();

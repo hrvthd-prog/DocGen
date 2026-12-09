@@ -6,7 +6,7 @@
  * Az első (és egyelőre egyetlen) típus a szálláshelyváltozás: ugyanaz az új
  * cím több dolgozónál. Eddig ez export → Excel → import → Dokumentumok fül volt.
  *
- * Lépések egy oldalon: típus → dolgozók → új adatok → összesítő és jóváhagyás →
+ * Lépések egy lapon: típus → dolgozók → új adatok → összesítő és jóváhagyás →
  * rögzítés (nyilvántartás + dolgozónként egy ügy, közös `batchId`-vel) →
  * dokumentumgenerálás a modulon belül.
  *
@@ -150,7 +150,7 @@ const BulkCase = (() => {
   /** Írhat-e tömegesen? Ügy ÉS nyilvántartás is változik. */
   function hasznalhato() { return jog('cases.write') && jog('registry.write'); }
 
-  let gyoker = null, bezaras = null;
+  let gyoker = null, bezaras = null;   // gyoker: a lap (<dialog>)
   let st = null;
 
   function ujAllapot() {
@@ -163,13 +163,36 @@ const BulkCase = (() => {
   }
 
   /**
-   * Az oldal megnyitása a megadott gyökérben. `batchId`: meglévő köteg — ilyenkor
-   * a rögzítés már megtörtént, a generálási lépésnél nyílik.
+   * Az öt lépés lapként (TERV-ux-d-asztali.md 2.: „az 5 lépés lapként”), az
+   * Iratok-lap mintájára. `batchId`: meglévő köteg — a rögzítés már megtörtént,
+   * a generálási lépésnél nyílik. `ids`: előre kijelölt dolgozók (a
+   * Nyilvántartás kijelöléséből). `onClose(batchId)`: bezáráskor, a rögzített
+   * köteg azonosítójával (ha volt rögzítés).
    */
-  function open(el, { batchId = null, onClose = null } = {}) {
-    gyoker = el;
+  function open({ batchId = null, ids = null, onClose = null } = {}) {
+    if (!gyoker) {
+      gyoker = document.createElement('dialog');
+      gyoker.className = 'ilap bk-lap';
+      gyoker.setAttribute('aria-labelledby', 'bk-cim');
+      document.body.appendChild(gyoker);
+      // Generálás közben nem zárható (a folyamatjelző a lapon fut)
+      gyoker.addEventListener('cancel', e => { if (st && st.fut) { e.preventDefault(); toast('A generálás még fut — várd meg a végét.', 'warn'); } });
+      gyoker.addEventListener('keydown', e => {
+        if (!(e.ctrlKey && e.key === 'Enter')) return;
+        e.preventDefault();
+        (q('#bk-gen-docx') || q('#bk-review'))?.click();
+      });
+      gyoker.addEventListener('close', () => {
+        const bid = st && st.batchId;
+        gyoker.innerHTML = '';
+        st = null;
+        if (bezaras) bezaras(bid);
+      });
+    }
+    if (gyoker.open) return;
     bezaras = onClose;
     st = ujAllapot();
+    if (ids && ids.length) st.ids = ids.filter(id => EmployeeRepo.get(id));
     if (batchId) {
       const k = koteg(batchId);
       if (k && k.t) {
@@ -181,11 +204,14 @@ const BulkCase = (() => {
       }
     }
     rajzol();
+    gyoker.showModal();
+    if (typeof window.kinoves === 'function') window.kinoves(gyoker);
+    (q('#bk-pick') || q('#bk-gen-docx') || q('#bk-zar'))?.focus();
   }
 
   function bezar() {
     if (st && st.fut) { toast('A generálás még fut — várd meg a végét.', 'warn'); return; }
-    if (bezaras) bezaras();
+    gyoker.close();
   }
 
   function q(sel) { return gyoker.querySelector(sel); }
@@ -252,22 +278,16 @@ const BulkCase = (() => {
 
     // A görgetés marad: eddig minden gomb (generálás, „Külön mappa”, sablon-
     // jelölő) után a lap tetejére ugrott az újrarajzolás.
-    const regi = gyoker.querySelector('.bk');
+    const regi = gyoker.querySelector('.ilap-test');
     const gorgetes = regi ? regi.scrollTop : 0;
     gyoker.innerHTML = `
-      <div class="cv-page cv-page--scroll bk">
-        <div class="cv-dhead">
-          <button class="cv-backbtn" id="bk-back" type="button">‹ Vissza</button>
-          <div class="cv-dhead__who">
-            <span class="cv-dhead__nev">Tömeges ügyintézés — ${escHtml(t.label)}</span>
-            <span class="cv-dhead__sub">${kesz
-              ? `Rögzítve · ${st.ids.length} dolgozó · ${st.rogzites.ugyek.length} ügy a kötegben`
-              : 'Több dolgozó egyszerre: adatfrissítés, ügyek és iratok egy helyen'}</span>
-          </div>
-        </div>
-        <div class="bk-body">${l1}${l2}${l3}${l4}${l5}</div>
-      </div>`;
-    if (gorgetes) gyoker.querySelector('.bk').scrollTop = gorgetes;
+      <header class="ilap-fej"><h2 id="bk-cim">Tömeges ügy — ${escHtml(t.label)}</h2>
+        <p>${kesz
+          ? `Rögzítve · ${st.ids.length} dolgozó · ${st.rogzites.ugyek.length} ügy a kötegben`
+          : 'Több dolgozó egyszerre: adatfrissítés, ügyek és iratok egy helyen'}</p></header>
+      <div class="ilap-test"><div class="bk-body">${l1}${l2}${l3}${l4}${l5}</div></div>
+      <div class="ilap-lab"><button type="button" class="btn" id="bk-zar">Bezárás</button></div>`;
+    if (gorgetes) gyoker.querySelector('.ilap-test').scrollTop = gorgetes;
     kot(t);
   }
 
@@ -360,7 +380,7 @@ const BulkCase = (() => {
   // ── Események ──────────────────────────────────────────────────────────────
 
   function kot(t) {
-    q('#bk-back').addEventListener('click', bezar);
+    q('#bk-zar').addEventListener('click', bezar);
     q('#bk-type')?.addEventListener('change', e => {
       st.tipus = e.target.value; st.ertekek = {}; rajzol();
     });

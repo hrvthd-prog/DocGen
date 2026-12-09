@@ -33,6 +33,9 @@
   color: var(--cp-text);
 }
 
+dialog.cp-overlay { width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; }
+dialog.cp-overlay::backdrop { background: transparent; }
+
 /* Dialog */
 .cp-dialog {
   background: var(--cp-card);

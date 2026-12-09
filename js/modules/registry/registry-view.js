@@ -671,6 +671,10 @@ const RegistryModule = (() => {
       { label: 'Előzmények', fn: () => EmployeeHistory.open(emps[0]) });
     else if (irhat) m.push({ label: 'Tömeges szerkesztés…', title: 'Ugyanaz az érték minden kijelöltnél — összesítő és jóváhagyás után',
       fn: () => BulkEdit.open(emps.map(e => e.id)) });
+    // Tömeges ügy a kijelöltekkel (a lap 2. lépése már kész): pl. közös új szálláshely
+    if (!egy && typeof BulkCase !== 'undefined' && BulkCase.hasznalhato() && !mind) m.push({ label: `Új tömeges ügy (${emps.length} dolgozó)…`,
+      title: 'Közös adatváltozás: a nyilvántartás frissítése, dolgozónként egy ügy és az iratok egy lapon',
+      fn: () => CasesModule.tomegesNyit(null, emps.map(e => e.id)) });
     m.push('-');
     if (teljes) m.push({ label: mind ? 'Visszavétel az aktív állományba' : 'Kilépettnek jelölés…', fn: () => muvelet('exit', emps) },
       { label: nemHossz ? 'Mégis hosszabbítjuk' : 'Nem hosszabbítjuk', fn: () => muvelet('norenewal', emps),

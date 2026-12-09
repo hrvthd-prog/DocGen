@@ -611,7 +611,9 @@ body:has(#tab-cases.active .eh-wrap.is-fokusz) .main { margin-left: 0; }
 .cv-dash-tools { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
 
 /* ── Tömeges ügyintézés oldala (BulkCase) ───────────────────────────────── */
-.bk-body { padding: 14px 18px 28px; display: flex; flex-direction: column; gap: 10px; max-width: 1100px; }
+dialog.ilap.bk-lap { width: min(1000px, calc(100vw - 32px)); }
+.ilap-lab { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 22px; }
+.bk-body { padding: 14px 22px 18px; display: flex; flex-direction: column; gap: 10px; }
 .bk-step { display: flex; gap: 14px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: 8px; }
 .bk-step--active { border-color: var(--c-teal); box-shadow: 0 1px 6px rgba(43,170,170,.12); }
 .bk-step--off { opacity: .5; }

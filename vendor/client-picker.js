@@ -119,7 +119,9 @@
 
   // ── DOM Mount ─────────────────────────────────────────────
   Picker.prototype.mount = function () {
-    const overlay = document.createElement('div');
+    // Ablakként natív modális <dialog>: egy nyitott lap (pl. Tömeges ügy,
+    // Iratok-lap) fölött is kattintható — a body-ba tett div a lap alatt inert volt.
+    const overlay = document.createElement(this.inline ? 'div' : 'dialog');
     overlay.className = this.inline ? 'cp-inline cp-root' : 'cp-overlay cp-root';
     overlay.innerHTML = buildShellHTML(this.opts.title || 'Ügyfelek kiválasztása', this.opts);
     if (this.inline) {
@@ -127,6 +129,9 @@
       this.opts.container.appendChild(overlay);
     } else {
       document.body.appendChild(overlay);
+      // Az Esc-et a saját billentyűkezelő intézi (előbb a felugró menüt zárja)
+      overlay.addEventListener('cancel', ev => ev.preventDefault());
+      overlay.showModal();
     }
     this._overlay = overlay;
     this._dialog  = overlay.querySelector('.cp-dialog');
@@ -581,7 +586,8 @@
     this._closePopup();
   };
   Picker.prototype._positionPopup = function (popup, anchor) {
-    document.body.appendChild(popup);
+    // A modális választóban maradjon, különben inert
+    (anchor.closest('dialog') || document.body).appendChild(popup);
     const a = anchor.getBoundingClientRect();
     const w = popup.offsetWidth, h = popup.offsetHeight;
     let left = a.left;
@@ -849,6 +855,8 @@
     // többi feltületét is eltérítené.
     if (this.inline && !this._overlay.contains(e.target)) return;
     if (e.key === 'Escape') {
+      // A böngésző különben a mögöttes lapot (<dialog>) is bezárná
+      if (!this.inline) e.preventDefault();
       if (this._openedPopup) { this._closePopup(); return; }
       if (!this.inline) this._cancel();
       return;
