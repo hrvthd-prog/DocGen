@@ -2196,7 +2196,7 @@ const DocgenModule = (() => {
 
   /** A mentett irat az ügy(ek)re: az akta ebből tudja, mi hiányzik még (CaseRepo.iratKesz). */
   function iratFeljegyez(g) {
-    try { if (g.employeeId && typeof CaseRepo !== 'undefined') CaseRepo.iratKesz(g.employeeId, g.templateName); }
+    try { if (g.employeeId && typeof CaseRepo !== 'undefined') CaseRepo.iratKesz(g.employeeId, g.templateName, relNev(g)); }
     catch { /* ügyek nélkül (próba) nincs mit feljegyezni */ }
   }
 
@@ -2386,6 +2386,21 @@ const DocgenModule = (() => {
         // Az eredmény mindig látsszon (a lapon a lista alja alatt lenne)
         rc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         ra.innerHTML = '';
+
+        // R13: a mappába mentett iratok innen megnyithatók
+        const mentett = generated.filter(g => g.ut != null);
+        if (state.outputDir && mentett.length) {
+          const nyit = document.createElement('div');
+          nyit.className = 'dg-nyit';
+          nyit.innerHTML = `<span>Megnyitás:</span>${mentett.slice(0, 10).map((g, i) =>
+            `<button type="button" class="btn-link" data-nyit="${i}" title="${escHtml(relNev(g))}">${escHtml(g.name)}</button>`).join('')
+            }${mentett.length > 10 ? `<span>… és még ${mentett.length - 10} a mappában</span>` : ''}`;
+          nyit.addEventListener('click', e => {
+            const g = mentett[e.target.closest('[data-nyit]')?.dataset.nyit];
+            if (g) fajlMegnyit({ nev: g.name, rel: relNev(g) });
+          });
+          ra.appendChild(nyit);
+        }
 
         // ── A következő lépés kimondása ───────────────────────────────────
         // Eddig itt a böngészős nyomtatás dialógusa nyílt meg. Az mammothon

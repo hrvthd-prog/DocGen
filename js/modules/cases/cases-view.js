@@ -459,7 +459,10 @@ const CasesModule = (() => {
        <div class="grp-t"><span>Iratok</span>${generalhat() && hiany.length
          ? `<button type="button" data-hianyzo title="Az Iratok lap csak a még el nem készült iratokkal bejelölve">${hiany.length} hiányzó elkészítése…</button>` : ''}</div>
        <div class="group">${iratok.length ? iratok.map(n => { const kesz = (c.iratok || {})[n];
-         return kv(escHtml(n), kesz ? `kész · ${escHtml(CaseTimeline.huDatum(String(kesz).slice(0, 10)))}` : c.closedAt ? '—' : 'hiányzik', kesz ? 'ok' : c.closedAt ? '' : 'miss'); }).join('')
+         const ut = kesz && (c.iratUt || {})[n];
+         return kv(escHtml(n), kesz ? `kész · ${escHtml(CaseTimeline.huDatum(String(kesz).slice(0, 10)))}${ut
+           ? ` <button type="button" class="nyit" data-nyit-irat="${escHtml(ut)}" title="${escHtml(ut)}">Megnyitás</button>` : ''}`
+           : c.closedAt ? '—' : 'hiányzik', kesz ? 'ok' : c.closedAt ? '' : 'miss'); }).join('')
          : `<div class="kv"><span class="v miss">Ehhez az ügytípushoz nincs sablonlista${irhat() ? ' — „…” › Ügytípus-sablonok' : ''}</span></div>`}</div>
        ${CaseTimeline.teendokHtml(c)}
        <div class="grp-t"><span>Idővonal</span></div>
@@ -1041,6 +1044,8 @@ const CasesModule = (() => {
       const x = teendoSorok().find(s => s.id === state.tSel);
       if (x && x.empId) EmployeeSummary.open(x.empId);
     }));
+    qa('[data-nyit-irat]', b => b.addEventListener('click', () =>
+      fajlMegnyit({ nev: b.dataset.nyitIrat.split('/').pop(), rel: b.dataset.nyitIrat })));
     qa('[data-hianyzo]', b => b.addEventListener('click', () => {
       const c = CaseRepo.get(state.kivalasztott);
       if (c) CaseDocs.open([c.id], { csak: CaseRepo.hianyzoIratok(c) });

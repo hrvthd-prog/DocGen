@@ -281,6 +281,14 @@ async function main() {
     } finally { delete sandbox.Settings; }
   });
 
+  section('Fájl-URL a Wordnek (R13)');
+  test('meghajtós és hálózati út; szóköz, ékezet kódolva, a meghajtó betűje nem', () => {
+    assertEq(FS.fileUrl('C:\\Munka\\09_OIF kerelmek\\', 'Şahin Gülşen (40177)/01_Elokeszitett/a b.docx'),
+      'file:///C:/Munka/09_OIF%20kerelmek/%C5%9Eahin%20G%C3%BCl%C5%9Fen%20(40177)/01_Elokeszitett/a%20b.docx');
+    assertEq(FS.fileUrl('\\\\szerver\\megosztas\\OIF', 'x.docx'), 'file://szerver/megosztas/OIF/x.docx');
+    assertEq(FS.fileUrl('C:/OIF/', 'x.docx'), 'file:///C:/OIF/x.docx');
+  });
+
   console.log(`\n${'='.repeat(60)}`);
   console.log(`Eredmény: ${passed} sikeres / ${failed} hibás (összesen ${passed + failed})`);
   if (failed) {

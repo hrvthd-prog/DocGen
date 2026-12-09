@@ -284,8 +284,27 @@ const FsService = (() => {
                      new Blob([text], { type: 'application/json' }));
   }
 
+  /** `file://` URL a kimeneti mappa (ezen a gépen megadott) helyéből és a mappán
+   *  belüli útból — a Word ezzel nyitja az eredeti iratot (R13). Meghajtós
+   *  (C:\…) és hálózati (\\szerver\…) út; a részek URL-kódolva. */
+  function fileUrl(alap, rel) {
+    const ut = (String(alap).replace(/\\/g, '/').replace(/\/+$/, '') + '/' + rel)
+      .split('/').map(r => /^[A-Za-z]:$/.test(r) ? r : encodeURIComponent(r)).join('/');
+    return ut.startsWith('//') ? 'file:' + ut : 'file:///' + ut;
+  }
+
+  /** A kimeneti mappa helye ezen a gépen (fiókonként, mint a mappa-handle). A
+   *  böngésző abszolút utat nem ad, ezért a felhasználó egyszer beírja (R13). */
+  function kimenetUt(uj) {
+    const k = 'docgen_' + userKey('kimenet_ut');
+    if (uj !== undefined) localStorage.setItem(k, String(uj).trim());
+    return localStorage.getItem(k) || '';
+  }
+
   return {
     hasFsApi,
+    fileUrl,
+    kimenetUt,
     getOrRequestDir,
     getOrRequestFile,
     listDocxFiles,

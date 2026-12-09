@@ -455,3 +455,9 @@ dialog.ilap::backdrop { background: rgb(20 24 25 / .32); }
 #tab-docgen .dg-onboard-step.disabled { color: var(--c-label-2); }
 #tab-docgen .dg-onboard-num { width: 24px; height: 24px; font-size: 12px; background: var(--c-fill); color: var(--c-label-2); }
 #tab-docgen .dg-onboard-step.done .dg-onboard-num { background: var(--c-accent); color: #fff; }
+
+/* ══ V10 (R13): generált fájl megnyitása a programból ══ */
+.dg-nyit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; }
+.dg-nyit > span { color: var(--c-label-2); }
+.kv .nyit { margin-left: 8px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--c-accent); cursor: pointer; }
+.kv .nyit:hover { text-decoration: underline; }

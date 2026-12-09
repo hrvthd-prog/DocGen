@@ -94,7 +94,8 @@ const TransfersView = (() => {
     return `<button type="button" class="ib akta-back" id="tv-back"><svg class="i"><use href="#i-back"/></svg>Lista</button>
       <div class="akta-fej"><span class="mono">${b.rows.length}</span><div>
         <h2>${escHtml(b.label)}</h2>
-        <p>${escHtml(allapot(b))}${b.pdfAt ? ` · PDF: ${escHtml(new Date(b.pdfAt).toLocaleDateString('hu-HU'))}` : ''}</p></div></div>
+        <p>${escHtml(allapot(b))}${b.pdfAt ? ` · PDF: ${escHtml(new Date(b.pdfAt).toLocaleDateString('hu-HU'))}` : ''}${
+          b.pdfNev ? ' <button type="button" class="btn-link" id="tv-pdf-nyit">Megnyitás</button>' : ''}</p></div></div>
       <div class="due" style="margin-top:16px"><b>${escHtml(ft(TransferRepo.total(b)))}</b>· ${b.rows.length} tétel</div>
       <div style="height:18px"></div>
       <div id="tv-issues-slot">${hibak.length ? hibaPanelHtml(hibak) : ''}</div>
@@ -209,6 +210,7 @@ const TransfersView = (() => {
 
     q('#tv-add')?.addEventListener('click', () => ugyValaszto(b));
     q('#tv-pdf')?.addEventListener('click', () => pdfKeszit(b));
+    q('#tv-pdf-nyit')?.addEventListener('click', () => fajlMegnyit({ nev: b.pdfNev, rel: b.pdfNev }));
     q('[data-fo="pdf"]')?.addEventListener('click', () => pdfKeszit(b));
     q('[data-fo="paid"]')?.addEventListener('click', () => kifizet(b));
     q('#tv-menu')?.addEventListener('click', e => nyitMenu(e.currentTarget, [
@@ -426,10 +428,11 @@ const TransfersView = (() => {
       try { kimenet = await FsService.loadHandle('output_dir'); } catch {}
       if (kimenet && !(await FsService.queryPermissionOnly(kimenet, true))) kimenet = null;
 
-      const { nev, hova } = await TransferPdf.save(b, kimenet);
-      TransferRepo.markPdf(b.id);
+      const { nev, hova, bytes } = await TransferPdf.save(b, kimenet);
+      TransferRepo.markPdf(b.id, hova ? nev : '');
       render(gyoker);
-      toast(hova ? `✓ ${nev} — ${hova}` : `✓ ${nev} letöltve`, 'success');
+      toast(hova ? `✓ ${nev} — ${hova}` : `✓ ${nev} letöltve`, 'success', { open: { label: 'Megnyitás',
+        fn: () => fajlMegnyit({ nev, fajl: new Blob([bytes], { type: 'application/pdf' }) }) } });
       BevLogger.info('TRANSFER_PDF', `Díjátutalási lap: ${nev}`,
         `koteg=${b.label}, tetel=${b.rows.length}`, '');
     } catch (e) {

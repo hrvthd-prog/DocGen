@@ -15,6 +15,7 @@
  *     status               'elokeszites' | 'kifizetve'
  *     paidOn               a tényleges utalás napja (ISO), amíg nincs: null
  *     pdfAt                az utolsó díjátutalási PDF ideje (ISO), amíg nincs: null
+ *     pdfNev               a kimeneti mappába mentett PDF neve (R13); letöltésnél: null
  *     createdAt / createdBy
  *     rows[]               a tételek
  *   }
@@ -397,11 +398,12 @@ const TransferRepo = (() => {
   }
 
   /** Elkészült a köteg díjátutalási PDF-je: innentől a gyors út nem ide gyűjt. */
-  function markPdf(batchId) {
+  function markPdf(batchId, nev = '') {
     ensureLoaded();
     const b = get(batchId);
     if (!b) throw new Error('Nincs ilyen köteg.');
     b.pdfAt = nowIso();
+    b.pdfNev = nev || null;   // R13: a kimeneti mappába mentett PDF (letöltésnél nincs)
     logAudit('pdf.export', { batchId, after: `${b.rows.length} tétel · ${total(b)} Ft` });
     scheduleSave(); emit();
     return b;

@@ -266,13 +266,13 @@ const TransferPdf = (() => {
     if (outputDir) {
       try {
         await FsService.writeToDir(outputDir, nev, bytes);
-        return { nev, hova: outputDir.name };
+        return { nev, hova: outputDir.name, bytes };
       } catch (e) {
         BevLogger.warn('TRANSFER_PDF', 'A kimeneti mappába írás nem sikerült', e.message, nev);
       }
     }
     saveAs(new Blob([bytes], { type: 'application/pdf' }), nev);
-    return { nev, hova: null };
+    return { nev, hova: null, bytes };
   }
 
   return { build, save, filename, OIF, OSZLOPOK };

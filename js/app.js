@@ -294,6 +294,74 @@ function hibajelentes(uzenet) {
   toast(`A hibajelentés mentve: ${nev}. Küldd el a legfőbb adminnak.`, 'success', { ms: 10000 });
 }
 
+// ── Generált fájl megnyitása (R13) ──────────────────────────────────────────
+// Nem kell érte a dolgozó mappájába menni. PDF: új lapon, a böngésző
+// PDF-nézőjében. Word-irat: a Word az EREDETIT nyitja (`ms-word:ofe|u|file:///…`),
+// ha ezen a gépen meg van adva a kimeneti mappa helye — a böngésző abszolút utat
+// nem ad, ezért egyszer be kell írni; különben másolat letöltése.
+// `rel`: a fájl útja a kimeneti mappán belül (perjellel); `fajl`: a tartalom, ha
+// már a memóriában van (Blob) — különben a kimeneti mappából olvassuk.
+window.fajlMegnyit = async function({ nev, rel = '', fajl = null }) {
+  const word = /\.docx?$/i.test(nev) && rel;
+  if (word && FsService.kimenetUt()) { wordbenNyit(nev, rel); return; }
+  if (word) { wordUtKerdes(nev, rel); return; }
+  try {
+    const blob = fajl || await kimenetbol(rel);
+    if (/\.pdf$/i.test(nev)) {
+      const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (window.open(url, '_blank')) return;
+    }
+    saveAs(blob, nev);
+  } catch (e) {
+    toast(`A fájl nem nyitható meg: ${e.message}`, 'error');
+  }
+};
+
+/** A fájl a kimeneti mappából (kattintásban: az engedély felhasználói gesztushoz kötött). */
+async function kimenetbol(rel) {
+  const h = await FsService.loadHandle('output_dir').catch(() => null);
+  if (!h || !await FsService.verifyPermission(h)) throw new Error('a mentés helye nincs megnyitva');
+  return (await FsService.fileAt(h, rel)).getFile();
+}
+
+function wordbenNyit(nev, rel) {
+  location.href = 'ms-word:ofe|u|' + FsService.fileUrl(FsService.kimenetUt(), rel);
+  toast(`Megnyitás a Wordben: ${nev}`, '', { action: { label: 'Mappa helye…', fn: () => wordUtKerdes(nev, rel) } });
+}
+
+function wordUtKerdes(nev, rel) {
+  showDialog({
+    title: 'Word-irat megnyitása',
+    body: `<p style="margin:0 0 10px">A Word az eredeti iratot nyitja meg, ha megadod, hol van ezen a gépen
+        a mentés helye (a mappa, amelyben a dolgozók mappái vannak). A böngésző ezt nem látja, ezért egyszer kell beírni.</p>
+      <input type="text" class="field-input" id="fm-ut" style="width:100%" autocomplete="off" spellcheck="false"
+        aria-label="A mentés helye ezen a gépen" placeholder="pl. C:\\Users\\…\\09_OIF_kerelmek"
+        value="${escHtml(FsService.kimenetUt())}">`,
+    footer: `<button type="button" class="btn btn-primary" id="fm-ok">Megnyitás a Wordben</button>
+      <button type="button" class="btn" id="fm-masolat">Másolat letöltése</button>
+      <button type="button" class="btn" id="fm-megse">Mégse</button>`,
+  });
+  const be = document.getElementById('fm-ut');
+  const ok = () => {
+    if (!be.value.trim()) { be.focus(); return; }
+    FsService.kimenetUt(be.value);
+    closeDialog();
+    wordbenNyit(nev, rel);
+  };
+  document.getElementById('fm-ok').addEventListener('click', ok);
+  // preventDefault: különben az Enter a bezárás után a fókuszba visszakerülő
+  // megnyitó gombot is aktiválja, és a Word kétszer indul
+  be.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+  document.getElementById('fm-megse').addEventListener('click', closeDialog);
+  document.getElementById('fm-masolat').addEventListener('click', async () => {
+    closeDialog();
+    try { saveAs(await kimenetbol(rel), nev); }
+    catch (e) { toast(`A fájl nem tölthető le: ${e.message}`, 'error'); }
+  });
+  be.focus();
+}
+
 // ── Dialógus (TERV-ux-felulvizsgalat.md 3.3, A2b) ──────────────────────────
 // Natív <dialog> + showModal(): fókuszcsapda, top layer, ::backdrop. A hívási
 // felület a régi: showDialog({ title, body, footer }) + closeDialog().

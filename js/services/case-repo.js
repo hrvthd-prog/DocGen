@@ -25,6 +25,8 @@
  *     teendok      engedélyezés utáni teendők: { kulcs: kész-nap } (lásd TEENDOK)
  *     iratok       az ügy sablonlistájából elkészült iratok: { sablonnév: ISO idő }
  *                  (a generálás jegyzi fel; ebből az akta „N hiányzó” jelzése)
+ *     iratUt       az elkészült irat útja a kimeneti mappán belül: { sablonnév: út }
+ *                  (R13: az aktából megnyitható)
  *     note         szabad szöveg
  *     batchId      tömeges ügyintézésnél a közös kötegazonosító, egyébként null
  *                  (a köteg = az azonos batchId-jú ügyek; TERV-tomeges-ugyintezes.md)
@@ -1260,13 +1262,14 @@ const CaseRepo = (() => {
    * Elkészült irat feljegyzése a dolgozó minden nyitott ügyén, amelynek a
    * sablonlistájában szerepel. → hány ügyre került fel
    */
-  function iratKesz(employeeId, sablon) {
+  function iratKesz(employeeId, sablon, ut = '') {
     ensureLoaded();
     let db = 0;
     for (const c of cache.cases) {
       if (c.employeeId !== employeeId || c.closedAt) continue;
       if (!CaseTypes.templatesFor(c.type, c.purpose).includes(sablon)) continue;
       c.iratok = Object.assign({}, c.iratok, { [sablon]: nowIso() });
+      if (ut) c.iratUt = Object.assign({}, c.iratUt, { [sablon]: ut });
       db++;
     }
     if (db) { scheduleSave(); emit(); }
