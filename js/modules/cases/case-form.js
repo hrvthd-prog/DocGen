@@ -28,7 +28,8 @@ const CaseForm = (() => {
 
   // ── Új ügy / szerkesztés ───────────────────────────────────────────────────
 
-  function open({ caseId = null, employeeId = null, type = null, note = '', onSaved = null } = {}) {
+  /** `onCancel`: a Mégse helyett „Vissza” — bezárás után ez fut (az Új ügy választó). */
+  function open({ caseId = null, employeeId = null, type = null, note = '', onSaved = null, onCancel = null } = {}) {
     const szerkesztes = !!caseId;
     const c = szerkesztes ? CaseRepo.get(caseId) : null;
     if (szerkesztes && !c) { toast('Az ügy nem található', 'error'); return; }
@@ -106,12 +107,13 @@ const CaseForm = (() => {
         <div id="cf-window" class="cf-window"></div>
       `,
       footer: `
-        <button class="btn btn-ghost btn-sm" data-zar>Mégse</button>
+        <button class="btn btn-ghost btn-sm" ${onCancel ? 'data-megse id="cf-vissza"' : 'data-zar'}>${onCancel ? 'Vissza' : 'Mégse'}</button>
         <button class="btn btn-primary btn-sm" id="cf-save">${szerkesztes ? 'Mentés' : 'Ügy megnyitása'}</button>
       `,
     });
 
     const q = s => document.getElementById(s);
+    q('cf-vissza')?.addEventListener('click', () => { closeDialog(); onCancel(); });
     const tipusEl = q('cf-type'), triggerEl = q('cf-trigger'), dueEl = q('cf-due');
     let dueKezzel = !!(c && c.dueAt);
 

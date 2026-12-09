@@ -713,22 +713,28 @@ const CasesModule = (() => {
         </div>`,
       footer: '<button class="btn btn-ghost btn-sm" data-zar>Mégse</button>',
     });
+    // Mindkét útról a „Vissza” ide hoz vissza (a felhasználó kérése, 2026-12-09)
     document.getElementById('nu-egy').addEventListener('click', () => {
       closeDialog();
-      CaseForm.open({ onSaved: id => megnyit(id) });
+      CaseForm.open({ onSaved: id => megnyit(id), onCancel: ujUgyValaszto });
     });
     document.getElementById('nu-tomeges').addEventListener('click', () => {
       closeDialog();
-      tomegesNyit();
+      tomegesNyit(null, null, ujUgyValaszto);
     });
   }
 
   /**
    * A tömeges ügy lapja (BulkCase). `ids`: előre kijelölt dolgozók. Bezárás
-   * után a rögzített köteg a Tömeges ügyek listában, kijelölve.
+   * után a rögzített köteg a Tömeges ügyek listában, kijelölve. `vissza`:
+   * rögzítés nélküli bezáráskor ez fut (az Új ügy választó).
    */
-  function tomegesNyit(batchId = null, ids = null) {
-    BulkCase.open({ batchId, ids, onClose: bid => { if (bid && !batchId) kotegMutat(bid); else render(); } });
+  function tomegesNyit(batchId = null, ids = null, vissza = null) {
+    BulkCase.open({ batchId, ids, vissza: !!vissza, onClose: bid => {
+      if (bid && !batchId) kotegMutat(bid);
+      else if (!bid && vissza) vissza();
+      else render();
+    } });
   }
 
   /** A Tömeges ügyek nézet egy köteggel (bárhonnan: az oldalsáv eleme rajzol). */

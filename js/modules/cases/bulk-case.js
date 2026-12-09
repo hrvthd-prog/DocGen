@@ -169,7 +169,8 @@ const BulkCase = (() => {
    * Nyilvántartás kijelöléséből). `onClose(batchId)`: bezáráskor, a rögzített
    * köteg azonosítójával (ha volt rögzítés).
    */
-  function open({ batchId = null, ids = null, onClose = null } = {}) {
+  // `vissza`: az Új ügy választóból jött — rögzítés előtt a gomb „Vissza” (oda visz az onClose)
+  function open({ batchId = null, ids = null, onClose = null, vissza = false } = {}) {
     if (!gyoker) {
       gyoker = document.createElement('dialog');
       gyoker.className = 'ilap bk-lap';
@@ -192,6 +193,7 @@ const BulkCase = (() => {
     if (gyoker.open) return;
     bezaras = onClose;
     st = ujAllapot();
+    st.vissza = vissza;
     if (ids && ids.length) st.ids = ids.filter(id => EmployeeRepo.get(id));
     if (batchId) {
       const k = koteg(batchId);
@@ -286,7 +288,7 @@ const BulkCase = (() => {
           ? `Rögzítve · ${st.ids.length} dolgozó · ${st.rogzites.ugyek.length} ügy a kötegben`
           : 'Több dolgozó egyszerre: adatfrissítés, ügyek és iratok egy helyen'}</p></header>
       <div class="ilap-test"><div class="bk-body">${l1}${l2}${l3}${l4}${l5}</div></div>
-      <div class="ilap-lab"><button type="button" class="btn" id="bk-zar">Bezárás</button></div>`;
+      <div class="ilap-lab"><button type="button" class="btn" id="bk-zar">${st.vissza && !kesz ? 'Vissza' : 'Bezárás'}</button></div>`;
     if (gorgetes) gyoker.querySelector('.ilap-test').scrollTop = gorgetes;
     kot(t);
   }

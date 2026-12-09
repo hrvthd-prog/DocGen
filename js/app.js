@@ -491,9 +491,11 @@ dialogEl.addEventListener('change', e => { if (!e.target.closest('.dialog-discar
 // Esc: a böngésző zárná — helyette a Mégse útja
 dialogEl.addEventListener('cancel', e => { e.preventDefault(); dialogMegse(); });
 // Ha a böngésző mégis bezárta (ismételt Esc felhasználói művelet nélkül), a
-// hívó akkor is megkapja a Mégse-választ
+// hívó akkor is megkapja a Mégse-választ. A `close` aszinkron érkezik: ha
+// közben új ablak nyílt (closeDialog → showDialog lánc), az már nem erre szól
+// — enélkül az új ablak Mégse-je nyomódott meg (Új ügy, adatlap → szerkesztés).
 dialogEl.addEventListener('close', () => {
-  if (dialogEl.classList.contains('hidden')) return;
+  if (dialogEl.open || dialogEl.classList.contains('hidden')) return;
   dialogEl.classList.add('hidden');
   dialogPiszkos = false;
   const b = dialogMegseGomb();
