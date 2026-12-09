@@ -289,6 +289,21 @@ async function frissRepo() {
     assertEq(Repo.batchIssues(b.id).length, 0, 'a köteg saját magára jelzett duplát');
   });
 
+  await test('Elrejtett figyelmeztetés: eltűnik, megmarad, a más gond újra látszik (2026-12-09)', async () => {
+    await frissRepo();
+    const b = Repo.openBatch();
+    const r = Repo.addRow(b.id, Object.assign(jóSor(), { personnelNo: '' }));
+    const [h] = Repo.batchIssues(b.id);
+    assert(h.hibak.includes('a személyi szám hiányzik'), JSON.stringify(h));
+    Repo.setDismissedIssues(b.id, { [r.id]: h.hibak });
+    assertEq(Repo.batchIssues(b.id).length, 0, 'az elrejtett figyelmeztetés látszik');
+    assertEq(Repo.audit({ batchId: b.id }).filter(a => a.action === 'row.dismiss').length, 1, 'nincs naplózva');
+    Repo.updateRow(b.id, r.id, { identifier: 'ROSSZ' });
+    const ujra = Repo.batchIssues(b.id);
+    assertEq(ujra.length, 1, 'az új gond nem látszik');
+    assert(!ujra[0].hibak.includes('a személyi szám hiányzik'), 'az elrejtett is visszajött');
+  });
+
   await test('caseInAnyBatch megmondja, hol szerepel már az ügy', async () => {
     await frissRepo();
     const b = Repo.openBatch();

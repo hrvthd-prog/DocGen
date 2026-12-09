@@ -151,6 +151,7 @@ const TransferRepo = (() => {
     o.identifier  = txt(o.identifier);
     o.amount      = Number(o.amount) || 0;
     o.handler     = txt(o.handler);
+    o.dismissedIssues = Array.isArray(o.dismissedIssues) ? o.dismissedIssues.map(txt).filter(Boolean) : [];
     return o;
   }
 
@@ -337,6 +338,23 @@ const TransferRepo = (() => {
     return r;
   }
 
+  /**
+   * A tételek elrejtett figyelmeztetései: `{ rowId: [szöveg, …] }`. A felhasználó
+   * véglegesen eltüntetheti azt, ami nála nem hiba (pl. kiadási kérelemnél a
+   * SAP-törzsszám a befizetéskor még nem létezik — 2026-12-09). Naplózva.
+   */
+  function setDismissedIssues(batchId, rowTexts) {
+    ensureLoaded();
+    for (const [rowId, szovegek] of Object.entries(rowTexts || {})) {
+      const r = getRow(batchId, rowId);
+      if (!r) continue;
+      const uj = [...new Set((szovegek || []).map(txt).filter(Boolean))];
+      logAudit('row.dismiss', { batchId, rowId, before: (r.dismissedIssues || []).join('; '), after: uj.join('; ') });
+      r.dismissedIssues = uj;
+    }
+    scheduleSave(); emit();
+  }
+
   function removeRow(batchId, rowId) {
     ensureLoaded();
     const b = get(batchId);
@@ -468,7 +486,9 @@ const TransferRepo = (() => {
       const az = txt(r.identifier).toUpperCase();
       if (az && szamlalo.get(az) > 1) hibak.push('ez az azonosító többször szerepel a kötegben (dupla fizetés?)');
       if (az && alreadyPaid(az, b.id)) hibak.push('ez az azonosító egy korábbi kötegben már ki lett fizetve');
-      if (hibak.length) ki.push({ rowId: r.id, sorszam: i + 1, name: r.name, hibak });
+      // Az elrejtett (tudomásul vett) figyelmeztetés nem látszik; ami új vagy más, igen
+      const lathato = hibak.filter(h => !(r.dismissedIssues || []).includes(h));
+      if (lathato.length) ki.push({ rowId: r.id, sorszam: i + 1, name: r.name, hibak: lathato });
     });
     return ki;
   }
@@ -536,7 +556,7 @@ const TransferRepo = (() => {
     onSaveState: (fn) => { saveStateListeners.add(fn); return () => saveStateListeners.delete(fn); },
     load, save, scheduleSave, flush,
     all, get, getRow, isOpen, total, openBatch, createBatch, destroyBatch,
-    rowFromCase, addRow, updateRow, removeRow, refreshRow,
+    rowFromCase, addRow, updateRow, setDismissedIssues, removeRow, refreshRow,
     markPaid, markPdf, reopen,
     reference, rowIssues, batchIssues, alreadyPaid, caseInAnyBatch,
     audit,

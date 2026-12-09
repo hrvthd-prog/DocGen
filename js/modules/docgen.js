@@ -2531,8 +2531,37 @@ const DocgenModule = (() => {
     return null;
   }
 
+  /**
+   * A sablon jelölői: DOCX-ben a {{…}} belseje (a futamokra tört szöveg egyben),
+   * PDF-ben a mezőnevek jelölői (a `{a} {b}` és a `név#2` alakból is a név). Az
+   * iratablak ebből dönti el, kell-e a hosszabbítás adata (2026-12-09).
+   * Hiányzó vagy olvashatatlan sablonra null.
+   */
+  async function templateMarkers(templateName) {
+    try {
+      const docx = await findTemplate(state.templatesDir, templateName + '.docx');
+      if (docx) {
+        const zip = new PizZip(docx);
+        const szoveg = Object.keys(zip.files)
+          .filter(f => /^word\/(document|header\d*|footer\d*)\.xml$/.test(f))
+          .map(f => zip.file(f).asText().replace(/<[^>]+>/g, '')).join('\n');
+        return [...szoveg.matchAll(/\{\{([^{}]+)\}\}/g)]
+          .map(m => m[1].trim().replace(/^CHECK:/i, '').split('=')[0].trim());
+      }
+      const pdf = await findTemplate(state.templatesDir, templateName + '.pdf');
+      if (!pdf) return null;
+      const doc = await PDFLib.PDFDocument.load(pdf, { ignoreEncryption: true, updateMetadata: false });
+      return doc.getForm().getFields().flatMap(f => {
+        const nev = f.getName();
+        const tobb = [...nev.matchAll(/\{([^{}]+)\}/g)].map(m => m[1]);
+        return (tobb.length ? tobb : [nev]).map(x => x.replace(/#\d+$/, '').split('=')[0].trim());
+      });
+    } catch { return null; }
+  }
+
   return {
     init,
+    templateMarkers,
     // A sablonokba kerülő értékkészlet és a jelölő-feloldó: előnézethez és
     // ellenőrzéshez kívülről is használható.
     buildRenderRow,

@@ -4,6 +4,10 @@
 
 .tv-hibak { margin: 6px 0; padding-left: 18px; }
 .tv-hibak li { margin-bottom: 2px; }
+/* Elrejtés: halk szöveggomb a figyelmeztetés sorában */
+.tv-elrejt { border: 0; background: none; padding: 0 2px; margin-left: 6px; font: inherit; font-size: 12px;
+             color: var(--c-accent); cursor: pointer; }
+.tv-elrejt:hover { text-decoration: underline; }
 
 /* A köteg aktája szélesebb: tíz szerkeszthető oszlop. Ami így sem fér el,
    az a tábla saját dobozában görög oldalra, nem az oldal. */

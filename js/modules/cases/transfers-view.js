@@ -130,9 +130,12 @@ const TransfersView = (() => {
   function hibaPanelHtml(hibak) {
     return `<div class="note-box warn"><b>${hibak.length} sor ellenőrzendő</b>
       <ul class="tv-hibak">${hibak.slice(0, 12).map(h =>
-        `<li><b>${h.sorszam}. ${escHtml(h.name || '(névtelen)')}</b> — ${escHtml(h.hibak.join('; '))}</li>`).join('')}
+        `<li><b>${h.sorszam}. ${escHtml(h.name || '(névtelen)')}</b> — ${escHtml(h.hibak.join('; '))}
+           <button type="button" class="tv-elrejt" data-elrejt="${escHtml(h.rowId)}"
+                   title="Tudomásul vettem: ennél a sornál ez többé nem jelenik meg">Elrejtés</button></li>`).join('')}
         ${hibak.length > 12 ? `<li>… és még ${hibak.length - 12} sor</li>` : ''}</ul>
-      A hiányos sor nem akadályozza a PDF-et — a nyomtatott kép kell a javításhoz is.</div>`;
+      A hiányos sor nem akadályozza a PDF-et — a nyomtatott kép kell a javításhoz is.
+      <button type="button" class="tv-elrejt" data-elrejt="*">Mind elrejtése</button></div>`;
   }
 
   function sorHtml(r, i, hibas) {
@@ -189,6 +192,21 @@ const TransfersView = (() => {
     gyoker.querySelectorAll('[data-del]').forEach(el =>
       el.addEventListener('click', () => torolTetel(b, el.dataset.del)));
 
+    // Figyelmeztetés elrejtése soronként vagy mind: megmarad, de ha a sornak később
+    // MÁS gondja lesz, az újra látszik. A panel újrarajzolódik, ezért delegálva.
+    q('#tv-issues-slot')?.addEventListener('click', e => {
+      const g = e.target.closest('[data-elrejt]');
+      if (!g) return;
+      const elotte = {}, uj = {};
+      for (const h of TransferRepo.batchIssues(b.id)) {
+        if (g.dataset.elrejt !== '*' && h.rowId !== g.dataset.elrejt) continue;
+        elotte[h.rowId] = TransferRepo.getRow(b.id, h.rowId).dismissedIssues || [];
+        uj[h.rowId] = elotte[h.rowId].concat(h.hibak);
+      }
+      TransferRepo.setDismissedIssues(b.id, uj);
+      toast('Figyelmeztetés elrejtve', 'info', { undo: () => TransferRepo.setDismissedIssues(b.id, elotte) });
+    });
+
     q('#tv-add')?.addEventListener('click', () => ugyValaszto(b));
     q('#tv-pdf')?.addEventListener('click', () => pdfKeszit(b));
     q('[data-fo="pdf"]')?.addEventListener('click', () => pdfKeszit(b));
@@ -217,7 +235,7 @@ const TransfersView = (() => {
         cella.title = kozl;
         cella.classList.toggle('is-long', kozl.length > TransferRepo.MAX_REF_LEN);
       }
-      tr.classList.toggle('is-bad', TransferRepo.rowIssues(r).length > 0);
+      tr.classList.toggle('is-bad', TransferRepo.batchIssues(b.id).some(h => h.rowId === rowId));
     }
     const sum = gyoker.querySelector('.akta .due');
     if (sum) sum.innerHTML = `<b>${escHtml(ft(TransferRepo.total(b)))}</b>· ${b.rows.length} tétel`;
@@ -359,6 +377,7 @@ const TransfersView = (() => {
       'row.add':       'tétel hozzáadva',
       'row.update':    'tétel módosítva',
       'row.remove':    'tétel törölve',
+      'row.dismiss':   'figyelmeztetés elrejtve',
       'pdf.export':    'PDF készült',
     };
 

@@ -207,6 +207,14 @@ atest('rossz dátumforma és nem szám bér → hiba', async () => {
   assertEq(kulcsok(r.hibak), 'employment_start,gross_salary');
 });
 
+atest('a sablon csak akkor kéri a három adatot, ha a jelölői használják (2026-12-09)', async () => {
+  assert(CaseDocs.hosszJelolo(['Bruttó bér']), 'magyar címke');
+  assert(CaseDocs.hosszJelolo(['surname', 'employment_end']), 'gépi kulcs');
+  assert(CaseDocs.hosszJelolo(['employment_start_year']), 'dátumrész');
+  assert(!CaseDocs.hosszJelolo(['surname', 'Vezetéknév', 'TAJ', 'mai nap']), 'TAJ-meghatalmazás jellegű sablon');
+  assert(!CaseDocs.hosszJelolo([]), 'jelölő nélküli sablon');
+});
+
 atest('a vége korábbi a kezdetnél → hiba', async () => {
   const r = CaseDocs.hosszEllenoriz(Object.assign({}, jo, { employment_end: '2026-12-31' }), MA);
   assert(r.hibak.employment_end, 'hiba a végnél');

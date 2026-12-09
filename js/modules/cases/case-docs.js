@@ -28,6 +28,15 @@ const CaseDocs = (() => {
   // nincs mihez mérni. Ha kell, a változásnapló dátumából bővíthető.
   const REGI_NAP = 180;
 
+  // A három adat próbaértéke: egy jelölő akkor függ tőlük, ha velük más az értéke,
+  // mint nélkülük — így a címke, a dátumrész és a számított mező is számít.
+  const PROBA = { employment_start: '2031-02-03', employment_end: '2032-04-05', gross_salary: '777777' };
+
+  /** Használja-e a sablon jelölői közül valamelyik a hosszabbítás adatait? */
+  function hosszJelolo(jelolok) {
+    return jelolok.some(j => SchemaStore.renderTag(j, {}) !== SchemaStore.renderTag(j, PROBA));
+  }
+
   function napEltol(iso, nap) {
     const d = new Date(iso + 'T00:00:00');
     d.setDate(d.getDate() + nap);
@@ -139,7 +148,8 @@ const CaseDocs = (() => {
   function open(caseIds, { csak = null } = {}) {
     if (!jog('docgen.generate')) { toast('Dokumentumot generálni a mostani szinttel nem lehet.', 'warn'); return; }
     if (!caseIds.length) { toast('Nincs kijelölt ügy.', 'warn'); return; }
-    st = { caseIds: caseIds.slice(), sorok: null, fut: false, eredmeny: null, csak };
+    // hasznal: sablonnév → használja-e a hosszabbítás adatait (null: még nem tudni → kell)
+    st = { caseIds: caseIds.slice(), sorok: null, fut: false, eredmeny: null, csak, hasznal: new Map() };
     keret();
   }
 
@@ -219,12 +229,38 @@ const CaseDocs = (() => {
 
   /** Generálható-e a sor: hosszabbításnál a három adat rendben (vagy a gyanús megerősítve). */
   function sorRendben(s) {
-    if (!s.hosszabbitas || !s.jelolt.size) return true;
+    if (!hosszKell(s)) return true;
     const { hibak, figyelem } = hosszEllenoriz(s.adat, CaseTypes.isoDate(new Date()));
     return !Object.keys(hibak).length && (!Object.keys(figyelem).length || s.ellenorizve);
   }
 
+  /**
+   * Kell-e a sornak a hosszabbítás adata: csak ha egy kijelölt sablonja használja —
+   * eddig a TAJ-meghatalmazás is a bér megadására várt (2026-12-09). Amíg a sablon
+   * nincs beolvasva, vagy nem olvasható: kell (a régi, biztonságos út).
+   */
+  function hosszKell(s) {
+    return s.hosszabbitas && [...s.jelolt].some(n => st.hasznal.get(n) !== false);
+  }
+
+  /** A hosszabbítási sorok sablonjainak felmérése a háttérben, sablononként egyszer. */
+  async function hasznalatFelmer() {
+    const a = st;
+    const ujak = [...new Set(a.sorok.filter(s => s.hosszabbitas).flatMap(s => s.sablonok.concat(s.plusz)))]
+      .filter(n => !a.hasznal.has(n));
+    if (!ujak.length) return;
+    ujak.forEach(n => a.hasznal.set(n, null));
+    for (const n of ujak) {
+      try {
+        const jelolok = await DocgenModule.templateMarkers(n);
+        a.hasznal.set(n, jelolok ? hosszJelolo(jelolok) : null);
+      } catch { a.hasznal.set(n, null); }
+    }
+    if (st === a && document.getElementById('cd-body')) frissit();
+  }
+
   function hosszAllapotHtml(s, i) {
+    if (!hosszKell(s)) return '<div class="bk-hint">A kijelölt iratok nem használják ezeket az adatokat — most nem kötelező.</div>';
     const { hibak, figyelem } = hosszEllenoriz(s.adat, CaseTypes.isoDate(new Date()));
     const h = Object.values(hibak), f = Object.values(figyelem);
     if (!h.length && !f.length) return '<div class="bk-ok">✓ Az adatok rendben.</div>';
@@ -394,6 +430,7 @@ const CaseDocs = (() => {
                                onSaved: () => open(ids) });
     });
     document.getElementById('cd-missing')?.addEventListener('click', () => DocgenMissingLog.showDialog());
+    hasznalatFelmer();
   }
 
   function eredmenyHtml() {
@@ -455,7 +492,9 @@ const CaseDocs = (() => {
   async function hosszMentes() {
     const irt = [];
     for (const s of st.sorok) {
-      if (!s.hosszabbitas || !s.jelolt.size) continue;
+      // ponytail: a nem kötelező sor adatát nem mentjük — ellenőrzés nélkül nem írunk
+      // a nyilvántartásba. Ha mégis kell: hosszEllenoriz hibamentessége esetén menteni.
+      if (!hosszKell(s)) continue;
       const valtozas = {};
       for (const m of HOSSZ_MEZOK) if (s.adat[m.key] !== s.eredeti[m.key]) valtozas[m.key] = s.adat[m.key];
       if (!Object.keys(valtozas).length) continue;
@@ -471,5 +510,5 @@ const CaseDocs = (() => {
     toast(`✓ ${irt.length} dolgozó hosszabbítási adata mentve`, 'success');
   }
 
-  return { terv, open, hosszEllenoriz, kezdetLejaratbol, vegJavaslatok, HOSSZ_MEZOK };
+  return { terv, open, hosszEllenoriz, hosszJelolo, kezdetLejaratbol, vegJavaslatok, HOSSZ_MEZOK };
 })();
