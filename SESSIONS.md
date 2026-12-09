@@ -112,6 +112,19 @@ minden adattípusra, sablonokkal) — a repón kívül.
 eredménykártya, az akta és az Átutalások PDF-je (új lapon nyílik), a Word-útvonal kérdése (egyszer fut,
 UNC-út is) — a Word indítását itt elfogtuk, nem futott.
 
+**Utólag, az első céges próba után (R13):** ékezetes fájlnévnél a Word nem nyit („Érvénytelen a
+könyvtárnév”). Ezen a gépen (Word 16, ANSI-kódlap 1250) reprodukálva, `Start-Process`-szel, a Chrome-éval
+azonos URL-lel:
+- A Chrome a külső programnak ASCII-ra kódolva adja az URL-t (`á` → `%C3%A1`, `|` → `%7C`). Ezen a kód nem
+  változtathat.
+- A protocolhandler a biztonsági kérdésben jól mutatja az utat, de a Wordnek a kódolt URL-t adja tovább
+  (`WINWORD.EXE /n /cid … "file:///…"`).
+- A Word a fájl-URL-ben csak a 0x80 alatti `%XX`-et fejti vissza. Az UTF-8 (`%C3%A1`) és az 1250-es
+  (`%E1`) kód is szó szerint marad. Nyers ékezettel megnyitja, de nyers ékezetet a Chrome nem ad át.
+  Windows-út és `ms-word:file:` alak sem segít.
+→ Böngészőből ékezetes útvonalú fájl nem nyitható meg a Wordben. **Döntés kell:** ékezet nélküli mentett
+fájlnév / helyi megnyitó segéd (HKCU-protokoll, egyszeri telepítés) / ékezetes útnál másolat letöltése.
+
 **Nyitott / következő:**
 0. **A felhasználó döntése:** merge a `main`-be (csak az ő szavára), előtte céges gépes próba.
 1. **Céges gépen (R13):** a Word-irat megnyitása `file://`-ról futó DocGenből: kérdez-e a Chrome („Megnyitja
