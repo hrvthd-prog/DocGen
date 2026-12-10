@@ -68,6 +68,68 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-10 (4) — Az átnézés 31 pontja javítva (`ux-felulvizsgalat` ág)
+
+**Cél:** a (3) bejegyzés 2. nyitott pontja: az átnézés javítása a merge előtt, a felhasználó döntései
+szerint (1–21., 24–34.; `plans/ATNEZES-2026-12-10.md` „Döntések”). Merge nincs.
+
+**Változás** (nyolc commit, mind pusholva):
+- `v10.182` — Hosszabbítás: a K2 félkész döntése túléli az újrarajzolást (`piszkozat`); napszövegek
+  („ma jár le”, „N napja lejárt”); a „soon” szín a beállított sávhatárból jön (1., 11., 16., 24., 34.).
+- `v10.183` — Keresés: ékezet- és sorrendfüggetlen, több szóra is (`EmployeeRepo.keresoForma`, ı/đ/ł/ø/ß
+  is); Ügyek, Hosszabbítás, Ügyállás (2.). **A commit üzenete tévesen a `v10.182`-é** (a commit egy
+  közben elbukott üzenetírással futott párhuzamosan). A tartalom helyes; a történetet nem írtam át.
+- `v10.184` — Teendők: új „Engedélyezés utáni teendő” csoport (minden nyitott teendő, a lejárt piros). A
+  hatósági csúszás csak „A hatóság csúszik” csoportban van; a „Lejárt határidő” csempe és a `summary()`
+  csak a mi határidőnket számolja. Az ismétlődő sorazonosító utótagot kap (3., 21., 28., 33.).
+- `v10.185` — Iratok: a lap (Ctrl+I) is újrarajzol; a mappa-visszaállítás bannerei; a Kinek mezőben
+  Enterre névrokonoknál kérdez; dátumfelirat; „dolgozó” a szövegekben (4., 5., 12., 13., 14., 32.).
+- `v10.186` — Nyilvántartás, átutalás, tömeges ügy (6., 7., 8., 10., 15., 26., 30.):
+  - a hibás mező összecsukott szakasza kinyílik;
+  - a köteg sorszáma a legnagyobb aznapi + 1;
+  - akinek az adata nem mentődött el, annak nem készül irat;
+  - „Szálláshely · Benyújtva”;
+  - az üres azonosító üzenete;
+  - aria-labelek.
+- `v10.187` — Helyi dátum az UTC helyett; éjfél után 1–2 óráig eddig a tegnapi nap volt a „ma” (9.).
+- `v10.188` — Keret (17.–20., 25., 26.):
+  - a menü a saját gombjára bezárul;
+  - Ctrl+B;
+  - az oldalsáv `inert` és `aria-expanded`;
+  - nézetváltás után a Beállítások is újrarajzol;
+  - újrarajzoláskor marad a görgetés, a szakasz, a fókusz és a mentetlen szótár;
+  - `fokuszJegy` (`app.js`): fókusz-visszaállítás újrarajzolás után.
+- `v10.189` — Apróságok (27., 29., 33., 34.):
+  - az EH ablakfigyelője egyszer kötődik;
+  - a „nem hosszabbítjuk” `registry.write` jogot kér;
+  - halott CSS törölve;
+  - a fázis neve „záródik”;
+  - „0 nap” helyett „ma”;
+  - a 38 kódbeli „…" záró idézőjele „…” lett.
+
+**Miért / döntés:**
+- 33. pont, eltérés: a `surgetoAblak`, az `ugyekSzama` és a `vanTeendo` maradt. 19 tesztállítás rögzíti,
+  hogy a korai fázis és a tájékoztató blokk nem teendő. Ez szabály, nem halott kód.
+- 34. pont: a `siess` fázis neve mindenhol „záródik” lett. A „Sürgős” ütközött az Ügyek „Sürgős — 14 napon
+  belül” szűrőjével. A megjegyzésekben lévő 154 „…" maradt.
+
+**Tesztek:** a `node test/run-all.js` minden commit előtt zöld. Minden lépést a próbakörnyezetben is
+ellenőriztem: a menüt valódi kattintással, a többit szkripttel. A konzol hibamentes; a próbaadatot a végén
+visszaállítottam.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Döntés kell: 22. (egy dátumformátum), 23. (az Átutalások jelvénye), 31. (újragenerálásnál a felülírás).
+2. Céges próbapontok, élő adattal:
+   - **Teendők, „Engedélyezés utáni teendő”:** a régi, már engedélyezett kérelmeknek minden teendője
+     nyitott. Ellenőrizni kell, nem árasztják-e el a listát; ha igen, határnap kell.
+   - **Iratok, egyszerű nézet (32.):** induláskor rögtön látszanak-e a visszaállított mappák. A
+     próbakörnyezetben ez nem tesztelhető.
+   - **Hosszabbítás (1.):** a félkész K2-döntés valódi ablakváltás után is megmarad-e.
+   - **Ctrl+B:** működik-e magyar billentyűzeten.
+   - **Névrokonok:** a Kinek mezőben Enterre kérdez-e.
+3. Ismert kis rés: a `DocgenEgyszeru.keres` saját ékezetlenítője nem ismeri az ı/đ/ł betűket.
+
 ## 2026-12-10 (3) — A jelvény súgója javítva; kód- és UI-átnézés (`ux-felulvizsgalat` ág)
 
 **Cél:** a felhasználó két dolgot kért: javítsam a (2) bejegyzés 2. nyitott pontját, és keressek további
