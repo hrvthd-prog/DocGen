@@ -288,7 +288,7 @@ const CasesDashboard = (() => {
       out.push(Object.assign({ csop, csopCim: CSOPORT[csop], id: n > 1 ? `${id}:${n}` : id, jobb: '', jobbCls: '', al: '' }, x));
     };
     const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type);
-    const dnap = a => `${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`;
+    const dnap = a => `${a.dontes.rogzitette}, ${CaseTypes.huDatum(String(a.dontes.at).slice(0, 10))}`;
 
     for (const u of d.utkozes) for (const c of u.cases) tesz(0, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
       jobb: 'ütközik', jobbCls: 'late', al: `${u.label}: ${u.value} · ${tip(c)}${c.closedAt ? ' · lezárt' : ''}`,
@@ -309,16 +309,16 @@ const CasesDashboard = (() => {
     const sav = n => (typeof Hosszabbitas !== 'undefined' && Hosszabbitas.sav(n))
       ? ` · ${Hosszabbitas.savLabel(Hosszabbitas.sav(n))}` : '';
     for (const j of d.hianyzo) tesz(5, { fajta: 'uj', empId: j.employee.id, nev: nev(j.employee.id),
-      jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, visMaior()), al: `Lejár: ${j.expiresAt}${sav(j.daysLeft)}`,
+      jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, visMaior()), al: `Lejár: ${CaseTypes.huDatum(j.expiresAt)}${sav(j.daysLeft)}`,
       ok: `Lejáró tartózkodási engedély, és még nincs meghosszabbítási ügye; a K2 sem döntött. A benyújtási ablak ${HORIZONT} nappal a lejárat előtt nyílik.` });
     for (const { ugy: c, nyitott, hat, napok } of d.utoTeendok) tesz(6, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
       jobb: napok != null ? napRovid(napok) : `${nyitott.length} teendő`, jobbCls: napCls(napok),
       al: `${tip(c)} · ${nyitott.map(t => t.rovid).join(', ')}`,
-      ok: `Engedélyezve: ${String(c.closedAt).slice(0, 10)}; ${nyitott.length} teendő nyitott.` +
-        (hat ? ` Határidő: ${hat.hatarido} (${hat.rovid}).` : '') + ' A lenti listában pipálható.' });
+      ok: `Engedélyezve: ${CaseTypes.huDatum(String(c.closedAt).slice(0, 10))}; ${nyitott.length} teendő nyitott.` +
+        (hat ? ` Határidő: ${CaseTypes.huDatum(hat.hatarido)} (${hat.rovid}).` : '') + ' A lenti listában pipálható.' });
     for (const t of d.csuszas) tesz(7, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
       jobb: `${t.nap} napja`, jobbCls: 'late', al: tip(t.ugy),
-      ok: `Letelt az ügyintézési határidő (${t.ugy.dueAt}), döntés viszont nincs — ${t.nap} napja csúszik. A hatóságot kell sürgetni.` });
+      ok: `Letelt az ügyintézési határidő (${CaseTypes.huDatum(t.ugy.dueAt)}), döntés viszont nincs — ${t.nap} napja csúszik. A hatóságot kell sürgetni.` });
     const FAZIS = { lekesve: ['lekésve', 'late'], siess: ['záródik', 'soon'], idealis: ['beadható', 'ok'] };
     for (const f of ['lekesve', 'siess', 'idealis']) for (const t of d.ablak[f]) tesz(8, { fajta: 'ugy', caseId: t.ugy.id,
       nev: nev(t.ugy.employeeId), jobb: FAZIS[f][0], jobbCls: FAZIS[f][1], al: t.allapot.text, ok: t.allapot.text });

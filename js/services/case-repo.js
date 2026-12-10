@@ -495,7 +495,7 @@ const CaseRepo = (() => {
         kind: 'hatarido', date: c.dueAt, computed: true,
         label: isAdvisory(c) ? 'Határidő (tájékoztató)' : 'Ügyintézési határidő',
         note: [
-          c.triggerDate ? `${CaseTypes.triggerLabel(c.type)}: ${c.triggerDate}` : '',
+          c.triggerDate ? `${CaseTypes.triggerLabel(c.type)}: ${CaseTypes.huDatum(c.triggerDate)}` : '',
           authorityDelay(c, maIso) ? `a hatóság ${authorityDelay(c, maIso)} napja csúszik` : '',
         ].filter(Boolean).join(' · '),
         advisory: isAdvisory(c),

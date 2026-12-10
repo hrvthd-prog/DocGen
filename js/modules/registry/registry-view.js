@@ -940,10 +940,10 @@ const RegistryModule = (() => {
       ? ''
       : lejart
         ? `<b>Ezt már be kellett volna jelenteni.</b> A határidő
-           (<b>${escHtml(hatarido)}</b>) ${-hatra} napja lejárt.`
+           (<b>${escHtml(CaseTypes.huDatum(hatarido))}</b>) ${-hatra} napja lejárt.`
         : hatra === 0
-          ? `A határidő <b>ma (${escHtml(hatarido)})</b> jár le.`
-          : `Határidő: <b>${escHtml(hatarido)}</b> – ${hatra} nap van hátra.`;
+          ? `A határidő <b>ma (${escHtml(CaseTypes.huDatum(hatarido))})</b> jár le.`
+          : `Határidő: <b>${escHtml(CaseTypes.huDatum(hatarido))}</b> – ${hatra} nap van hátra.`;
 
     // Akinek már van nyitott kijelentési ügye, arra ne nyíljon másodszor
     const ugyNelkul = lista.filter(e => {

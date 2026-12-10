@@ -569,6 +569,15 @@ const CaseTypes = (() => {
     return `${y}-${m}-${n}`;
   }
 
+  /**
+   * Dátum a felületen (átnézés 22.): „2026-11-10” → „2026.11.10.”. Ha idő is jön
+   * („2026-11-10T14:33” vagy szóközzel), az utána marad: „2026.11.10. 14:33”.
+   * Ami nem ÉÉÉÉ-HH-NN kezdetű (üres, „—”), változatlanul jön vissza.
+   */
+  function huDatum(s) {
+    return String(s ?? '').replace(/^(\d{4})-(\d{2})-(\d{2})T?/, (m, y, h, n) => `${y}.${h}.${n}.${m.endsWith('T') ? ' ' : ''}`);
+  }
+
   return {
     SEED: SEED_CASE_TYPES,
     DEFAULT_APPLICATION_DAYS, DEADLINE_KIND,
@@ -577,7 +586,7 @@ const CaseTypes = (() => {
     statusesOf, statusLabel, isTerminal, firstStatus, kovetkezoLepes,
     outcomes, outcomeLabel, isOutcome, hasFileNumber, purposes, needsPurpose, title,
     templatesFor, setTemplatesFor, hasOwnTemplates, templateLists,
-    suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate,
+    suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate, huDatum,
     submissionWindow, windowPhase, SUBMISSION_WINDOW_DEFAULT,
   };
 })();

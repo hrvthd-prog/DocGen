@@ -629,7 +629,7 @@ const Hosszabbitas = (() => {
       if (k2Kap && !a.dontes && !emp.noRenewal && ERTESITO_SAV.includes(a.sav)) {
         tesz({ id: `sav:${emp.id}:${a.lejarat}:${a.sav}`, csoport: 'Döntésre vár',
           erosseg: a.sav === 'esedekes' ? 'normal' : 'surgos', empId: emp.id, at: ma,
-          szoveg: `${n}: ${savLabel(a.sav)} — ${a.napok} nap a lejáratig (${a.lejarat})` });
+          szoveg: `${n}: ${savLabel(a.sav)} — ${a.napok} nap a lejáratig (${CaseTypes.huDatum(a.lejarat)})` });
       }
       // K2: átszervezés miatt új dolgozó került hozzá, döntésre várva. Csak a
       // K2-CSERE számít (volt előző K2): a mező első kitöltése bevezetéskor nem

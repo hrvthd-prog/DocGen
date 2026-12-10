@@ -120,7 +120,7 @@ const AllapotModule = (() => {
     return {
       id: r.__id, t: r['Dolgozó'], n: n == null ? Infinity : n,
       csop: !r.__case ? CSOP[2] : r['Lezárva'] ? CSOP[1] : CSOP[0],
-      r: r['Lezárva'] || (n == null ? '' : n < 0 ? `${-n} napja lejárt` : `${n} nap`),
+      r: r['Lezárva'] ? CaseTypes.huDatum(r['Lezárva']) : n == null ? '' : n < 0 ? `${-n} napja lejárt` : n === 0 ? 'ma' : `${n} nap`,
       rc: n != null && n < 0 ? 'late' : n != null && n <= 7 ? 'soon' : '',
       s: escHtml(r.__case ? `${r['Lezárva'] ? r['Eredmény'] || 'lezárva' : r['Állás']} — ${r['Ügy']}` : r['Állás']),
     };
@@ -198,7 +198,7 @@ const AllapotModule = (() => {
     const emp = u && safe(() => EmployeeRepo.get(u.employeeId));
     const tl = emp && Auth.ownsEmployee(emp) ? safe(() => CaseTimeline.render(u, emp.fields || {})) : '';
     return fej + `<div style="height:18px"></div><div class="group">${kv('Állás', r['Állás'])}${kv('Határidő', r['Határidő'])}
-        ${kv('Következő lépés', r['Következő lépés'])}${kv('Lezárva', r['Lezárva'])}${kv('Eredmény', r['Eredmény'])}</div>`
+        ${kv('Következő lépés', r['Következő lépés'])}${kv('Lezárva', CaseTypes.huDatum(r['Lezárva']))}${kv('Eredmény', r['Eredmény'])}</div>`
       + (tl ? `${safe(() => CaseTimeline.teendokHtml(u))}<div class="grp-t"><span>Előzmények</span></div><div class="group akta-tl">${tl}</div>` : '');
   }
 
@@ -269,7 +269,7 @@ const AllapotModule = (() => {
     const d = fr.contentDocument;
     d.open();
     d.write(`<!doctype html><html lang="hu"><head><meta charset="utf-8">
-      <title>Ügyállás — ${escHtml(Auth.today())}</title>
+      <title>Ügyállás — ${escHtml(CaseTypes.huDatum(Auth.today()))}</title>
       <style>
         body { font: 11px Calibri, Arial, sans-serif; margin: 12mm; }
         h1 { font-size: 15px; margin: 0 0 4px; }
@@ -280,10 +280,10 @@ const AllapotModule = (() => {
         tr { page-break-inside: avoid; }
       </style></head><body>
       <h1>Ügyállás</h1>
-      <p>${escHtml(Auth.currentUser())} · ${escHtml(Auth.today())} · ${rows.length} sor</p>
+      <p>${escHtml(Auth.currentUser())} · ${escHtml(CaseTypes.huDatum(Auth.today()))} · ${rows.length} sor</p>
       <table><thead><tr>${columns.map(c => `<th>${escHtml(c)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(r => `<tr>${columns.map(c =>
-        `<td>${escHtml(r[c] == null ? '' : String(r[c]))}</td>`).join('')}</tr>`).join('')}</tbody>
+        `<td>${escHtml(CaseTypes.huDatum(r[c]))}</td>`).join('')}</tr>`).join('')}</tbody>
       </table></body></html>`);
     d.close();
     setTimeout(() => {

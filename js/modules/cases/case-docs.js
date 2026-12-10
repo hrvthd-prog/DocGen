@@ -315,8 +315,8 @@ const CaseDocs = (() => {
     // Kezdet: a lejáratot követő nap, nem írható át; lejárat nélkül kézzel.
     const kezdet = kezdetLejaratbol(s.lejarat)
       ? `<input type="text" class="field-input" value="${escHtml(s.adat.employment_start)}" readonly
-               title="Az engedély lejárata (${escHtml(s.lejarat)}) utáni nap">
-         <span class="cd-hossz__note">a lejárat (${escHtml(s.lejarat)}) utáni nap</span>`
+               title="Az engedély lejárata (${escHtml(CaseTypes.huDatum(s.lejarat))}) utáni nap">
+         <span class="cd-hossz__note">a lejárat (${escHtml(CaseTypes.huDatum(s.lejarat))}) utáni nap</span>`
       : `${dateFieldHtml({ key: 'employment_start', value: s.adat.employment_start, attrs: `data-cd-h="${i}" ${ro}` })}
          <span class="cd-hossz__note is-warn">nincs engedély-lejárat a nyilvántartásban — add meg kézzel</span>`;
     const veg = `${dateFieldHtml({ key: 'employment_end', value: s.adat.employment_end, attrs: `data-cd-h="${i}" ${ro}` })}

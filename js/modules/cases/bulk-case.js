@@ -257,7 +257,7 @@ const BulkCase = (() => {
 
     const l3 = lepesHtml(3, 'Új szálláshely', kesz ? 'done' : (vanDolgozo ? 'active' : 'off'), kesz
       ? `<div class="bk-summary">${escHtml(cim(t, Object.assign({}, (EmployeeRepo.get(st.ids[0]) || {}).fields)) || '—')}${
-          st.triggerDate ? ` · költözés: ${escHtml(st.triggerDate)}` : ''}</div>`
+          st.triggerDate ? ` · költözés: ${escHtml(CaseTypes.huDatum(st.triggerDate))}` : ''}</div>`
       : `<div class="ef-grid bk-grid">${mezoi(t).map(mezoHtml).join('')}
            <label class="ef-field" for="bk-trigger">
              <span class="ef-label">${escHtml(CaseTypes.triggerLabel(t.caseType))}</span>
@@ -479,7 +479,7 @@ const BulkCase = (() => {
       body: `
         <div class="bk-dlg-head">
           Új szálláshely: <b>${escHtml(ujCim || '—')}</b>
-          ${st.triggerDate ? ` · ${escHtml(CaseTypes.triggerLabel(t.caseType))}: <b>${escHtml(st.triggerDate)}</b>` : ''}
+          ${st.triggerDate ? ` · ${escHtml(CaseTypes.triggerLabel(t.caseType))}: <b>${escHtml(CaseTypes.huDatum(st.triggerDate))}</b>` : ''}
         </div>
         ${nyitott ? `<div class="bk-warn">${nyitott} dolgozónak már van nyitott
           „${escHtml(CaseTypes.label(t.caseType))}” ügye — új ügy nyílik mellé.</div>` : ''}

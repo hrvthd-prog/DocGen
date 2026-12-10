@@ -37,8 +37,7 @@ const CaseTimeline = (() => {
 
   function huDatum(iso) {
     if (!iso) return '';
-    const [y, m, d] = String(iso).slice(0, 10).split('-');
-    return `${y}. ${m}. ${d}.`;
+    return CaseTypes.huDatum(String(iso).slice(0, 10));   // egy formátum mindenhol (átnézés 22.)
   }
 
   /** Hány nap telt el / van hátra – rövid, olvasható alak. */

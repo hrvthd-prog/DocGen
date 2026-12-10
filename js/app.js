@@ -78,10 +78,10 @@ function navSzam(e) {
     switch (e.id) {
       // Ugyanaz a lista, amit a Teendők mutat; piros, ha van köztük lejárt
       case 'teendok':  { const l = CasesDashboard.teendoLista(CasesDashboard.adatok()), late = l.filter(x => x.jobbCls === 'late').length;
-                         return { n: l.length, alert: late > 0, cim: `${l.length} teendő, ebből ${late} lejárt` }; }
+                         return { n: l.length, alert: late > 0, cim: `${l.length} teendő${late ? `, ebből ${late} lejárt` : ''}` }; }
       case 'ugyek':    return { n: CaseRepo.summary().nyitott };
       case 'tomeges':  return { n: BulkCase.kotegek().filter(k => k.nyitott).length };
-      case 'atutal':   return { n: CasesModule.atutalasDb() };
+      case 'atutal':   return CasesModule.atutalasDb();
       case 'dolgozok': return { n: Auth.can('registry.read') ? EmployeeRepo.count() : 0 };
       case 'lejaro':   return { n: Auth.can('registry.read') ? EmployeeRepo.lejarok(EmployeeRepo.all(), Auth.today(), 90).length : 0 };
       case 'kilepett': return { n: Auth.can('registry.read') ? EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count() : 0 };
@@ -119,7 +119,7 @@ function rajzNav() {
       return `<button type="button" class="nav-i${e.szulo ? ' nav-al' : ''}" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}${
         e.teljes ? ` title="${escHtml(e.teljes)}"` : ''}${e.kinyithato ? ` aria-expanded="${e.id === nyitott}"` : ''}>
         ${e.ikon ? `<svg class="i"><use href="#i-${e.ikon}"/></svg>` : ''}<span>${escHtml(e.cim)}</span>
-        <span class="c${alert ? ' alert' : ''}"${alert && cim ? ` title="${escHtml(cim)}"` : ''}>${n || ''}</span></button>`;
+        <span class="c${alert ? ' alert' : ''}"${cim && n ? ` title="${escHtml(cim)}"` : ''}>${n || ''}</span></button>`;
     }).join('')).join('');
     fokusz();
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');

@@ -135,12 +135,15 @@ const CasesModule = (() => {
     window.dispatchEvent(new Event('docgenNav'));
   }
 
-  /** Hány tétel vár az előkészítés alatti átutalási kötegben? */
+  /**
+   * Az oldalsáv számlálója: a ki nem fizetett kötegek száma, mint a fejlécben
+   * („3 köteg · 2 nincs kifizetve”); a tételszám a súgóba kerül (átnézés 23.).
+   */
   function atutalasDb() {
     try {
-      return TransferRepo.all().filter(TransferRepo.isOpen)
-        .reduce((n, b) => n + b.rows.length, 0);
-    } catch { return 0; }
+      const k = TransferRepo.all().filter(TransferRepo.isOpen);
+      return { n: k.length, cim: `${k.length} köteg nincs kifizetve (${k.reduce((n, b) => n + b.rows.length, 0)} tétel)` };
+    } catch { return { n: 0 }; }
   }
 
   function keszAll() {
@@ -534,7 +537,7 @@ const CasesModule = (() => {
     return fej(DocgenKeret.monogram(x.nev), x.nev, escHtml(x.csopCim), emp ? x.empId : null) +
       `<div style="height:18px"></div>
        <div class="note-box">${escHtml(x.ok)}</div>
-       <div class="group">${kv('Teendő', escHtml(x.al))}${lejar ? kv('Engedély lejár', escHtml(lejar)) : ''}
+       <div class="group">${kv('Teendő', escHtml(x.al))}${lejar ? kv('Engedély lejár', escHtml(CaseTypes.huDatum(lejar))) : ''}
          ${['uj', 'k2start'].includes(x.fajta) ? kv('Ügytípus', escHtml(CaseTypes.label('rp_hosszabbitas'))) : ''}</div>
        <div class="acts">${fo}${emp ? '<button class="btn" type="button" data-emp-adatlap>Adatlap</button>' : ''}</div>
        ${!szabad && FO[x.fajta] ? `<p class="hint" style="margin-top:-14px">A művelethez ${nyilv ? 'nyilvántartás-írási' : 'ügyírási'} jog kell.</p>` : ''}`;
@@ -543,7 +546,7 @@ const CasesModule = (() => {
   /** Tömeges ügyek: a köteg aktája. */
   function kotegAktaHtml(k) {
     const nevek = k.ugyek.map(c => ({ c, n: dolgozoNeve(c.employeeId) })).sort((a, b) => a.n.localeCompare(b.n, 'hu'));
-    return fej(String(k.ugyek.length), CaseTypes.label(k.tipus), escHtml(`Tömeges ügy · megnyitva: ${k.openedAt || '—'}`)) +
+    return fej(String(k.ugyek.length), CaseTypes.label(k.tipus), escHtml(`Tömeges ügy · megnyitva: ${CaseTypes.huDatum(k.openedAt) || '—'}`)) +
       `<div class="prog-l" style="margin-top:14px"><span><b>${k.nyitott ? `${k.nyitott} nyitott ügy` : 'Mind lezárva'}</b>${k.ugyek.length - k.nyitott && k.nyitott ? ` · ${k.ugyek.length - k.nyitott} lezárt` : ''}</span></div>
        <div class="acts">
          <button class="btn btn-primary" type="button" data-fo="koteg" title="A köteg öt lépése: adatok, ügyek, iratok (Ctrl+Enter)">Köteg megnyitása</button>
@@ -617,7 +620,7 @@ const CasesModule = (() => {
               javítsd.</li>` : ''}
           ${lejar && !c.closedAt && c.type === 'rp_hosszabbitas'
             ? `<li>${escHtml(nev)} visszakerül a lejáró engedélyesek közé
-                 (${escHtml(lejar)}), és újra nyitható rá ügy.</li>` : ''}
+                 (${escHtml(CaseTypes.huDatum(lejar))}), és újra nyitható rá ügy.</li>` : ''}
         </ul>
         <p class="ef-hint">
           A törlés a <code>data/backup/</code> mappából állítható vissza,
@@ -660,7 +663,7 @@ const CasesModule = (() => {
           Összesen <b>${ugyDb}</b> ügy törlődik.
         </p>
         <ul class="sv-warn-list">
-          ${kotegek.map(k => `<li>${escHtml(k.openedAt || '')} · ${escHtml(CaseTypes.label(k.tipus))} ·
+          ${kotegek.map(k => `<li>${escHtml(CaseTypes.huDatum(k.openedAt))} · ${escHtml(CaseTypes.label(k.tipus))} ·
              ${k.ugyek.length} dolgozó${k.nyitott < k.ugyek.length ? ` (${k.ugyek.length - k.nyitott} lezárt ügy is)` : ''}</li>`).join('')}
         </ul>
         <ul class="sv-warn-list">
@@ -931,7 +934,7 @@ const CasesModule = (() => {
       for (const id of state.kotegJelolt) if (!l.some(k => k.batchId === id)) state.kotegJelolt.delete(id);
       al = `${l.length} köteg`;
       lista = listaHtml(l.map(k => ({ id: k.batchId, csop: k.nyitott ? 'Folyamatban' : 'Lezárva',
-          t: CaseTypes.label(k.tipus), r: k.openedAt || '', rc: '',
+          t: CaseTypes.label(k.tipus), r: CaseTypes.huDatum(k.openedAt), rc: '',
           s: escHtml(`${k.ugyek.length} dolgozó: ${k.ugyek.map(c => dolgozoNeve(c.employeeId)).slice(0, 4).join(', ')}${k.ugyek.length > 4 ? ' …' : ''}`) })),
         state.kotegJelolt.size > 1 ? state.kotegJelolt : new Set([state.kSel]),
         state.kereses || state.kSzuro !== 'mind' || state.kTipusok.size ? 'Nincs a szűrésnek megfelelő köteg.'
@@ -1123,7 +1126,7 @@ const CasesModule = (() => {
         CaseForm.open({
           employeeId: x.empId, type: 'rp_hosszabbitas',
           note: d ? `K2-döntés: hosszabbít — ${d.rogzitette}${d.minoseg !== 'k2'
-            ? ` (${Hosszabbitas.MINOSEG[d.minoseg]}, ${d.k2} nevében)` : ''}, ${String(d.at).slice(0, 10)}.` : '',
+            ? ` (${Hosszabbitas.MINOSEG[d.minoseg]}, ${d.k2} nevében)` : ''}, ${CaseTypes.huDatum(String(d.at).slice(0, 10))}` : '',
           onSaved: id => megnyit(id),
         });
       } else if (fajta === 'k2nr' || fajta === 'k2nroff') {

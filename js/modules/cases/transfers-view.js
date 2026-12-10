@@ -64,7 +64,7 @@ const TransfersView = (() => {
     const sorok = lista.map(k => ({
       id: k.id, csop: allapot(k), t: k.label, r: ft(TransferRepo.total(k)),
       rc: kifizetett(k) ? 'ok' : '',
-      s: escHtml(`${k.rows.length} tétel${kifizetett(k) ? ` · kifizetve: ${k.paidOn}` : ''}`)
+      s: escHtml(`${k.rows.length} tétel${kifizetett(k) ? ` · kifizetve: ${CaseTypes.huDatum(k.paidOn)}` : ''}`)
         + (TransferRepo.batchIssues(k.id).length ? ' · <b class="miss">ellenőrzendő</b>' : ''),
     }));
     gyoker.innerHTML = `<div class="cv-split${state.nyitva ? ' open' : ''}">
@@ -393,7 +393,7 @@ const TransfersView = (() => {
           ${napló.length ? `<table class="tv-log">
             ${napló.map(a => `
               <tr>
-                <td class="tv-log__at">${escHtml(String(a.at).replace('T', ' ').slice(0, 16))}</td>
+                <td class="tv-log__at">${escHtml(CaseTypes.huDatum(String(a.at).slice(0, 16)))}</td>
                 <td class="tv-log__who">${escHtml(a.user)}</td>
                 <td>${escHtml(cimke[a.action] || a.action)}
                   ${a.field ? `<span class="muted"> · ${escHtml(a.field)}</span>` : ''}
