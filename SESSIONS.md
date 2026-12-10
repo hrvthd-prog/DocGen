@@ -94,9 +94,8 @@ favicon-404 jelent meg.
 **Nyitott / következő:**
 0. Merge a `main`-be a céges próba után, a felhasználó szavára.
 1. A (2) bejegyzés céges próbapontjai érvényesek.
-2. Az átnézés pontjai közül a felhasználó választja ki, mi kerüljön javításra a merge előtt.
-   - Javaslat: az 1. és a 2. csoport.
-   - A 3. csoport pontjaihoz (és a 3. ponthoz meg a 18.-hoz) döntés kell.
+2. Az átnézés pontjainak javítása a merge előtt. A felhasználó döntött: minden pont javítandó, a 4. csoport
+   is. A döntések részletei a lista „Döntések” szakaszában vannak. A 22. és a 23. ponthoz még döntés kell.
 
 ## 2026-12-10 (2) — A 2026-12-09-i döntések megvalósítva (`ux-felulvizsgalat` ág)
 
