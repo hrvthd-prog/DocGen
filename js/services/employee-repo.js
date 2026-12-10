@@ -134,6 +134,8 @@ const EmployeeRepo = (() => {
   }
 
   function nowIso() { return new Date().toISOString(); }
+  // Helyi nap: éjfél után 1–2 óráig az UTC még tegnapot mondana (átnézés 9.)
+  function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
   function currentUserName() {
     try { return (typeof Settings !== 'undefined' && Settings.currentUser()) || 'helyi'; }
@@ -216,7 +218,7 @@ const EmployeeRepo = (() => {
     for (const idf of emp.identifiers) {
       if (idf.type === type && idf.current) {
         idf.current = false;
-        if (!idf.validTo) idf.validTo = validTo || nowIso().slice(0, 10);
+        if (!idf.validTo) idf.validTo = validTo || today();
       }
     }
   }
@@ -542,7 +544,7 @@ const EmployeeRepo = (() => {
 
     const before = Object.assign({}, emp.fields);
     if (idf.current) closePrevious(emp, idf.type, idf.validFrom);
-    if (!idf.validFrom) idf.validFrom = nowIso().slice(0, 10);
+    if (!idf.validFrom) idf.validFrom = today();
     emp.identifiers.push(idf);
     syncIdentifierFields(emp);
     // A tükrözött mező diffje (pl. number_of_rp) magától bekerül a changes-be.

@@ -16,6 +16,8 @@
 const XlsxWrite = (() => {
 
   function argb(v) { return { argb: v }; }
+  // Helyi nap: éjfél után 1–2 óráig az UTC még tegnapot mondana (átnézés 9.)
+  function maHelyi() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
   // ── Munkafüzet felépítése ──────────────────────────────────────────────────
 
@@ -332,7 +334,7 @@ const XlsxWrite = (() => {
     cim.getCell(1).value = 'Munkavállalói adatbekérő – kitöltési útmutató / Employee data sheet – how to fill it in';
     cim.getCell(1).font = { name: 'Arial', size: 12, bold: true };
     ws.getRow(2).getCell(1).value =
-      `DocGen · generálva: ${new Date().toISOString().slice(0, 10)} · séma v${schema.version}`;
+      `DocGen · generálva: ${maHelyi()} · séma v${schema.version}`;
     ws.getRow(2).getCell(1).font = { name: 'Arial', size: 9, color: argb('FF808080') };
 
     const szabalyok = [
@@ -668,7 +670,7 @@ const XlsxWrite = (() => {
     const alap = (profile.fileName || profile.id || 'adatbekero')
       .replace(/[^a-zA-Z0-9_-]/g, '');
     if (!filled) return `${alap}.xlsx`;
-    const d = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const d = maHelyi().replace(/-/g, '');
     return `${alap}-adatok-${d}.xlsx`;
   }
 

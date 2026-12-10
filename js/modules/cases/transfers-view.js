@@ -27,7 +27,7 @@ const TransfersView = (() => {
   function ft(n) { return Number(n || 0).toLocaleString('hu-HU') + ' Ft'; }
   const kifizetett = b => b.status === TransferRepo.STATUS.KIFIZETVE;
   const allapot = b => kifizetett(b) ? 'Kifizetve' : b.pdfAt ? 'Utalásra kiadva (PDF kész)' : 'Előkészítés alatt';
-  const ma = () => new Date().toISOString().slice(0, 10);
+  const ma = () => Auth.today();
 
   /** A kötegek a lista sorrendjében: előkészítés, kiadva, kifizetve; azon belül a legújabb elöl. */
   function kotegek() {

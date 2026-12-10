@@ -62,7 +62,7 @@ const AllapotModule = (() => {
     let lista = [];
     try { lista = CaseRepo.forEmployee(empId, { includeClosed: true }); } catch { return []; }
     const hatar = new Date(ma);
-    hatar.setDate(hatar.getDate() - LEZART_NAPOK);
+    hatar.setUTCDate(hatar.getUTCDate() - LEZART_NAPOK);   // UTC-ben, mint a dátum: a helyi léptetés óraátállításkor napot csúszna
     const hatarIso = hatar.toISOString().slice(0, 10);
     return lista.filter(u => !u.closedAt || String(u.closedAt).slice(0, 10) >= hatarIso);
   }

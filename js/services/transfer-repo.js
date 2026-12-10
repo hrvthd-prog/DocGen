@@ -77,7 +77,8 @@ const TransferRepo = (() => {
   }
 
   function nowIso() { return new Date().toISOString(); }
-  function today()  { return nowIso().slice(0, 10); }
+  // Helyi nap: éjfél után 1–2 óráig az UTC még tegnapot mondana (átnézés 9.)
+  function today()  { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
   function currentUserName() {
     try { return (typeof Settings !== 'undefined' && Settings.currentUser()) || 'helyi'; }

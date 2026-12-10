@@ -76,7 +76,7 @@ const CaseRepo = (() => {
   }
 
   function nowIso()  { return new Date().toISOString(); }
-  function today()   { return nowIso().slice(0, 10); }
+  function today()   { return CaseTypes.isoDate(new Date()); }   // helyi nap: éjfél után az UTC még tegnap (átnézés 9.)
 
   function currentUserName() {
     try { return (typeof Settings !== 'undefined' && Settings.currentUser()) || 'helyi'; }

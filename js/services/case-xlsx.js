@@ -181,7 +181,7 @@ const CaseXlsx = (() => {
   }
 
   function suggestFilename() {
-    return `ugyek-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.xlsx`;
+    return `ugyek-${CaseTypes.isoDate(new Date()).replace(/-/g, '')}.xlsx`;
   }
 
   return { build, toBuffer, suggestFilename, sap, sapFilename, SAP_OSZLOPOK };

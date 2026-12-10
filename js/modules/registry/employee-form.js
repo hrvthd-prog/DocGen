@@ -378,7 +378,7 @@ const EmployeeForm = (() => {
     }
 
     // Az azonos típusú korábbi lezárul – ez az „új engedély" egylépéses útja
-    const kezdet = from || new Date().toISOString().slice(0, 10);
+    const kezdet = from || Auth.today();
     for (const i of draftIdentifiers) {
       if (i.type === type && i.current) { i.current = false; if (!i.validTo) i.validTo = kezdet; }
     }

@@ -83,7 +83,7 @@ function navSzam(e) {
       case 'tomeges':  return { n: BulkCase.kotegek().filter(k => k.nyitott).length };
       case 'atutal':   return { n: CasesModule.atutalasDb() };
       case 'dolgozok': return { n: Auth.can('registry.read') ? EmployeeRepo.count() : 0 };
-      case 'lejaro':   return { n: Auth.can('registry.read') ? EmployeeRepo.lejarok(EmployeeRepo.all(), new Date().toISOString().slice(0, 10), 90).length : 0 };
+      case 'lejaro':   return { n: Auth.can('registry.read') ? EmployeeRepo.lejarok(EmployeeRepo.all(), Auth.today(), 90).length : 0 };
       case 'kilepett': return { n: Auth.can('registry.read') ? EmployeeRepo.count({ includeExited: true }) - EmployeeRepo.count() : 0 };
       case 'hossz':    return HosszabbitasModule.varDb();
       default:

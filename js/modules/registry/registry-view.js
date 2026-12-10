@@ -450,7 +450,7 @@ const RegistryModule = (() => {
     let rows = EmployeeRepo.search(state.query, { includeExited: kilepett });
     if (kilepett) rows = rows.filter(e => e.exited);
     // A legkorábban lejáró elöl (a tábla saját rendezése felülírhatja)
-    if (state.nezet === 'lejaro') rows = EmployeeRepo.lejarok(rows, new Date().toISOString().slice(0, 10), 90)
+    if (state.nezet === 'lejaro') rows = EmployeeRepo.lejarok(rows, Auth.today(), 90)
       .sort((a, b) => String(a.fields.expiration_of_rp).localeCompare(String(b.fields.expiration_of_rp)));
     return rows;
   }
