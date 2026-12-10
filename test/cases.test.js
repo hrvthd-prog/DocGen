@@ -1149,16 +1149,17 @@ atest('a lejárt, sürgős és nyitott ügyek megszámolása', async () => {
   await tisztaAllapot();
   const emp = ujDolgozo();
   const MA = '2026-08-08';
-  CaseRepo.create({ employeeId: emp.id, type: 'rp_elso', dueAt: '2026-08-01' }); // lejárt
+  CaseRepo.create({ employeeId: emp.id, type: 'szallashely_valtozas', dueAt: '2026-08-01' }); // lejárt (a mi határidőnk)
+  CaseRepo.create({ employeeId: emp.id, type: 'rp_elso', dueAt: '2026-08-01' }); // a hatóság csúszik — nem a mi mulasztásunk
   CaseRepo.create({ employeeId: emp.id, type: 'rp_elso', dueAt: '2026-08-15' }); // sürgős
   CaseRepo.create({ employeeId: emp.id, type: 'rp_elso', dueAt: '2026-12-01' }); // nyugodt
   const z = CaseRepo.create({ employeeId: emp.id, type: 'rp_elso', dueAt: '2026-08-01' });
   CaseRepo.setStatus(z.id, 'lezarva', { outcome: 'megadva' });
 
   const s = CaseRepo.summary(MA);
-  assertEq(s.lejart, 1);
+  assertEq(s.lejart, 1, 'a hatóság csúszása is lejártnak számított');
   assertEq(s.surgos, 1);
-  assertEq(s.nyitott, 3, 'a lezárt is beleszámított');
+  assertEq(s.nyitott, 4, 'a lezárt is beleszámított');
 });
 
 // ════════════════════════════════════════════════════════════════════════════

@@ -1068,12 +1068,13 @@ const CaseRepo = (() => {
   // ── Az engedélyezés utáni teendők (plans/TERV-kimenet-es-ugyek.md 6.2) ────
   // ponytail: fix lista; ha az eljárás változik, ez a tömb változik. Az `okmany`
   // nem pipálható: a sorozatszám rögzítése teszi késszé.
+  // A `rovid` a Teendők lista sorába (ott a teljes címke nem fér ki).
   const TEENDOK = [
-    { key: 'bejelentes', label: 'Munkaviszony megkezdésének bejelentése beküldve', napok: 5 },
-    { key: 'sap',        label: 'SAP-ticket leadva a back office-nak' },
-    { key: 'okmany',     label: 'Okmány megérkezett, sorozatszám rögzítve' },
-    { key: 'masolat',    label: 'Másolat a digitális és a fizikai személyi anyagban' },
-    { key: 'taj',        label: 'TAJ-hosszabbítás intézve' },
+    { key: 'bejelentes', rovid: 'bejelentés', label: 'Munkaviszony megkezdésének bejelentése beküldve', napok: 5 },
+    { key: 'sap',        rovid: 'SAP-ticket', label: 'SAP-ticket leadva a back office-nak' },
+    { key: 'okmany',     rovid: 'okmány',     label: 'Okmány megérkezett, sorozatszám rögzítve' },
+    { key: 'masolat',    rovid: 'másolat',    label: 'Másolat a digitális és a fizikai személyi anyagban' },
+    { key: 'taj',        rovid: 'TAJ',        label: 'TAJ-hosszabbítás intézve' },
   ];
 
   /** Engedélyezett, azonosítót hozó kérelem — csak ennek vannak teendői. */
@@ -1082,11 +1083,11 @@ const CaseRepo = (() => {
     return !!(c && c.closedAt && c.outcome === 'megadva' && t && t.kind === 'kerelem' && t.producesIdentifier);
   }
 
-  /** → [{ key, label, kesz (nap | null), hatarido (nap | null) }], vagy null */
+  /** → [{ key, rovid, label, kesz (nap | null), hatarido (nap | null) }], vagy null */
   function teendok(c) {
     if (!engedelyezett(c)) return null;
     return TEENDOK.map(t => ({
-      key: t.key, label: t.label,
+      key: t.key, rovid: t.rovid, label: t.label,
       kesz: (c.teendok || {})[t.key] || null,
       hatarido: t.napok ? CaseTypes.isoDate(new Date(Date.parse(c.closedAt) + t.napok * 86400000)) : null,
     }));
@@ -1207,13 +1208,15 @@ const CaseRepo = (() => {
    *
    * Csak a lejárt ügyek számítanak jelzésnek: ha minden számot kiírnánk, a
    * jelzés zajjá válna, és pár nap alatt megszoknánk, hogy mindig ott van.
+   * A `lejart` a mi mulasztásunk: a hatóság csúszása (letelt a 70 napos
+   * ügyintézési határidő, lásd `authorityDelay`) nem számít bele (átnézés 21.).
    */
   function summary(ma = null) {
     ensureLoaded();
     let lejart = 0, surgos = 0, nyitott = 0;
     for (const c of cache.cases) {
       const s = urgency(c, ma);
-      if (s === 'lejart')  lejart++;
+      if (s === 'lejart' && !authorityDelay(c, ma)) lejart++;
       if (s === 'surgos')  surgos++;
       if (s !== 'lezart')  nyitott++;
     }

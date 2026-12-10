@@ -186,11 +186,28 @@ const CasesDashboard = (() => {
     try { if (Leaders.candidates().length) vezetoNelkul = Leaders.orphans(); }
     catch { vezetoNelkul = []; }
 
+    // 8. Az engedélyezés utáni teendők (átnézés 3.): a lezárt, engedélyezett
+    //    kérelmek nyitott tételei, a határidő nélküliek is. `hat`: a határidős
+    //    tétel (a munkaviszony-bejelentés), ha még nyitott; `napok`: hány nap van hátra.
+    let utoTeendok = [];
+    try {
+      utoTeendok = CaseRepo.all()
+        .map(c => ({ ugy: c, nyitott: (CaseRepo.teendok(c) || []).filter(t => !t.kesz) }))
+        .filter(x => x.nyitott.length)
+        .map(x => {
+          const hat = x.nyitott.find(t => t.hatarido) || null;
+          return Object.assign(x, { hat, napok: hat ? CaseRepo.daysLeft({ dueAt: hat.hatarido }, ma) : null });
+        })
+        .sort((a, b) => (a.napok ?? Infinity) - (b.napok ?? Infinity));
+    } catch { utoTeendok = []; }
+
     let szamok = { lejart: 0, surgos: 0, nyitott: 0 };
     try { szamok = CaseRepo.summary(ma); } catch { /* marad a nulla */ }
 
-    // A „Most” csoport: lejárt vagy ezen a héten lejáró nyitott ügyek
+    // A „Most” csoport: lejárt vagy ezen a héten lejáró nyitott ügyek. A hatóság
+    // csúszása nem a mi mulasztásunk: az csak a 4. blokkban szerepel (átnézés 21.).
     const surgosUgyek = ugyek
+      .filter(c => !CaseRepo.authorityDelay(c, ma))
       .map(c => ({ c, napok: CaseRepo.daysLeft(c, ma) }))
       .filter(x => ['lejart', 'het'].includes(surgosseg(x.napok)))
       .sort((a, b) => a.napok - b.napok);
@@ -207,12 +224,13 @@ const CasesDashboard = (() => {
       azonositoHiany,
       utkozes,
       vezetoNelkul,
+      utoTeendok,
       k2,
       ugyekSzama: ugyek.length,
       // Van-e egyáltalán teendő? Ebből lesz a „minden rendben" állapot.
       vanTeendo: !!(szamok.lejart || hianyzo.length || csuszas.length || utkozes.length ||
                     SURGETO_FAZIS.some(f => ablak[f].length) || hataridoNelkul.length ||
-                    Object.values(k2).some(l => l.length)),
+                    utoTeendok.length || Object.values(k2).some(l => l.length)),
     };
   }
 
@@ -222,13 +240,6 @@ const CasesDashboard = (() => {
 
   function nev(employeeId) {
     return ctx && ctx.dolgozoNeve ? ctx.dolgozoNeve(employeeId) : '';
-  }
-
-  function napSzoveg(n) {
-    if (n == null) return '';
-    if (n < 0)  return `${-n} napja lejárt`;
-    if (n === 0) return 'ma jár le';
-    return `${n} nap múlva`;
   }
 
   // ── Teendők lista (TERV-ux-d-asztali.md D3) ────────────────────────────────
@@ -257,8 +268,8 @@ const CasesDashboard = (() => {
 
   /** A csoportok sorrendje és címe: előbb ami ég, a végén a tájékoztató. */
   const CSOPORT = ['Ütköző számok', 'Lejárt határidő', 'Ezen a héten', 'K2-döntés — teendő',
-    'Indítható — a K2 jóváhagyta', 'Nincs még ügye', 'A hatóság csúszik', 'Benyújtási ablak',
-    'Azonosító hiányzik', 'Határidő nélkül', 'Vezető nélkül'];
+    'Indítható — a K2 jóváhagyta', 'Nincs még ügye', 'Engedélyezés utáni teendő', 'A hatóság csúszik',
+    'Benyújtási ablak', 'Azonosító hiányzik', 'Határidő nélkül', 'Vezető nélkül'];
 
   /**
    * Az áttekintő blokkjai egy listában (a Teendők nézet sorai). Tiszta: az
@@ -268,9 +279,14 @@ const CasesDashboard = (() => {
    *   fajta: ugy | uj | k2start | k2nr | k2nroff | vez; `ok`: miért van itt (az akta mondja)
    */
   function teendoLista(d) {
-    const out = [];
-    const tesz = (csop, x) => out.push(Object.assign({ csop, csopCim: CSOPORT[csop],
-      id: `${csop}:${x.caseId || x.empId}`, jobb: '', jobbCls: '', al: '' }, x));
+    const out = [], volt = new Map();
+    // Egy ügy egy csoporton belül is kétszer lehet (az EH-szám ÉS az iktatószám ütközik): a
+    // második sor azonosítója sorszámot kap, különben a nyílbillentyű körbe járna (átnézés 28.).
+    const tesz = (csop, x) => {
+      const id = `${csop}:${x.caseId || x.empId}`, n = (volt.get(id) || 0) + 1;
+      volt.set(id, n);
+      out.push(Object.assign({ csop, csopCim: CSOPORT[csop], id: n > 1 ? `${id}:${n}` : id, jobb: '', jobbCls: '', al: '' }, x));
+    };
     const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type);
     const dnap = a => `${a.dontes.rogzitette}, ${String(a.dontes.at).slice(0, 10)}`;
 
@@ -295,24 +311,29 @@ const CasesDashboard = (() => {
     for (const j of d.hianyzo) tesz(5, { fajta: 'uj', empId: j.employee.id, nev: nev(j.employee.id),
       jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, visMaior()), al: `Lejár: ${j.expiresAt}${sav(j.daysLeft)}`,
       ok: `Lejáró tartózkodási engedély, és még nincs meghosszabbítási ügye; a K2 sem döntött. A benyújtási ablak ${HORIZONT} nappal a lejárat előtt nyílik.` });
-    for (const t of d.csuszas) tesz(6, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
+    for (const { ugy: c, nyitott, hat, napok } of d.utoTeendok) tesz(6, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
+      jobb: napok != null ? napRovid(napok) : `${nyitott.length} teendő`, jobbCls: napCls(napok),
+      al: `${tip(c)} · ${nyitott.map(t => t.rovid).join(', ')}`,
+      ok: `Engedélyezve: ${String(c.closedAt).slice(0, 10)}; ${nyitott.length} teendő nyitott.` +
+        (hat ? ` Határidő: ${hat.hatarido} (${hat.rovid}).` : '') + ' A lenti listában pipálható.' });
+    for (const t of d.csuszas) tesz(7, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
       jobb: `${t.nap} napja`, jobbCls: 'late', al: tip(t.ugy),
       ok: `Letelt az ügyintézési határidő (${t.ugy.dueAt}), döntés viszont nincs — ${t.nap} napja csúszik. A hatóságot kell sürgetni.` });
     const FAZIS = { lekesve: ['lekésve', 'late'], siess: ['záródik', 'soon'], idealis: ['beadható', 'ok'] };
-    for (const f of ['lekesve', 'siess', 'idealis']) for (const t of d.ablak[f]) tesz(7, { fajta: 'ugy', caseId: t.ugy.id,
+    for (const f of ['lekesve', 'siess', 'idealis']) for (const t of d.ablak[f]) tesz(8, { fajta: 'ugy', caseId: t.ugy.id,
       nev: nev(t.ugy.employeeId), jobb: FAZIS[f][0], jobbCls: FAZIS[f][1], al: t.allapot.text, ok: t.allapot.text });
-    for (const t of d.azonositoHiany) tesz(8, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
+    for (const t of d.azonositoHiany) tesz(9, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
       al: `${t.megvan.length ? t.megvan.join(' · ') + ' — ' : ''}hiányzik: ${t.hianyzik.join(', ')}`,
       ok: 'Beadott ügy, amihez még nem jött meg a hatósági azonosító. ' + {
         'EH szám,iktatószám': 'Az EH szám a benyújtáskor, az iktatószám az OIF érkeztetésekor keletkezik.',
         'EH szám': 'Az EH szám a benyújtáskor keletkezik.',
         'iktatószám': 'Az iktatószám az OIF érkeztetésekor keletkezik.' }[t.hianyzik.join()] });
-    for (const c of d.hataridoNelkul) tesz(9, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
+    for (const c of d.hataridoNelkul) tesz(10, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
       al: `hiányzik: ${typeof CaseTypes !== 'undefined' ? CaseTypes.triggerLabel(c.type) || CaseTypes.label(c.type) : ''}`,
       ok: 'Se határideje, se benyújtási ablaka — sosem jelez magától. Add meg a kiváltó napot (Adatok szerkesztése).' });
     for (const e of d.vezetoNelkul) {
       const vez = typeof Leaders !== 'undefined' ? Leaders.leaderOf(e) : '';
-      tesz(10, { fajta: 'vez', empId: e.id, nev: nev(e.id), al: vez ? `„${vez}” — nem vezetői fiók` : 'nincs megadva',
+      tesz(11, { fajta: 'vez', empId: e.id, nev: nev(e.id), al: vez ? `„${vez}” — nem vezetői fiók` : 'nincs megadva',
         ok: 'Az ügyállását egyetlen vezető sem látja. Beállítás: Nyilvántartás → a sor → Közvetlen vezető…, vagy Beállítások → Vezetők és csapatok.' });
     }
     return out;

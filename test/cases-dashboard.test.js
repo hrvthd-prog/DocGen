@@ -369,7 +369,8 @@ function d(extra = {}) { return CasesDashboard.adatok(Object.assign({ ma: MA }, 
   await test('A lejárt és a sürgős ügy a megfelelő számlálóba kerül', async () => {
     await tisztaAllapot();
     const e = ujDolgozo();
-    CaseRepo.create({ employeeId: e.id, type: 'rp_hosszabbitas', dueAt: nap(-3) });
+    // Lejárt: a mi (bejelentési) határidőnk; a kérelem lejárt határideje a hatóság csúszása (átnézés 21.)
+    CaseRepo.create({ employeeId: e.id, type: 'szallashely_valtozas', dueAt: nap(-3) });
     CaseRepo.create({ employeeId: e.id, type: 'rp_elso',         dueAt: nap(7) });
     CaseRepo.create({ employeeId: e.id, type: 'letelepedes',     dueAt: nap(120) });
     const a = d();
@@ -464,6 +465,37 @@ function d(extra = {}) { return CasesDashboard.adatok(Object.assign({ ma: MA }, 
     const lej = l.find(x => x.csopCim === 'Lejárt határidő');
     assertEq([lej.fajta, lej.jobb, lej.jobbCls].join(','), 'ugy,2 napja lejárt,late');
     assertEq(new Set(l.map(x => x.id)).size, l.length, 'ismétlődő sorazonosító');
+  });
+  await test('a hatóság csúszása csak a saját csoportjában; a lejárt-csempe sem számolja (átnézés 21.)', async () => {
+    await tisztaAllapot();
+    const e = ujDolgozo();
+    CaseRepo.create({ employeeId: e.id, type: 'rp_elso', dueAt: nap(-3) });   // letelt a 70 nap, döntés nincs
+    const a = d();
+    const csop = CasesDashboard.teendoLista(a).map(x => x.csopCim);
+    assert(csop.includes('A hatóság csúszik') && !csop.includes('Lejárt határidő'), csop.join(' | '));
+    assertEq(a.szamok.lejart, 0, 'a csempe a hatóság csúszását is lejártnak számolta');
+  });
+  await test('az engedélyezés utáni nyitott teendők külön csoportban; a lejárt bejelentés piros (átnézés 3.)', async () => {
+    await tisztaAllapot();
+    const e = ujDolgozo();
+    const u = CaseRepo.create({ employeeId: e.id, type: 'rp_elso' });
+    CaseRepo.setStatus(u.id, 'lezarva', { outcome: 'megadva', occurredAt: nap(-10) });   // a bejelentés határideje: nap(-5)
+    const sor = () => CasesDashboard.teendoLista(d()).find(x => x.csopCim === 'Engedélyezés utáni teendő');
+    assertEq([sor().caseId, sor().jobb, sor().jobbCls].join(','), `${u.id},5 napja lejárt,late`);
+    assert(sor().al.includes('bejelentés, SAP-ticket, okmány, másolat, TAJ'), sor().al);
+    CaseRepo.setTeendo(u.id, 'bejelentes', true);   // a többi tételnek nincs határideje: marad, de nem piros
+    assertEq([sor().jobb, sor().jobbCls].join(','), '4 teendő,');
+  });
+  await test('ha az EH-szám és az iktatószám is ütközik, a sorazonosító akkor is egyedi (átnézés 28.)', async () => {
+    await tisztaAllapot();
+    const e = ujDolgozo({ expiration_of_rp: nap(200) });
+    const ugy = id => ({ id, employeeId: e.id, type: 'rp_hosszabbitas', openedAt: nap(-30), dueAt: nap(150),
+      status: 'elokeszites', events: [], ehNumber: 'EH12345678', fileNumber: '106-1-12345/2026-T' });
+    CaseRepo.useBackend(CaseRepo.createMemoryBackend({ version: 1, cases: [ugy('u1'), ugy('u2')] }));
+    await CaseRepo.load();
+    const l = CasesDashboard.teendoLista(d()).filter(x => x.csopCim === 'Ütköző számok');
+    assertEq(l.length, 4, l.map(x => x.al).join(' | '));
+    assertEq(new Set(l.map(x => x.id)).size, 4, 'ismétlődő sorazonosító');
   });
   await test('üres állapotban üres lista', async () => {
     await tisztaAllapot();
