@@ -562,9 +562,14 @@ const EhForms = (() => {
           note: 'az ügy kezdő napja (a munkaviszony megszűnése)' }
     : r);
 
+  /** A meg nem kezdés is a megszűnés EH-űrlapján megy (a felhasználó döntése, 2026-12-09). */
+  const MEG_NEM_KEZDES_ROWS = MEGSZUNES_ROWS.map(r => r.eh === 'fogalkoztataskezdete'
+    ? Object.assign({}, r, { note: 'az ügy kezdő napja (a munkaviszony meg nem kezdése)' }) : r);
+
   /** Ügytípus → saját EH-űrlap. Ami nincs itt, az kérelem: fő űrlap + betétlap. */
   const TIPUS_URLAP = { munkaviszony_bejelentes: BEJELENTES_ROWS,
-                        munkaviszony_kijelentes: MEGSZUNES_ROWS };
+                        munkaviszony_kijelentes: MEGSZUNES_ROWS,
+                        munkaviszony_meg_nem_kezdes: MEG_NEM_KEZDES_ROWS };
 
   // ── Lekérdezés ─────────────────────────────────────────────────────────────
 

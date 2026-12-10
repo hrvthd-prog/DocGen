@@ -1476,7 +1476,7 @@ const DocgenModule = (() => {
       ugyTipus = (nyitott.find(c => c.type === 'rp_hosszabbitas' || c.type === 'rp_elso') || {}).type || null;
     } catch { /* ügyek nélkül is generálható: akkor kérdez */ }
     const tipusSablonok = {};
-    for (const k of ['munkaviszony_kijelentes', 'szallashely_valtozas']) {
+    for (const k of ['munkaviszony_kijelentes', 'munkaviszony_meg_nem_kezdes', 'szallashely_valtozas']) {
       tipusSablonok[k] = (CaseTypes.byKey(k) || {}).templates || [];
     }
     return DocgenCelmappa.cel(root, {

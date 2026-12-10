@@ -99,6 +99,11 @@ async function main() {
     assertEq(C.szabaly('Szálláshely-bejelentő', { tipusSablonok, ma: '2026-10-29' }).ut.join('/'),
       '03_Bejelentesek/02_Szallashelyvaltozasok/2026.10');
   });
+  await test('a meg nem kezdés iratai is a megszűnés mappájába (2026-12-09)', async () => {
+    const tipusSablonok = { munkaviszony_meg_nem_kezdes: ['Nyilatkozat a munkaviszony meg nem kezdéséről'] };
+    assertEq(C.szabaly('Nyilatkozat a munkaviszony meg nem kezdéséről', { tipusSablonok }).ut.join('/'),
+      '03_Bejelentesek/01_Munkaviszony_megszunes');
+  });
   await test('új dolgozói mappa: hosszabbításnál a lejárat hónapja, kiadásnál név szerint', async () => {
     assertEq(C.ujDolgozoUt({ ugyTipus: 'rp_hosszabbitas', lejarat: '2026-12-14', nev: 'John Doe' }).join('/'),
       '01_Hosszabbitasok/2026.12/John Doe');

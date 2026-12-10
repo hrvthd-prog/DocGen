@@ -45,7 +45,8 @@ const DocgenKeret = (() => {
   const ROVID = {
     rp_elso: 'Kiadás', rp_hosszabbitas: 'Hosszabbítás', letelepedes: 'Letelepedés',
     szallashely_valtozas: 'Szálláshely', munkaviszony_bejelentes: 'Munkaviszony kezdete',
-    munkaviszony_kijelentes: 'Munkaviszony vége', adatvaltozas: 'Adatváltozás',
+    munkaviszony_kijelentes: 'Munkaviszony vége', munkaviszony_meg_nem_kezdes: 'Meg nem kezdés',
+    adatvaltozas: 'Adatváltozás',
     vendegmunkas: 'Vendégmunkás', nemzeti_kartya: 'Nemzeti Kártya', foglalkoztatasi: 'Foglalkoztatási',
     eu_kek_kartya: 'EU Kék Kártya', csaladi: 'Családi', '-': 'Nincs megadva',
   };

@@ -85,12 +85,22 @@ nem tudta végigvinni.
   neve” mondata tehát téves volt. Most csak megjegyzés került a `celFor`-ba, hogy ez szándékos.
   Mellékhatás: a „Melyik dolgozói mappába?” kérdés is ékezet nélkül írja a nevet („Hova kerüljön Demir Ayse
   irata?”).
+- **`v10.177` — külön ügytípus: munkaviszony meg nem kezdése (4. döntés):** `munkaviszony_meg_nem_kezdes`, a
+  Bejelentések közt („Munkaviszony meg nem kezdésének bejelentése”, oldalsávon „Meg nem kezdés”). A megszűnés
+  szabályai: 5 nap tájékoztató határidő a kezdő naptól („Munkaviszony meg nem kezdése”), nincs iktatószám, két
+  kimenetel. Az 5 nap a megszűnéséből jön, jogszabállyal nincs megerősítve. EH: a megszűnés űrlapja
+  (`MEG_NEM_KEZDES_ROWS`), csak a dátumsor megjegyzése más. Mappa: a típus sablonjai is a
+  `03_Bejelentesek\01_Munkaviszony_megszunes`-be (`celmappa.szabaly` + `celFor`). Saját sablonjai az
+  Ügytípus-sablonokban rendelhetők hozzá; a seedben üres. A kilépésnél felajánlott ügy marad a megszűnés.
 
-**Tesztek:** `node test/run-all.js` zöld (case-docs +3). Böngészőben (próbakörnyezet, `09_OIF_kerelmek`):
+**Tesztek:** `node test/run-all.js` zöld (case-docs +3, cases +1, eh-forms +1, celmappa +1). Böngészőben (próbakörnyezet, `09_OIF_kerelmek`):
 kitöltve elmentette (Demir Ayşe: kezdet 2027-03-16, vége 2028-03-16); hibás bérnél nem, üzenettel
 (Çelik Emre), a nyilvántartás változatlan. Új mappa: a kérdésben „Új mappa: 01_Hosszabbitasok\2027.03\Demir
 Ayse”, ezt választva így jött létre (a meglévő „Ayşe Demir” mellett, hasonlóként felajánlva), benne
-„Demir Ayse TAJ-igenylolap (NYT.53).pdf”.
+„Demir Ayse TAJ-igenylolap (NYT.53).pdf”. Meg nem kezdés: az „Új ügy” listájában a megszűnés után, a kezdő
+nap felirata jó; az ügy határideje a kezdő nap +5; az oldalsávon „Meg nem kezdés 1”; az EH-lap a megszűnésé,
+jogcímválasztó nélkül; a típushoz rendelt sablon („Munkáltatói igazolás”, csak memóriában) kérdés nélkül a
+`03_Bejelentesek\01_Munkaviszony_megszunes`-be került; az Ügytípus-sablonok ablakban választható.
 
 **Nyitott / következő:** merge a `main`-be a céges próba után, a felhasználó szavára.
 

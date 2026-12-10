@@ -50,7 +50,9 @@ const DocgenCelmappa = (() => {
    * `kesz`: aláírás nélkül kész PDF-nyomtatvány (02_Feltoltheto).
    */
   function szabaly(sablon, { tipusSablonok = {}, kesz = false, ma = '' } = {}) {
-    if ((tipusSablonok.munkaviszony_kijelentes || []).includes(sablon)) return { ut: [BEJ, MEGSZ] };
+    // A meg nem kezdés iratai is a megszűnés mappájába (a felhasználó döntése, 2026-12-09)
+    if (['munkaviszony_kijelentes', 'munkaviszony_meg_nem_kezdes']
+      .some(k => (tipusSablonok[k] || []).includes(sablon))) return { ut: [BEJ, MEGSZ] };
     if ((tipusSablonok.szallashely_valtozas || []).includes(sablon)) {
       return { ut: [BEJ, SZALL, honap(ma)] };
     }

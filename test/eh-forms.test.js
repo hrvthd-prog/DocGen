@@ -232,6 +232,19 @@ atest('a megszűnés saját űrlapot kap: a megkezdés rovatai, a dátum nem kö
   assert(/MEGSZŰNÉSE/.test(panelek) && !/MEGKEZDÉSE/.test(panelek), panelek);
 });
 
+// A felhasználó döntése (2026-12-09): külön ügytípus, de ugyanaz az EH-űrlap.
+atest('a meg nem kezdés a megszűnés űrlapját kapja, csak a dátum megjegyzése más', () => {
+  assert(EhForms.sajatUrlap('munkaviszony_meg_nem_kezdes'));
+  const NK = EhForms.rowsFor('munkaviszony_meg_nem_kezdes');
+  assertEq(NK.map(r => r.eh || r.panel).join(),
+    EhForms.rowsFor('munkaviszony_kijelentes').map(r => r.eh || r.panel).join());
+  const d = NK.find(r => r.eh === 'fogalkoztataskezdete');
+  assertEq(d.label, 'Foglalkoztatás megszűnése');
+  assertEq(d.fromCase, 'trigger');
+  assert(!d.req, 'az EH-n itt sem kötelező');
+  assert(/meg nem kezdése/.test(d.note), d.note);
+});
+
 atest('megszűnés: engedélyszám a nyilvántartásból, tartalék az iktatószám; dátum az ügyből', () => {
   sandbox.CaseRepo = {
     get: () => null,

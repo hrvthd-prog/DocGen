@@ -228,6 +228,20 @@ const SEED_CASE_TYPES = {
       templates: [],
     },
     {
+      // Külön típus saját sablonokkal, de ugyanaz az EH-űrlap és mappa, mint a
+      // megszűnésnél (a felhasználó döntése, 2026-12-09). Az 5 nap a megszűnéséből
+      // jön, jogszabállyal nincs megerősítve.
+      key: 'munkaviszony_meg_nem_kezdes',
+      kind: 'bejelentes',
+      label: { hu: 'Munkaviszony meg nem kezdésének bejelentése', en: 'Notification of employment not commenced' },
+      triggerLabel: 'Munkaviszony meg nem kezdése',
+      statuses: notificationStatuses(),
+      defaultDurationDays: 5,
+      deadlineKind: DEADLINE_KIND.ADVISORY,
+      noFileNumber: true,
+      templates: [],
+    },
+    {
       key: 'adatvaltozas',
       kind: 'bejelentes',
       label: { hu: 'Adatváltozás bejelentése', en: 'Notification of data change' },

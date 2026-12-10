@@ -1369,6 +1369,19 @@ atest('bejelentés: két kimenetel, ritka hiánypótlás, munkaviszonynál nincs
   assertEq(zaro.label, 'Technikailag lezárva (törölve)');
 });
 
+atest('a munkaviszony meg nem kezdése külön bejelentés, a megszűnés szabályaival (2026-12-09)', async () => {
+  await tisztaAllapot();
+  const t = CaseTypes.byKey('munkaviszony_meg_nem_kezdes');
+  assert(t, 'a seedben van');
+  assertEq(t.kind, 'bejelentes');
+  assertEq(t.label.hu, 'Munkaviszony meg nem kezdésének bejelentése');
+  assertEq(CaseTypes.hasFileNumber('munkaviszony_meg_nem_kezdes'), false);
+  assertEq(CaseTypes.isAdvisoryDeadline('munkaviszony_meg_nem_kezdes'), true);
+  assertEq(CaseTypes.suggestDueDate('munkaviszony_meg_nem_kezdes', '2026-08-10'),
+    CaseTypes.suggestDueDate('munkaviszony_kijelentes', '2026-08-10'));
+  assertEq(CaseTypes.outcomes('munkaviszony_meg_nem_kezdes').map(o => o.key).join(','), 'tudomasul_veve,torolve');
+});
+
 atest('lezárt ügy idővonala: nincs határidő, nincs benyújtási pont, a záró bejegyzés neve a kimenetel', async () => {
   await tisztaAllapot();
   const emp = ujDolgozo({ expiration_of_rp: '2026-12-31' });
