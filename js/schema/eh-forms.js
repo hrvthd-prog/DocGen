@@ -154,7 +154,7 @@ const EhForms = (() => {
     { panel: 'A kérelmező útlevelének adatai' },
     { eh: 'utlevelszama', label: 'útlevél száma', req: true, key: 'pp_number' },
     { eh: 'utleveltipus', label: 'útlevél típusa', req: true,
-      key: 'passport_type', list: 'a Szolgálati itt „Szolgálati Útlevél"' },
+      key: 'passport_type', list: 'a Szolgálati itt „Szolgálati Útlevél”' },
     { eh: 'utleveltipusegyeb', label: 'éspedig', manual: true },
     { eh: 'kiallitashelye', label: 'kiállításának helye', req: true,
       key: 'pp_issuance_place' },

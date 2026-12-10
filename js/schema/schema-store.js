@@ -528,19 +528,19 @@ const SchemaStore = (() => {
       const empty = v == null || String(v).trim() === '';
 
       if (f.required && empty) {
-        problems.push({ key: f.key, message: `A(z) „${f.label.hu}" mező kötelező.` });
+        problems.push({ key: f.key, message: `A(z) „${f.label.hu}” mező kötelező.` });
         continue;
       }
       if (empty) continue;
 
       if (f.type === 'enum' && !ValueCodec.canDecode(f, v)) {
-        problems.push({ key: f.key, message: `A(z) „${f.label.hu}" mező értéke ismeretlen: „${v}".` });
+        problems.push({ key: f.key, message: `A(z) „${f.label.hu}” mező értéke ismeretlen: „${v}”.` });
       }
       if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v).trim())) {
-        problems.push({ key: f.key, message: `A(z) „${f.label.hu}" mező dátumformátuma ÉÉÉÉ-HH-NN kell legyen.` });
+        problems.push({ key: f.key, message: `A(z) „${f.label.hu}” mező dátumformátuma ÉÉÉÉ-HH-NN kell legyen.` });
       }
       if (f.type === 'number' && isNaN(Number(String(v).replace(/\s/g, '').replace(',', '.')))) {
-        problems.push({ key: f.key, message: `A(z) „${f.label.hu}" mező értéke nem szám.` });
+        problems.push({ key: f.key, message: `A(z) „${f.label.hu}” mező értéke nem szám.` });
       }
     }
     return problems;
@@ -573,7 +573,7 @@ const SchemaStore = (() => {
       const en = ValueCodec.normalize(e.en);
 
       if (huOwner.has(hu)) {
-        problems.push(`Szótár: a(z) „${e.hu}" két angol alakhoz is tartozik: `
+        problems.push(`Szótár: a(z) „${e.hu}” két angol alakhoz is tartozik: `
           + `${dict[huOwner.get(hu)].en} / ${e.en} – a fordítás iránya esetleges.`);
       } else {
         huOwner.set(hu, i);
@@ -581,7 +581,7 @@ const SchemaStore = (() => {
       if (!enOwner.has(en)) enOwner.set(en, i);
 
       if (HU_BETU.test(e.en) && !HU_BETU.test(e.hu)) {
-        problems.push(`Szótár: a(z) „${e.en} = ${e.hu}" sor valószínűleg fordítva van `
+        problems.push(`Szótár: a(z) „${e.en} = ${e.hu}” sor valószínűleg fordítva van `
           + `– balra az ANGOL, jobbra a MAGYAR alak kell.`);
       }
     });
@@ -589,8 +589,8 @@ const SchemaStore = (() => {
     for (const [forma, i] of enOwner) {
       const j = huOwner.get(forma);
       if (j !== undefined && j !== i) {
-        problems.push(`Szótár: a(z) „${dict[i].en}" az egyik pár angol, a másik `
-          + `(„${dict[j].en} = ${dict[j].hu}") magyar oldalán is szerepel.`);
+        problems.push(`Szótár: a(z) „${dict[i].en}” az egyik pár angol, a másik `
+          + `(„${dict[j].en} = ${dict[j].hu}”) magyar oldalán is szerepel.`);
       }
     }
     return problems;
@@ -605,13 +605,13 @@ const SchemaStore = (() => {
       keys.add(f.key);
       if (f.type === 'enum') {
         for (const c of ValueCodec.findAmbiguities(f)) {
-          problems.push(`A(z) „${f.label.hu}" mezőben a(z) „${c.form}" írásmód két értékhez is tartozik: ${c.between.join(' / ')}`);
+          problems.push(`A(z) „${f.label.hu}” mezőben a(z) „${c.form}” írásmód két értékhez is tartozik: ${c.between.join(' / ')}`);
         }
       }
       if (f.type === 'computed') {
         for (const src of f.computed.from) {
           if (!s.fields.find(x => x.key === src)) {
-            problems.push(`A(z) „${f.label.hu}" számított mező ismeretlen mezőre hivatkozik: ${src}`);
+            problems.push(`A(z) „${f.label.hu}” számított mező ismeretlen mezőre hivatkozik: ${src}`);
           }
         }
       }
@@ -624,7 +624,7 @@ const SchemaStore = (() => {
         if (!t) continue;
         const n = norm(t);
         if (tagOwner.has(n) && tagOwner.get(n) !== f.key) {
-          problems.push(`A(z) „${t}" jelölő két mezőhöz is tartozik: ${tagOwner.get(n)} / ${f.key}`);
+          problems.push(`A(z) „${t}” jelölő két mezőhöz is tartozik: ${tagOwner.get(n)} / ${f.key}`);
         } else {
           tagOwner.set(n, f.key);
         }

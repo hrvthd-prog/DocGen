@@ -360,7 +360,7 @@ const XlsxWrite = (() => {
       ['This file contains personal data (passport, tax and social security number, bank account).', false],
       ['Send it back only to the requesting HR contact, and do not forward it to anyone else.', false],
       ['A fájl személyes és pénzügyi adatot tartalmaz – csak a bekérő HR-kapcsolattartónak küldd vissza.', false],
-      ['Columns marked "filled by HR" are not for you to complete. / A „filled by HR" rovatokat a HR tölti ki.', false],
+      ['Columns marked "filled by HR" are not for you to complete. / A „filled by HR” rovatokat a HR tölti ki.', false],
     ];
     szabalyok.forEach(([s, bold], i) => {
       const r = ws.getRow(4 + i);

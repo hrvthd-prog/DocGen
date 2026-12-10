@@ -73,7 +73,7 @@ const EmployeeRepo = (() => {
    */
   function makeCorruptError(filename, ok) {
     const e = new Error(
-      `A(z) „${filename}" adatfájl nem olvasható (${ok}). ` +
+      `A(z) „${filename}” adatfájl nem olvasható (${ok}). ` +
       'A tartalma megvan, csak sérült – NE módosíts semmit, amíg vissza nem állítottad ' +
       'egy biztonsági másolatból.');
     e.code = 'ADATFAJL_SERULT';
@@ -265,7 +265,7 @@ const EmployeeRepo = (() => {
     for (const idf of emp.identifiers || []) {
       const owner = index.get(identifierKey(idf.type, idf.value));
       if (owner && owner !== emp.id) {
-        problems.push(`A(z) „${idf.value}" azonosító már egy másik személyhez tartozik.`);
+        problems.push(`A(z) „${idf.value}” azonosító már egy másik személyhez tartozik.`);
       }
     }
 
@@ -539,7 +539,7 @@ const EmployeeRepo = (() => {
 
     const owner = findByIdentifier(idf.value, idf.type);
     if (owner && owner.id !== id) {
-      throw new Error(`A(z) „${idf.value}" azonosító már egy másik személyhez tartozik.`);
+      throw new Error(`A(z) „${idf.value}” azonosító már egy másik személyhez tartozik.`);
     }
 
     const before = Object.assign({}, emp.fields);

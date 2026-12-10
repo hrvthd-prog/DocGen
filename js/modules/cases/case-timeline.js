@@ -26,7 +26,7 @@ const CaseTimeline = (() => {
   const FAZIS_CIMKE = {
     korai:   'Még nem nyílt meg',
     idealis: 'Beadható',
-    siess:   'Sürgős',
+    siess:   'Záródik',   // mint a Teendőkben és a benyújtási szövegben (átnézés 34.)
     lekesve: 'Lekésve',
   };
 

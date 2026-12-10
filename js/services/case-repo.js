@@ -544,8 +544,11 @@ const CaseRepo = (() => {
 
     const szoveg = {
       korai:   () => `Még nem adható be – ${napokig(ablak.earliest)} nap múlva nyílik`,
-      idealis: () => `Beadható – a határidőig ${napokig(ablak.latest)} nap`,
-      siess:   () => `Határidőn túl, csak vis maior – még ${napokig(ablak.final)} nap, utána nem adható be`,
+      // „0 nap” helyett „ma”; a siess fázis neve mindenhol „záródik” (átnézés 34.)
+      idealis: () => napokig(ablak.latest) === 0 ? 'Beadható – ma van a határidő'
+        : `Beadható – a határidőig ${napokig(ablak.latest)} nap`,
+      siess:   () => `Záródik – határidőn túl, csak vis maior; ${napokig(ablak.final) === 0 ? 'ma az utolsó nap'
+        : `még ${napokig(ablak.final)} nap`}, utána nem adható be`,
       lekesve: () => `A benyújtási határidő ${-napokig(ablak.final)} napja lejárt`,
     }[fazis];
 
@@ -604,7 +607,7 @@ const CaseRepo = (() => {
     if (!c.type) gondok.push('Nincs megadva ügytípus.');
     else if (!CaseTypes.byKey(c.type)) gondok.push(`Ismeretlen ügytípus: ${c.type}.`);
     else if (!CaseTypes.statusesOf(c.type).some(s => s.key === c.status)) {
-      gondok.push(`A(z) „${c.status}" státusz nem tartozik ehhez az ügytípushoz.`);
+      gondok.push(`A(z) „${c.status}” státusz nem tartozik ehhez az ügytípushoz.`);
     }
     return gondok;
   }
@@ -864,7 +867,7 @@ const CaseRepo = (() => {
 
     const megengedett = CaseTypes.statusesOf(c.type).map(s => s.key);
     if (!megengedett.includes(status)) {
-      throw new Error(`A(z) „${status}" státusz nem tartozik ehhez az ügytípushoz.`);
+      throw new Error(`A(z) „${status}” státusz nem tartozik ehhez az ügytípushoz.`);
     }
 
     const zaro = CaseTypes.isTerminal(c.type, status);
@@ -971,7 +974,7 @@ const CaseRepo = (() => {
       }
       ujStatus = status === undefined ? e.status : String(status);
       if (!CaseTypes.statusesOf(c.type).some(s => s.key === ujStatus)) {
-        throw new Error(`A(z) „${ujStatus}" státusz nem tartozik ehhez az ügytípushoz.`);
+        throw new Error(`A(z) „${ujStatus}” státusz nem tartozik ehhez az ügytípushoz.`);
       }
       const zaro = CaseTypes.isTerminal(c.type, ujStatus);
       ujKimenetel = zaro ? ((outcome === undefined ? e.outcome : outcome) || null) : null;

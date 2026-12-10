@@ -69,7 +69,7 @@ const DocgenMerge = (() => {
           <span class="checklist-action-link" id="dg-chain-refresh">Ellenőrzés</span>
         </div>
         <div id="dg-chain-status" style="font-size:11.5px;line-height:1.5;color:var(--c-muted)">
-          Az „Ellenőrzés" megmutatja, hány DOCX-hez készült már PDF.
+          Az „Ellenőrzés” megmutatja, hány DOCX-hez készült már PDF.
         </div>
       </div>`;
   }

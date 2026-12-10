@@ -337,7 +337,6 @@ margin-bottom: var(--sp-2);
 .ld-dep.is-past { opacity: .55; }
 .ld-dep .btn { padding: 0 6px; }
 .ld-table td { vertical-align: top; }
-#al-table .cp-table-wrap { max-height: calc(100vh - 380px); }
 #tab-allapot.active { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
 .al-note { flex: none; margin: 0; padding: 8px 16px 12px; font-size: 12px; color: var(--c-label-2); border-top: 1px solid var(--c-sep); }
 

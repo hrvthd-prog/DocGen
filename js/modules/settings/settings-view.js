@@ -97,7 +97,7 @@ const SettingsModule = (() => {
                 Ez a szótár <b>globális</b>: minden <b>szabad szöveges</b> mezőre
                 egyszerre hat, és <b>az ÉRTÉK szövegére illeszkedik, nem mezőre</b>.
                 Ezért nem kell (és nem is lehet) megadni benne, melyik mezőre vagy
-                melyik jelölőre vonatkozik a pár — a „Serbia = Szerbia" mindenhol
+                melyik jelölőre vonatkozik a pár — a „Serbia = Szerbia” mindenhol
                 ugyanazt jelenti. A <b>választható (enum)</b> mezőket nem érinti:
                 azoknak saját értéklistájuk van a sémában.
               </p>
@@ -831,7 +831,7 @@ const SettingsModule = (() => {
         </div>
         <div class="ws-card-body">
           <p class="sv-intro">
-            Az EH „Az okmány átvétele" panelján minden kérelemnél ez az e-mail cím
+            Az EH „Az okmány átvétele” panelján minden kérelemnél ez az e-mail cím
             és telefonszám megy fel: az ügyintézőé, nem a munkavállalóé. Az Ügyek
             fül kitöltés-segédje innen veszi a másolható értéket.
           </p>
@@ -1220,7 +1220,7 @@ const SettingsModule = (() => {
           <div class="sv-wide" id="fd-enum-wrap" style="display:${f && f.type === 'enum' ? '' : 'none'}">
             <span class="ef-label">Választható értékek</span>
             <p class="ef-hint">
-              Az „elfogadott írásmódok" azt sorolja, ahogyan az érték egy importált
+              Az „elfogadott írásmódok” azt sorolja, ahogyan az érték egy importált
               táblázatban szerepelhet – így a magyar és az angol változat is felismerhető.
             </p>
             <div id="fd-enum-list"></div>
@@ -1234,7 +1234,7 @@ const SettingsModule = (() => {
               <span class="ef-label">Szabály — melyik kimenethez mely értékek tartoznak</span>
               <p class="ef-hint">
                 Balra a KIMENET (ez kerül a dokumentumba, a szótáron át magyarul),
-                jobbra a(z) „${escHtml(forrasCimke(f))}" elfogadott értékei vesszővel.
+                jobbra a(z) „${escHtml(forrasCimke(f))}” elfogadott értékei vesszővel.
                 Írj be minden alakot, ahogyan érkezhet — országnevet és melléknevet,
                 magyarul és angolul is (Ukrajna, ukrán, Ukraine, Ukrainian):
                 az illesztés nem tippel, csak azt ismeri fel, ami itt szerepel.
@@ -1535,7 +1535,7 @@ const SettingsModule = (() => {
         })), 'enumChanged', 'A meglévő magyar/angol fordítások és írásmódok megmaradnak.')}
         ${szakasz('Megváltozott angol címke', d.labelChanged.map(l => ({
           key: l.key,
-          html: `<b>${escHtml(l.label)}</b>: „${escHtml(l.from)}" → „${escHtml(l.to)}"`,
+          html: `<b>${escHtml(l.label)}</b>: „${escHtml(l.from)}” → „${escHtml(l.to)}”`,
         })), 'labelChanged')}
         ${szakasz('A fájlból hiányzó mező', d.removed.map(r => ({
           key: r.key,

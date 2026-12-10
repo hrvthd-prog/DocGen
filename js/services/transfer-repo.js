@@ -458,7 +458,7 @@ const TransferRepo = (() => {
 
     const az = txt(row.identifier).toUpperCase();
     if (!az) hibak.push('az azonosító hiányzik');
-    else if (!ID_RE.test(az)) hibak.push(`a(z) „${az}" azonosító nem EH######## vagy 106-#-#####/####-T alakú`);
+    else if (!ID_RE.test(az)) hibak.push(`a(z) „${az}” azonosító nem EH######## vagy 106-#-#####/####-T alakú`);
 
     if (!AMOUNTS.includes(Number(row.amount))) {
       hibak.push(`az összeg csak ${AMOUNTS.map(a => a.toLocaleString('hu-HU')).join(' vagy ')} Ft lehet`);

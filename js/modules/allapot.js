@@ -345,7 +345,7 @@ const AllapotModule = (() => {
     if (!dirHandle) throw new Error('Nincs beállított adatmappa.');
     const perVezeto = kivonatSorok();
     if (!perVezeto.size) {
-      throw new Error('Egyetlen dolgozónál sincs kitöltve a „Közvetlen vezető" mező — '
+      throw new Error('Egyetlen dolgozónál sincs kitöltve a „Közvetlen vezető” mező — '
                     + 'nincs kinek kivonatot írni.');
     }
     const dir = await FsService.getSubDir(dirHandle, KIVONAT_DIR, true);

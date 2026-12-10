@@ -58,14 +58,14 @@ const XlsxRead = (() => {
           if (id === null) {
             // Nem dobjuk el: bekerül nyersen, de jelezzük
             fields[field.key] = nyers;
-            gondok.push(`„${field.label.hu}": ismeretlen érték – ${nyers}`);
+            gondok.push(`„${field.label.hu}”: ismeretlen érték – ${nyers}`);
           } else {
             fields[field.key] = id;
           }
         } else if (field.type === 'date') {
           const iso = serialToIso(ws, r, c) || toIsoDate(nyers);
           fields[field.key] = iso || nyers;
-          if (!iso) gondok.push(`„${field.label.hu}": nem értelmezhető dátum – ${nyers}`);
+          if (!iso) gondok.push(`„${field.label.hu}”: nem értelmezhető dátum – ${nyers}`);
         } else {
           fields[field.key] = nyers;
         }

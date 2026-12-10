@@ -640,7 +640,6 @@ body:has(#tab-docgen.active) #toast-container { bottom: 68px; }
 .dg-tpl-more:hover { border-color: var(--c-field); color: var(--c-ink); }
 
 /* ── Beállítások: jogrács-csoportok (A5c) ── */
-#tab-settings .workspace { flex-direction: column; }
 .jog-csoport th { text-align: left; background: var(--c-page); font-weight: var(--fw-strong); padding-top: var(--sp-3); }
 
 /* ══ D8: Beállítások — bal szakaszlista, jobbra egy szakasz csoportosított sorokkal ══ */

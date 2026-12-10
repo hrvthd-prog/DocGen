@@ -527,14 +527,17 @@ const CasesModule = (() => {
     const emp = EmployeeRepo.get(x.empId);
     const lejar = emp ? (emp.fields || {}).expiration_of_rp : '';
     const FO = { uj: 'Ügy megnyitása…', k2start: 'Ügy megnyitása…', k2nr: 'Átvétel: nem hosszabbítjuk', k2nroff: 'A jelölés visszavétele' };
-    const fo = irhat() && FO[x.fajta] ? `<button class="btn btn-primary" type="button" data-fo="${x.fajta}" title="Ctrl+Enter">${FO[x.fajta]}</button>` : '';
+    // A „nem hosszabbítjuk” jelölés a nyilvántartásba ír, nem ügyet nyit (átnézés 29.)
+    const nyilv = x.fajta === 'k2nr' || x.fajta === 'k2nroff';
+    const szabad = nyilv ? jog('registry.write') : irhat();
+    const fo = szabad && FO[x.fajta] ? `<button class="btn btn-primary" type="button" data-fo="${x.fajta}" title="Ctrl+Enter">${FO[x.fajta]}</button>` : '';
     return fej(DocgenKeret.monogram(x.nev), x.nev, escHtml(x.csopCim), emp ? x.empId : null) +
       `<div style="height:18px"></div>
        <div class="note-box">${escHtml(x.ok)}</div>
        <div class="group">${kv('Teendő', escHtml(x.al))}${lejar ? kv('Engedély lejár', escHtml(lejar)) : ''}
          ${['uj', 'k2start'].includes(x.fajta) ? kv('Ügytípus', escHtml(CaseTypes.label('rp_hosszabbitas'))) : ''}</div>
        <div class="acts">${fo}${emp ? '<button class="btn" type="button" data-emp-adatlap>Adatlap</button>' : ''}</div>
-       ${!irhat() && FO[x.fajta] ? '<p class="hint" style="margin-top:-14px">A művelethez ügyírási jog kell.</p>' : ''}`;
+       ${!szabad && FO[x.fajta] ? `<p class="hint" style="margin-top:-14px">A művelethez ${nyilv ? 'nyilvántartás-írási' : 'ügyírási'} jog kell.</p>` : ''}`;
   }
 
   /** Tömeges ügyek: a köteg aktája. */
@@ -603,7 +606,7 @@ const CasesModule = (() => {
       body: `
         <p style="font-size:13px;margin-bottom:10px">
           Biztosan véglegesen törlöd <b>${escHtml(nev)}</b>
-          „${escHtml(CaseTypes.title(c))}" ügyét?
+          „${escHtml(CaseTypes.title(c))}” ügyét?
         </p>
         <ul class="sv-warn-list">
           <li><b>${db}</b> idővonal-bejegyzés elvész — köztük a rögzített

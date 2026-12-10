@@ -325,7 +325,7 @@ const CaseEh = (() => {
       inp.addEventListener('dblclick', () => nyit(inp));
     });
 
-    figyelAblakvaltast(wrap);
+    figyelAblakvaltast();
   }
 
   function kezelBillentyu(e, inp, ugy, emp) {
@@ -417,9 +417,12 @@ const CaseEh = (() => {
    * Alt+Tab után a böngésző általában megőrzi a fókuszt, de nem mindig (egy
    * közbejött újrarajzolás elejti). Ilyenkor a semmibe nyomnál egy Entert.
    */
-  function figyelAblakvaltast(wrap) {
-    if (wrap.dataset.fokuszFigyelo) return;
-    wrap.dataset.fokuszFigyelo = '1';
+  let ablakFigyelo = false;
+  function figyelAblakvaltast() {
+    // Egyszer, modulszinten: a jelző eddig a minden rajzoláskor újraépülő
+    // elemen ült, így minden rajzolás új figyelőt adott (átnézés 27.)
+    if (ablakFigyelo) return;
+    ablakFigyelo = true;
     window.addEventListener('focus', () => {
       if (!state.fokusz) return;
       if (document.activeElement && document.activeElement !== document.body) return;

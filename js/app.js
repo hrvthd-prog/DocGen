@@ -748,7 +748,7 @@ function applyRole() {
     bar.hidden = !Auth.isProba();
     bar.innerHTML = '<b>Próba mód</b> — nincs beállított adatmappa: a munka nem a '
       + 'közös adatra megy, és nincs jogosultsági szint. A generált iratok '
-      + '„proba" jelzést kapnak.';
+      + '„proba” jelzést kapnak.';
   }
 
   // Egyszerű vagy szakértő felület: a szakértői vezérlők `expert-only` osztályt kapnak
