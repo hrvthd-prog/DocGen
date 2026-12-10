@@ -96,6 +96,9 @@ const HosszabbitasModule = (() => {
   // kapcsoló (alap: Hosszabbít), a mezők, Rögzítés — utána a következő dolgozó jön.
   let mod = 'var';                         // var | dontes | minoseg | naplo
   const sel = { var: null, dontes: null };
+  // A döntés-űrlap félkész értékei dolgozónként: az újrarajzolás (ablakváltás, adatváltozás) ne állítsa
+  // vissza „Hosszabbít”-ra és üres indoklásra — abból rossz döntés kerülhetne a naplóba (átnézés 1.).
+  const piszkozat = new Map();
   let kereses = '';                        // a lista keresője (név, K2)
   let nyitva = false;                      // keskeny ablakban az akta látszik
 
@@ -170,8 +173,7 @@ const HosszabbitasModule = (() => {
       const varo = Hosszabbitas.dontesreVar(f, ma);
       const tart = savTart();
       sorok = varo.map(a => ({ id: a.emp.id, a, csop: `${Hosszabbitas.savLabel(a.sav)} · ${tart[a.sav] || ''} nap`, gc: `sav-${a.sav}`,
-        t: Hosszabbitas.nev(a.emp), r: a.napok < 0 ? `${-a.napok} napja lejárt` : `${a.napok} nap`,
-        rc: a.napok < 0 ? 'late' : a.napok <= 44 ? 'soon' : '',
+        t: Hosszabbitas.nev(a.emp), r: napSzoveg(a.napok, true), rc: napCls(a.napok),
         s: escHtml([`Lejár: ${a.lejarat}`, `K2: ${Hosszabbitas.k2Of(a.emp) || '—'}`, ...jelzesek(a)].join(' · ')) }));
       al = `${varo.length} döntésre vár`;
     } else {
@@ -254,6 +256,15 @@ const HosszabbitasModule = (() => {
     return `<div class="kv"><label class="lab" for="${id}">${cim}</label>${input}</div>`;
   }
 
+  /** A lejáratig hátralévő napok szövege; `rovid`: a lista jobb oldalára (mint a Teendőkön). */
+  function napSzoveg(n, rovid = false) {
+    if (n < 0) return `${-n} napja lejárt`;
+    if (n === 0) return rovid ? 'ma' : 'ma jár le';
+    return rovid ? `${n} nap` : `${n} nap múlva lejár`;
+  }
+  /** Piros, ha lejárt; sárga, ha már csak vis maiorral adható be (a beállított sávhatár alatt). */
+  const napCls = n => n < 0 ? 'late' : n < Hosszabbitas.hatarok().utolso ? 'soon' : '';
+
   function varAktaHtml(a) {
     const emp = a.emp;
     const mn = Hosszabbitas.minoseg(fiok(), emp);
@@ -262,8 +273,8 @@ const HosszabbitasModule = (() => {
     const nezet = !!(Auth.viewingAs && Auth.viewingAs());
     const j = jelzesek(a);
     return aktaFej(emp, escHtml(`Tartózkodási engedély · törzsszám: ${Hosszabbitas.torzsszam(emp) || '—'}`)) +
-      `<div class="due ${a.napok < 0 ? 'late' : a.napok <= 44 ? 'soon' : ''}" style="margin-top:16px"><svg class="i"><use href="#i-${a.napok < 0 ? 'alert' : 'clock'}"/></svg>
-        <b>${a.napok < 0 ? `${-a.napok} napja lejárt` : `${a.napok} nap múlva lejár`}</b>· ${escHtml(a.lejarat)} · ${escHtml(Hosszabbitas.savLabel(a.sav))}</div>
+      `<div class="due ${napCls(a.napok)}" style="margin-top:16px"><svg class="i"><use href="#i-${a.napok < 0 ? 'alert' : 'clock'}"/></svg>
+        <b>${napSzoveg(a.napok)}</b>· ${escHtml(a.lejarat)} · ${escHtml(Hosszabbitas.savLabel(a.sav))}</div>
       <div style="height:18px"></div>
       ${j.length ? `<div class="note-box warn">${escHtml(j.join(' · '))}</div>` : ''}
       <div class="grp-t"><span>Felelősök</span></div>
@@ -327,6 +338,17 @@ const HosszabbitasModule = (() => {
     q('[data-hs-jegyzet]')?.addEventListener('click', () => emp && jegyzetAblak(emp.id));
     q('[data-hs-modosit]')?.addEventListener('click', () => emp && dontesAblak(emp.id));
     q('[data-fo]')?.addEventListener('click', () => emp && dontesAktabol(emp.id));
+    // A félkész döntés visszatöltése és őrzése (a csoport minden rajzoláskor új elem: nincs halmozódó figyelő)
+    const grp = q('#hs-d-igen')?.closest('.group');
+    if (!grp || !emp) return;
+    const mezok = [...grp.querySelectorAll('input, select, textarea')];
+    const kulcs = el => el.type === 'radio' ? `${el.name}=${el.value}` : el.id;
+    const pipa = el => el.type === 'radio' || el.type === 'checkbox';
+    const p = piszkozat.get(emp.id);
+    if (p) for (const el of mezok) if (kulcs(el) in p) el[pipa(el) ? 'checked' : 'value'] = p[kulcs(el)];
+    const ment = () => piszkozat.set(emp.id, Object.fromEntries(mezok.map(el => [kulcs(el), pipa(el) ? el.checked : el.value])));
+    grp.addEventListener('input', ment);
+    grp.addEventListener('change', ment);
   }
 
   /** Rögzítés az aktából; siker után a lista következő dolgozója nyílik. */
@@ -346,6 +368,7 @@ const HosszabbitasModule = (() => {
     gomb.disabled = true;
     try {
       const ev = await Hosszabbitas.dont(iro(), empId, { dontes: valasz.value, mezok, forras });
+      piszkozat.delete(empId);
       sel.var = kov;
       rogzitveHud(ev, `Rögzítve: ${Hosszabbitas.nev(EmployeeRepo.get(empId))} — ${DONT[valasz.value]}`,
         { open: { label: 'Előzmény', fn: () => elozmeny(empId) } });
@@ -563,7 +586,7 @@ const HosszabbitasModule = (() => {
     return `
       <div class="hs-fej hs-sav--${a.sav || 'tajekoztato'}">
         <div><b>${escHtml(Hosszabbitas.nev(emp))}</b> · törzsszám: ${escHtml(Hosszabbitas.torzsszam(emp) || '—')}</div>
-        <div>Lejárat: <b>${escHtml(a.lejarat || '—')}</b> · ${a.napok == null ? '' : `${a.napok} nap`}
+        <div>Lejárat: <b>${escHtml(a.lejarat || '—')}</b> · ${a.napok == null ? '' : napSzoveg(a.napok)}
           · <b>${escHtml(Hosszabbitas.savLabel(a.sav) || 'a listán túl')}</b></div>
         <div>K2: ${escHtml(Hosszabbitas.k2Of(emp) || '—')} · Közvetlen vezető: ${escHtml(Hosszabbitas.vezetoOf(emp) || '—')}</div>
       </div>`;
@@ -680,7 +703,7 @@ const HosszabbitasModule = (() => {
         <td>${e.dontes ? `<b>${DONT[e.dontes]}</b>${e.elozo ? ` <span class="muted">(volt: ${DONT[e.elozo]})</span>` : ''}` : ''}
           ${e.szoveg ? escHtml(e.szoveg) : ''}${(e.mezok || {}).indoklas ? `<div class="muted">Indoklás: ${escHtml(e.mezok.indoklas)}</div>` : ''}</td>
         <td>${escHtml(kiRogzitette(e) || e.rogzitette || '')}</td>
-        <td>${escHtml(e.lejarat || '')}${e.napok != null ? ` · ${e.napok} nap` : ''}${e.sav ? ` · ${escHtml(Hosszabbitas.savLabel(e.sav))}` : ''}</td>
+        <td>${escHtml(e.lejarat || '')}${e.napok != null ? ` · ${napSzoveg(e.napok, true)}` : ''}${e.sav ? ` · ${escHtml(Hosszabbitas.savLabel(e.sav))}` : ''}</td>
         <td>${Hosszabbitas.nyugtazando(e) ? (Hosszabbitas.nyugtazva(e.id)
           ? `nyugtázta: ${escHtml(Hosszabbitas.nyugtazva(e.id).rogzitette)}`
           : nyugtazhat ? `<button class="btn btn-sm btn-primary" data-hs-nyugta="${escHtml(e.id)}">Tudomásul vettem</button>` : 'nyugtázásra vár')

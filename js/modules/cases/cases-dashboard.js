@@ -252,6 +252,8 @@ const CasesDashboard = (() => {
     return n === 0 ? 'ma' : `${n} nap`;
   }
   const napCls = (n, kozel = 7) => n == null ? '' : n < 0 ? 'late' : n <= kozel ? 'soon' : '';
+  /** Ez alatt a lejáró engedély már csak vis maiorral adható be (a benyújtási ablak a típusból). */
+  const visMaior = () => { try { return Hosszabbitas.hatarok().utolso - 1; } catch { return 44; } };
 
   /** A csoportok sorrendje és címe: előbb ami ég, a végén a tájékoztató. */
   const CSOPORT = ['Ütköző számok', 'Lejárt határidő', 'Ezen a héten', 'K2-döntés — teendő',
@@ -286,12 +288,12 @@ const CasesDashboard = (() => {
       al: `Nem hosszabbít (${dnap(a)})`,
       ok: 'A K2 nem hosszabbít. A „nem hosszabbítjuk” jelölés veszi át (innen indulnak a kilépés teendői); a K2 nem ír a nyilvántartásba, ezért ez a te kattintásod.' });
     for (const a of d.k2.indithato) tesz(4, { fajta: 'k2start', empId: a.emp.id, nev: nev(a.emp.id),
-      jobb: napRovid(a.napok), jobbCls: napCls(a.napok, 44), al: `Jóváhagyta: ${dnap(a)}`,
+      jobb: napRovid(a.napok), jobbCls: napCls(a.napok, visMaior()), al: `Jóváhagyta: ${dnap(a)}`,
       ok: 'A K2 a hosszabbítás mellett döntött, ügy még nincs. Az ügy a döntésre hivatkozva nyílik.' });
     const sav = n => (typeof Hosszabbitas !== 'undefined' && Hosszabbitas.sav(n))
       ? ` · ${Hosszabbitas.savLabel(Hosszabbitas.sav(n))}` : '';
     for (const j of d.hianyzo) tesz(5, { fajta: 'uj', empId: j.employee.id, nev: nev(j.employee.id),
-      jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, 44), al: `Lejár: ${j.expiresAt}${sav(j.daysLeft)}`,
+      jobb: napRovid(j.daysLeft), jobbCls: napCls(j.daysLeft, visMaior()), al: `Lejár: ${j.expiresAt}${sav(j.daysLeft)}`,
       ok: `Lejáró tartózkodási engedély, és még nincs meghosszabbítási ügye; a K2 sem döntött. A benyújtási ablak ${HORIZONT} nappal a lejárat előtt nyílik.` });
     for (const t of d.csuszas) tesz(6, { fajta: 'ugy', caseId: t.ugy.id, nev: nev(t.ugy.employeeId),
       jobb: `${t.nap} napja`, jobbCls: 'late', al: tip(t.ugy),
