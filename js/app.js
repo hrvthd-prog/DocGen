@@ -71,13 +71,14 @@ function navSzakaszok() {
   return DocgenKeret.lathatoNav({ lathatoTab: visibleTabs(), can: a => Auth.can(a), tipusok });
 }
 
-/** Számláló az elem mellett; `alert`: van lejárt tétel (piros). */
+/** Számláló az elem mellett; `alert`: van lejárt tétel (piros), `cim`: a súgója (mit számol). */
 function navSzam(e) {
   const safe = fn => { try { return fn(); } catch { return { n: 0 }; } };
   return safe(() => {
     switch (e.id) {
       // Ugyanaz a lista, amit a Teendők mutat; piros, ha van köztük lejárt
-      case 'teendok':  { const l = CasesDashboard.teendoLista(CasesDashboard.adatok()); return { n: l.length, alert: l.some(x => x.jobbCls === 'late') }; }
+      case 'teendok':  { const l = CasesDashboard.teendoLista(CasesDashboard.adatok()), late = l.filter(x => x.jobbCls === 'late').length;
+                         return { n: l.length, alert: late > 0, cim: `${l.length} teendő, ebből ${late} lejárt` }; }
       case 'ugyek':    return { n: CaseRepo.summary().nyitott };
       case 'tomeges':  return { n: BulkCase.kotegek().filter(k => k.nyitott).length };
       case 'atutal':   return { n: CasesModule.atutalasDb() };
@@ -113,11 +114,11 @@ function rajzNav() {
     // R16: a cél-alelemek csak a kinyitott (aktív) típus alatt látszanak
     const nyitott = el && (el.szulo || el.id);
     nav.innerHTML = sz.map(s => `<h3>${escHtml(s.szakasz)}</h3>` + s.elemek.filter(e => !e.szulo || e.szulo === nyitott).map(e => {
-      const { n, alert } = navSzam(e);
+      const { n, alert, cim } = navSzam(e);
       return `<button type="button" class="nav-i${e.szulo ? ' nav-al' : ''}" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}${
         e.teljes ? ` title="${escHtml(e.teljes)}"` : ''}${e.kinyithato ? ` aria-expanded="${e.id === nyitott}"` : ''}>
         ${e.ikon ? `<svg class="i"><use href="#i-${e.ikon}"/></svg>` : ''}<span>${escHtml(e.cim)}</span>
-        <span class="c${alert ? ' alert' : ''}"${alert ? ` title="${n} lejárt határidejű ügy"` : ''}>${n || ''}</span></button>`;
+        <span class="c${alert ? ' alert' : ''}"${alert && cim ? ` title="${escHtml(cim)}"` : ''}>${n || ''}</span></button>`;
     }).join('')).join('');
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
     const g = document.getElementById('nav-beall');

@@ -835,7 +835,8 @@ const HosszabbitasModule = (() => {
   function varDb() {
     if (!lathat()) return { n: 0 };
     const v = safe(() => Hosszabbitas.dontesreVar(fiok(), Auth.today()), []) || [];
-    return { n: v.length, alert: v.some(a => a.sav === 'lejart') };
+    const lejart = v.filter(a => a.sav === 'lejart').length;
+    return { n: v.length, alert: lejart > 0, cim: `${v.length} dolgozó vár döntésre, ebből ${lejart} engedélye már lejárt` };
   }
 
   /** Az Iratok-lap kontextusa (D5): az aktában látszó dolgozó. */
