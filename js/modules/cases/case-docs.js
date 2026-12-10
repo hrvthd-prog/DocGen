@@ -227,11 +227,32 @@ const CaseDocs = (() => {
     return typeof Auth === 'undefined' || (Auth.can('registry.write') && Auth.canWriteGroup('foglalkoztatas'));
   }
 
-  /** Generálható-e a sor: hosszabbításnál a három adat rendben (vagy a gyanús megerősítve). */
-  function sorRendben(s) {
-    if (!hosszKell(s)) return true;
-    const { hibak, figyelem } = hosszEllenoriz(s.adat, CaseTypes.isoDate(new Date()));
+  /** A három adat rendben: hibátlan, és ha gyanús, a felhasználó megerősítette. */
+  function adatRendben(s, ma = CaseTypes.isoDate(new Date())) {
+    const { hibak, figyelem } = hosszEllenoriz(s.adat, ma);
     return !Object.keys(hibak).length && (!Object.keys(figyelem).length || s.ellenorizve);
+  }
+
+  /** Generálható-e a sor: ha kell a hosszabbítás adata, az rendben van. */
+  function sorRendben(s) {
+    return !hosszKell(s) || adatRendben(s);
+  }
+
+  /** Hozzányúlt-e a felhasználó a sor adataihoz (a nyitáskori `kezdo` értékekhez képest)? */
+  const kitoltve = s => HOSSZ_MEZOK.some(m => s.adat[m.key] !== s.kezdo[m.key]);
+
+  /**
+   * Mit ír a sorból a nyilvántartásba a generálás: a tárolttól (`eredeti`) eltérő mezőket.
+   * Kötelező sornál mindig — a generálás gombja addig tilt, amíg nincs rendben. A nem
+   * kötelező sor is mentődik, ha kitöltötték és rendben van; hibásat nem írunk be
+   * (a felhasználó döntése, 2026-12-09). → { valtozas } | { hibas: true } | null
+   */
+  function mentendo(s, kell, ma) {
+    if (!kell && !kitoltve(s)) return null;
+    if (!kell && !adatRendben(s, ma)) return { hibas: true };
+    const valtozas = {};
+    for (const m of HOSSZ_MEZOK) if (s.adat[m.key] !== s.eredeti[m.key]) valtozas[m.key] = s.adat[m.key];
+    return Object.keys(valtozas).length ? { valtozas } : null;
   }
 
   /**
@@ -260,15 +281,22 @@ const CaseDocs = (() => {
   }
 
   function hosszAllapotHtml(s, i) {
-    if (!hosszKell(s)) return '<div class="bk-hint">A kijelölt iratok nem használják ezeket az adatokat — most nem kötelező.</div>';
+    const kell = hosszKell(s);
+    if (!kell && !kitoltve(s)) {
+      return `<div class="bk-hint">A kijelölt iratok nem használják ezeket az adatokat — most nem kötelező.${
+        adatIrhato() ? ' Ha kitöltöd, generáláskor elmentem.' : ''}</div>`;
+    }
+    // A kitöltött, nem kötelező sor ugyanúgy ellenőrződik, csak a generálást nem állítja meg
+    const nemKell = kell ? '' : '<div class="bk-hint">Nem kötelező: generáláskor elmentem, ha rendben van — hibásan nem.</div>';
     const { hibak, figyelem } = hosszEllenoriz(s.adat, CaseTypes.isoDate(new Date()));
     const h = Object.values(hibak), f = Object.values(figyelem);
-    if (!h.length && !f.length) return '<div class="bk-ok">✓ Az adatok rendben.</div>';
+    if (!h.length && !f.length) return '<div class="bk-ok">✓ Az adatok rendben.</div>' + nemKell;
     return h.map(x => `<div class="bk-err">${escHtml(x)}</div>`).join('')
       + (h.length || !f.length ? '' : `<div class="bk-warn">${f.map(escHtml).join('<br>')}
           <label class="check-row"><input type="checkbox" data-cd-ok="${i}" ${s.ellenorizve ? 'checked' : ''}>
             <span>Ellenőriztem, ez a mostani adat</span></label></div>`)
-      + (h.length && !adatIrhato() ? '<div class="bk-hint">A mostani szint nem írhatja ezeket a mezőket.</div>' : '');
+      + (h.length && !adatIrhato() ? '<div class="bk-hint">A mostani szint nem írhatja ezeket a mezőket.</div>' : '')
+      + nemKell;
   }
 
   const ftOf = v => `${Number(String(v).replace(/\s/g, '').replace(',', '.')).toLocaleString('hu-HU')} Ft`;
@@ -357,7 +385,7 @@ const CaseDocs = (() => {
     if (!st.sorok) {
       st.sorok = terv(st.caseIds, elerheto).map(s => Object.assign(s, {
         jelolt: new Set(st.csak ? s.sablonok.filter(n => st.csak.includes(n)) : s.sablonok), plusz: [],
-        eredeti: Object.assign({}, s.tarolt), ellenorizve: false, berValtozott: false,
+        eredeti: Object.assign({}, s.tarolt), kezdo: Object.assign({}, s.adat), ellenorizve: false, berValtozott: false,
       }));
     }
     const kimenet = DocgenModule.outputDirName();
@@ -490,17 +518,16 @@ const CaseDocs = (() => {
 
   /** A megváltozott hosszabbítási adatok mentése (`source: 'hosszabbitas'`) + visszaolvasás. */
   async function hosszMentes() {
-    const irt = [];
+    const irt = [], kimarad = [];
+    const ma = CaseTypes.isoDate(new Date());
     for (const s of st.sorok) {
-      // ponytail: a nem kötelező sor adatát nem mentjük — ellenőrzés nélkül nem írunk
-      // a nyilvántartásba. Ha mégis kell: hosszEllenoriz hibamentessége esetén menteni.
-      if (!hosszKell(s)) continue;
-      const valtozas = {};
-      for (const m of HOSSZ_MEZOK) if (s.adat[m.key] !== s.eredeti[m.key]) valtozas[m.key] = s.adat[m.key];
-      if (!Object.keys(valtozas).length) continue;
-      EmployeeRepo.update(s.employeeId, { fields: valtozas, source: 'hosszabbitas' });
+      const m = mentendo(s, hosszKell(s), ma);
+      if (!m) continue;
+      if (m.hibas) { kimarad.push(s.nev); continue; }
+      EmployeeRepo.update(s.employeeId, { fields: m.valtozas, source: 'hosszabbitas' });
       irt.push(s);
     }
+    if (kimarad.length) toast(`Nem mentettem a hibás vagy meg nem erősített hosszabbítási adatot: ${kimarad.join(', ')}`, 'warn');
     if (!irt.length) return;
     const elteres = await EmployeeRepo.verifyStored(irt.map(s => s.employeeId));
     if (elteres.length) {
@@ -510,5 +537,5 @@ const CaseDocs = (() => {
     toast(`✓ ${irt.length} dolgozó hosszabbítási adata mentve`, 'success');
   }
 
-  return { terv, open, hosszEllenoriz, hosszJelolo, kezdetLejaratbol, vegJavaslatok, HOSSZ_MEZOK };
+  return { terv, open, hosszEllenoriz, hosszJelolo, kezdetLejaratbol, vegJavaslatok, mentendo, HOSSZ_MEZOK };
 })();

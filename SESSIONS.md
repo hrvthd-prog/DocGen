@@ -68,6 +68,24 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-10 (2) — A 2026-12-09-i döntések megvalósítva (`ux-felulvizsgalat` ág)
+
+**Cél:** a 2026-12-09 (4) bejegyzés 1., 2. és 4. döntése, és a Teendők „Mai teendő” csempéje a TERV V6
+szerint. A felhasználó: a V6-összesítőkhöz most nincs több megjegyzése; merge még nincs, a céges próbát
+nem tudta végigvinni.
+**Változás:**
+- **`v10.175` — hosszabbítási adat (2. döntés):** a nem kötelező sor adata is mentődik, ha kitöltik és rendben
+  van (`case-docs.js` `mentendo`). Kitöltve: eltér a nyitáskori értéktől (`kezdo`); a lejáratból számolt
+  kezdet magában nem kitöltés, így nem íródik be észrevétlenül. Rendben: a `hosszEllenoriz` hibátlan, a
+  gyanús megerősítve, mint a kötelező sornál. Hibás adatnál a generálás megy, az adat kimarad, és felugró
+  üzenet nevezi meg a dolgozót. Az állapotsor a kitöltött nem kötelező sornál is mutatja a hibát.
+
+**Tesztek:** `node test/run-all.js` zöld (case-docs +3). Böngészőben (próbakörnyezet, `09_OIF_kerelmek`):
+kitöltve elmentette (Demir Ayşe: kezdet 2027-03-16, vége 2028-03-16); hibás bérnél nem, üzenettel
+(Çelik Emre), a nyilvántartás változatlan.
+
+**Nyitott / következő:** merge a `main`-be a céges próba után, a felhasználó szavára.
+
 ## 2026-12-10 — ITI-adatlap: szkenből vektoros nyomtatvány + PDF-sablon (`ux-felulvizsgalat` ág)
 
 **Cél:** a felhasználónak csak egy nyomtatott, majd szkennelt példánya volt az ITI-adatlapról

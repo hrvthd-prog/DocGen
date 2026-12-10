@@ -280,6 +280,38 @@ atest('terv: hosszabbításnál jelzés + a nyilvántartás mostani értékei', 
   assertEq(t(ra.adat), { employment_start: '2025-01-01', employment_end: '', gross_salary: '400000' });
 });
 
+// A generálás ezt írja a nyilvántartásba. A nem kötelező sor is mentődik, ha
+// kitöltötték és rendben van; hibásat nem ír be (a felhasználó döntése, 2026-12-09).
+atest('mentendo: kötelező sor → a tárolttól eltérő mezők', async () => {
+  const tarolt = { employment_start: '2024-01-01', employment_end: '', gross_salary: '400000' };
+  const kezdo = Object.assign({}, tarolt, { employment_start: '2027-03-16' });   // a lejáratból
+  const s = { eredeti: tarolt, kezdo, adat: Object.assign({}, kezdo, { employment_end: '2029-03-15' }) };
+  assertEq(t(CaseDocs.mentendo(s, true, MA)),
+    { valtozas: { employment_start: '2027-03-16', employment_end: '2029-03-15' } });
+  assertEq(CaseDocs.mentendo({ eredeti: tarolt, kezdo: tarolt, adat: tarolt }, true, MA), null, 'nincs változás');
+});
+
+atest('mentendo: nem kötelező sor — érintetlenül semmit, kitöltve és rendben menti', async () => {
+  const tarolt = { employment_start: '2024-01-01', employment_end: '', gross_salary: '400000' };
+  const kezdo = Object.assign({}, tarolt, { employment_start: '2027-03-16' });
+  // A lejáratból számolt kezdet magában nem kitöltés: ne íródjon be észrevétlenül
+  assertEq(CaseDocs.mentendo({ eredeti: tarolt, kezdo, adat: Object.assign({}, kezdo) }, false, MA), null);
+  const s = { eredeti: tarolt, kezdo, adat: Object.assign({}, kezdo, { employment_end: '2029-03-15' }) };
+  assertEq(t(CaseDocs.mentendo(s, false, MA)),
+    { valtozas: { employment_start: '2027-03-16', employment_end: '2029-03-15' } }, 'a kezdet is, együtt ellenőrizve');
+});
+
+atest('mentendo: nem kötelező sor — hibásat nem, gyanúsat csak megerősítve', async () => {
+  const tarolt = { employment_start: '2026-10-01', employment_end: '', gross_salary: '400000' };
+  const hibas = { eredeti: tarolt, kezdo: tarolt, adat: Object.assign({}, tarolt, { employment_end: '2028-01-01', gross_salary: 'sok' }) };
+  assertEq(t(CaseDocs.mentendo(hibas, false, MA)), { hibas: true });
+  // Elmúlt tervezett vége: figyelmeztetés — megerősítés nélkül nem, vele igen
+  const gyanus = { eredeti: tarolt, kezdo: tarolt, adat: Object.assign({}, tarolt, { employment_end: '2026-11-30' }) };
+  assertEq(t(CaseDocs.mentendo(gyanus, false, MA)), { hibas: true });
+  gyanus.ellenorizve = true;
+  assertEq(t(CaseDocs.mentendo(gyanus, false, MA)), { valtozas: { employment_end: '2026-11-30' } });
+});
+
 // ── Futtatás ────────────────────────────────────────────────────────────────
 (async () => {
   for (const item of queue) {
