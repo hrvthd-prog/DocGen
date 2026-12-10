@@ -68,6 +68,46 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-10 (5) — A három döntéses pont (22., 23., 31.) is kész (`ux-felulvizsgalat` ág)
+
+**Cél:** a (4) bejegyzés 1. nyitott pontja. A felhasználó döntött a 22., 23. és 31. pontról
+(`plans/ATNEZES-2026-12-10.md` „Döntések”). Merge nincs.
+
+**Változás** (két commit, pusholva):
+- `v10.191` — 22. és 23.:
+  - egy dátumformátum a felületen: „2026.11.10.”, időponttal „2026.11.10. 14:30” (`CaseTypes.huDatum`).
+    A tárolt adat, a beviteli mezők és az xlsx-export ISO marad;
+  - szándékosan maradt: a köteg-azonosító („2026-12-10/3”) és a banki közlemény;
+  - az Átutalások jelvénye a ki nem fizetett kötegeket számolja, súgó: „N köteg nincs kifizetve
+    (M tétel)”. A jelvény-súgó már nem csak lejártnál jelenik meg;
+  - Ügyállás: 0 napnál „ma”.
+- `v10.192` — 31.: ha a generált iratok közül bármelyik már ott van a célmappában, mentés előtt egy
+  kérdés az egész körre: Felülírom / Új néven („(2)” utótag, `FsService.szabadNev`) / Mégse (az Esc is).
+  Mégsénél semmi sem mentődik. A célmappa-választás a kérdés elé került, iratonként egyszer.
+
+**Miért / döntés:**
+- 31.: csak a generált iratokra (`saveDocs`) vonatkozik. A dolgozónak mentés, az egyesítés, a PDF-lánc
+  és az átutalási PDF kérdés nélkül ír, mint eddig.
+- „Új néven”-nél a `g.name` is átíródik, így a `docgen-generalas.json` és a PDF-lánc az új nevet látja.
+- A dolgozói mappa választóján az Esc a „Kihagyás” gombot nyomja meg (`MEGSE_RE`), tehát nem akad el.
+
+**Tesztek:** a `node test/run-all.js` zöld (új: `huDatum`, `szabadNev`). A próbakörnyezetben:
+- minden nézet dátumbejárása: ISO csak az azonosítóban és a közleményben maradt;
+- a jelvény és a súgó;
+- a felülírás-kérdés OPFS-mappán, mind a négy úton: első mentés kérdés nélkül; Új néven → „(2)”;
+  Mégse és Esc → semmi; Felülírom.
+
+A próbaadatot és az OPFS-t visszaállítottam.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Céges próbapontok: a (4) bejegyzés 2. pontja, és:
+   - **Felülírás-kérdés valódi mappán:** újragenerálás egy már meglévő irattal. Látszik-e a „(2)”-es
+     irat a PDF Műhelyben.
+2. Ismert kis rések:
+   - a Hosszabbítás naplójának ideje és az átutalás története UTC-ben mutatja az órát (régi);
+   - a `DocgenEgyszeru.keres` ékezetlenítője nem ismeri az ı/đ/ł betűket (a (4)-ből).
+
 ## 2026-12-10 (4) — Az átnézés 31 pontja javítva (`ux-felulvizsgalat` ág)
 
 **Cél:** a (3) bejegyzés 2. nyitott pontja: az átnézés javítása a merge előtt, a felhasználó döntései
