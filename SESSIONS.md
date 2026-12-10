@@ -79,10 +79,18 @@ nem tudta végigvinni.
   kezdet magában nem kitöltés, így nem íródik be észrevétlenül. Rendben: a `hosszEllenoriz` hibátlan, a
   gyanús megerősítve, mint a kötelező sornál. Hibás adatnál a generálás megy, az adat kimarad, és felugró
   üzenet nevezi meg a dolgozót. Az állapotsor a kitöltött nem kötelező sornál is mutatja a hibát.
+- **`v10.176` — ékezet nélküli új dolgozói mappa (1. döntés):** kód nem kellett hozzá, a `v10.171` óta így van.
+  A `celFor` (`docgen.js`) a `DocxService.fileSafe`-fel tisztított nevet adja a `celmappa`-nak, a `fileSafe`
+  pedig a `v10.171` óta az ékezetet is leveszi. A 2026-12-09 (3) bejegyzés „Nem változott: a dolgozói mappa
+  neve” mondata tehát téves volt. Most csak megjegyzés került a `celFor`-ba, hogy ez szándékos.
+  Mellékhatás: a „Melyik dolgozói mappába?” kérdés is ékezet nélkül írja a nevet („Hova kerüljön Demir Ayse
+  irata?”).
 
 **Tesztek:** `node test/run-all.js` zöld (case-docs +3). Böngészőben (próbakörnyezet, `09_OIF_kerelmek`):
 kitöltve elmentette (Demir Ayşe: kezdet 2027-03-16, vége 2028-03-16); hibás bérnél nem, üzenettel
-(Çelik Emre), a nyilvántartás változatlan.
+(Çelik Emre), a nyilvántartás változatlan. Új mappa: a kérdésben „Új mappa: 01_Hosszabbitasok\2027.03\Demir
+Ayse”, ezt választva így jött létre (a meglévő „Ayşe Demir” mellett, hasonlóként felajánlva), benne
+„Demir Ayse TAJ-igenylolap (NYT.53).pdf”.
 
 **Nyitott / következő:** merge a `main`-be a céges próba után, a felhasználó szavára.
 

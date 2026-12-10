@@ -1466,6 +1466,8 @@ const DocgenModule = (() => {
   function celFor(root, g) {
     const emp = state.clientRows.find(r => r.id === g.employeeId) || { fields: {} };
     const t = nameTokens(emp);
+    // A fileSafe az ékezetet is leveszi (R13), így az ÚJ dolgozói mappa neve ékezet nélküli
+    // (a felhasználó döntése, 2026-12-09). A meglévő ékezetes mappát az egyeztetés (fold) megtalálja.
     const nev = DocxService.fileSafe(`${t['Vezetéknév']} ${t['Keresztnév']}`.replace(/\s+/g, ' '));
     // A nyitott kérelem dönti el, hol jön létre az új dolgozói mappa.
     let ugyTipus = null;
