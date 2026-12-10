@@ -1297,6 +1297,14 @@ Mindhárom sablonon a magyarországi szálláshely a *Lakóhely* rovatba kerül,
 Budapest és a „mai nap”. **A meghatalmazás szövegét érdemes jogásszal átnézetni**
 — nem hatósági nyomtatvány.
 
+**`ITI-adatlap.pdf`** — adatlap az ideiglenes tartózkodásra jogosító igazolás (ITI)
+kiadásához/cseréjéhez. Az eredeti nem volt meg: egy nyomtatott-szkennelt példányról
+rajzoltuk újra vektorosan (Times New Roman, a szkenhez 1 pt-on belül). Kitöltve: a
+kérelmező személyes adatai, az útlevél érvényessége (év/hó/nap), a szálláshely.
+**Üresen marad:** a „hatóság tölti ki” doboz, a fénykép, az aláírások és az alsó
+átvételi nyilatkozat a kelttel (az ITI számát és a dátumot az átadáskor írják).
+Célmappa: `01` (a dolgozó aláírja, fénykép kell rá).
+
 Amit a nyilvántartásban üres, az a hiányzó-adat panelen jelenik meg; ami a
 legkisebb betűvel sem fér a mezőbe, az „(nem fér el)” jelzéssel. Mező nélküli
 PDF-re a generálás egyetlen érthető hibát ad. A döntések:

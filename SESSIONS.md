@@ -68,6 +68,31 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-10 — ITI-adatlap: szkenből vektoros nyomtatvány + PDF-sablon (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználónak csak egy nyomtatott, majd szkennelt példánya volt az ITI-adatlapról
+(„Adatlap az Ideiglenes Tartózkodásra Jogosító Igazolás kiadásához/cseréjéhez”). Kérte: nézzen ki
+úgy, mint az eredeti vektoros PDF, és legyen belőle DocGen PDF-sablon a megfelelő jelölőkkel.
+**Változás (`v10.174`):** új `pdf-sablonok/ITI-adatlap.pdf` (24 mező); `test/form-pdf.test.js` +1
+körbe-teszt (Milan-adatokkal: értékek, 24 kirajzolt szöveg, kilógás nincs); README-bekezdés.
+**Hogyan:** a 300 dpi-s szken ferde ÉS nyírt volt (vízszintes ~1,13°, függőleges ~0,45°), ezért
+affin korrekció, utána vonal- és tintamérés → reportlab-rajz Times New Romannal (beágyazva, részhalmaz).
+Léptéke 1:1 (a cím 16 pt-ra jön ki pontosan); a mérés újra lefuttatva a saját renderen: minden
+szövegsor ≤ ~1 pt eltérésen belül. A mezőket PyMuPDF teszi rá (név = jelölő, DA 10 pt). A generátor
+és a mérőszkriptek a repón KÍVÜL: `C:\dev\munka\aumovio\_iti-munka\` (`iti_rajz.py` → `ki/`, a
+mezők listája a `MEZOK`-ban; `atfedes.py` piros/kék rávetítés, `osszevet.py` számszerű eltérés).
+A mezők nélküli, üres vektoros példány is ott van: `ki/ITI-adatlap (vektoros).pdf`.
+**Döntések:**
+- **Üresen marad** a „hatóság tölti ki” doboz, a fénykép, az aláírások, és az alsó átvételi
+  nyilatkozat (ITI száma, érvényessége, „Budapest, …” kelt) — ezt az átadáskor töltik.
+- A nem: `sex` (magyarul: Férfi/Nő); az útlevél lejárata három mező (`pp_validity_year/_month/_day`)
+  a címkék alapvonalán; állampolgárság: `citizenship` (mint a TAJ-sablonokon).
+- Hűség az eredetihez: a „Streetjnumber” elírás és a hatósági doboz vékony jobb széle is a szken szerint.
+**Tesztek:** `node test/run-all.js` zöld (form-pdf 30/30).
+**Nyitott / következő:** a céges gépen: a sablon bemásolása a sablonmappába → a listában PDF-jelvény
+→ egy dolgozóra generálás → a `01`-be kerül, a lap a szkennel egyezik. Ha a „Budapest, …” kelt
+mégis a mai nap legyen, egy `mai nap` mező kell a pontsorra (`MEZOK`, `iti_rajz.py`).
+
 ## 2026-12-09 (4) — Az ág nyitott kérdései: döntések (`ux-felulvizsgalat` ág)
 
 **Cél:** a `ux-felulvizsgalat` ág naplójában gyűlt kérdések a felhasználónak (Ask), a döntések rögzítése.

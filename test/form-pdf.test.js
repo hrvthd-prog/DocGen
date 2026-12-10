@@ -334,6 +334,27 @@ const szoveg = (res, nev) => res.placed.filter(p => p.name === nev).map(p => p.t
     assertEq(mh.overflow.length, 0, mh.overflow.join(', '));
   });
 
+  section('A szkenből újrarajzolt sablon: ITI-adatlap');
+
+  const ITI = path.join(__dirname, '..', 'pdf-sablonok', 'ITI-adatlap.pdf');
+  const iti = await FormPdf.fill(fs.readFileSync(ITI), feloldo(milan));
+  if (KI) fs.writeFileSync(path.join(KI, 'iti.pdf'), iti.bytes);
+
+  await test('a kérelmező adatai és a szálláshely; a hatósági rovatok üresek', () => {
+    const s = n => szoveg(iti, n);
+    assertEq(s('surname') + ' ' + s('forename'), 'Kovacevic Milan');
+    assertEq(s('mothers_surname_at_birth') + ' ' + s('mothers_forename_at_birth'), 'Petrovic Jelena');
+    assertEq(s('date_of_birth'), '1988.04.12.');
+    assertEq(s('place_of_birth_country'), 'Szerbia');                   // szótárral
+    assertEq(s('sex'), 'Férfi');
+    assertEq([s('pp_validity_year'), s('pp_validity_month'), s('pp_validity_day')].join('-'), '2031-06-29');
+    assertEq([s('postal_code'), s('locality'), s('name_of_public_place'), s('type_of_public_place'),
+              s('street_number'), s('building'), s('stairway'), s('floor'), s('door')].join('|'),
+             '1052|Budapest|Kossuth Lajos|utca|12|A|II|3|14');
+    assertEq(iti.placed.length, 24);                                     // csak a kérelmező rovatai
+    assertEq(iti.overflow.length, 0, iti.overflow.join(', '));
+  });
+
   console.log(`\n${'─'.repeat(60)}`);
   console.log(`${passed} sikeres, ${failed} hibás`);
   if (failed) {
