@@ -60,6 +60,7 @@ Jelölés: **[ok]** = a kódban/Chrome-ban igazolt gyökérok; **[d]** = dönté
   a folyamatjelzőben csak akkor látszik lépésként, ha az ügy épp abban áll.
 - **[d] „Meg nem kezdés”**: nincs rá külön ügytípus. Javaslat: a „Munkaviszony megszűnésének bejelentése”
   fedi (ugyanaz az EH-űrlap); ha külön kell, egy sorral felvehető. Most nem változik.
+  **Felülírva (a felhasználó döntése, 2026-12-09):** külön típus lett — `munkaviszony_meg_nem_kezdes`, `v10.177`.
 
 ### V4 — Nyilvántartási táblák (R15)
 - **Túl rövid tábla** **[ok]**: a `client-picker.css` a `registry.css` UTÁN töltődik, így a

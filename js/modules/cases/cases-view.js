@@ -874,7 +874,7 @@ const CasesModule = (() => {
         <span class="ds-cl">${i ? `${nap.getDate()}.` : 'ma'}<br>${nap.toLocaleDateString('hu-HU', { weekday: 'short' })}</span></div>`;
     }).join('');
     return `<div class="ds-ora"><span class="ds-ido" data-ora>${oraSzoveg()}</span><span class="ds-nap" data-nap>${napSzoveg()}</span></div>
-      ${dashCsempek([['Folyamatban lévő ügy', sz.nyitott || 0], ['Mai teendő', t.length],
+      ${dashCsempek([['Folyamatban lévő ügy', sz.nyitott || 0], ['Mai teendő', (sz.lejart || 0) + napok[0]],   // lejárt + ma lejáró (TERV V6)
         ['Lejárt határidő', sz.lejart || 0, sz.lejart ? 'late' : ''], ['14 napon belül lejár', sz.surgos || 0]])}
       ${dashSavok('Teendők csoportonként', dashSzamol(t, x => x.csopCim), 'Nincs teendő.')}
       <div class="grp-t">Határidők: ma és a következő 14 nap</div><div class="ds-card ds-cols">${oszlopok}</div>

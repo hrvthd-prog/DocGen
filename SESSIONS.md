@@ -92,6 +92,10 @@ nem tudta végigvinni.
   (`MEG_NEM_KEZDES_ROWS`), csak a dátumsor megjegyzése más. Mappa: a típus sablonjai is a
   `03_Bejelentesek\01_Munkaviszony_megszunes`-be (`celmappa.szabaly` + `celFor`). Saját sablonjai az
   Ügytípus-sablonokban rendelhetők hozzá; a seedben üres. A kilépésnél felajánlott ügy marad a megszűnés.
+- **`v10.178` — „Mai teendő” csempe a TERV V6 szerint:** a lejárt és a ma lejáró határidő (`sz.lejart` + a
+  „ma” oszlop), nem az összes teendő; a próbaadatokon 6 a korábbi 47 helyett. A lista fejléce („N tétel,
+  M lejárt”) maradt: a lista piros sorait számolja, a lejárt engedélyt, a hatósági csúszást és az ütközést is,
+  ezért nagyobb, mint a „Lejárt határidő” csempe.
 
 **Tesztek:** `node test/run-all.js` zöld (case-docs +3, cases +1, eh-forms +1, celmappa +1). Böngészőben (próbakörnyezet, `09_OIF_kerelmek`):
 kitöltve elmentette (Demir Ayşe: kezdet 2027-03-16, vége 2028-03-16); hibás bérnél nem, üzenettel
@@ -100,9 +104,16 @@ Ayse”, ezt választva így jött létre (a meglévő „Ayşe Demir” mellett
 „Demir Ayse TAJ-igenylolap (NYT.53).pdf”. Meg nem kezdés: az „Új ügy” listájában a megszűnés után, a kezdő
 nap felirata jó; az ügy határideje a kezdő nap +5; az oldalsávon „Meg nem kezdés 1”; az EH-lap a megszűnésé,
 jogcímválasztó nélkül; a típushoz rendelt sablon („Munkáltatói igazolás”, csak memóriában) kérdés nélkül a
-`03_Bejelentesek\01_Munkaviszony_megszunes`-be került; az Ügytípus-sablonok ablakban választható.
+`03_Bejelentesek\01_Munkaviszony_megszunes`-be került; az Ügytípus-sablonok ablakban választható. „Mai
+teendő”: 6 (6 lejárt, 0 ma lejáró); egy ma lejáró ügy felvétele után 7, a „ma” oszlopban 1.
 
-**Nyitott / következő:** merge a `main`-be a céges próba után, a felhasználó szavára.
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Céges gépen, ebből a bejegyzésből: a meg nem kezdés saját sablonjainak hozzárendelése (Ügytípus-sablonok),
+   és egy generálás vele; egy nem kötelező hosszabbítási adat kitöltése → a nyilvántartásban megvan; egy új
+   dolgozói mappa ékezet nélkül jön létre. A korábbi próbapontok (2026-12-09 (3), 2026-12-10 ITI) állnak.
+2. Feltűnt, nem javítva: az oldalsáv számjelvényének címe („48 lejárt határidejű ügy”, `app.js` 120. sor) az
+   összes tételt lejártnak mondja, ha van köztük lejárt.
 
 ## 2026-12-10 — ITI-adatlap: szkenből vektoros nyomtatvány + PDF-sablon (`ux-felulvizsgalat` ág)
 
