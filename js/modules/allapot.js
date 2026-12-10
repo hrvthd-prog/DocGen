@@ -134,8 +134,8 @@ const AllapotModule = (() => {
     }
     const emps = sajatok();
     const mind = sorok();
-    const q = kereses.trim().toLowerCase();
-    const rows = q ? mind.filter(r => r['Dolgozó'].toLowerCase().includes(q)) : mind;
+    const q = EmployeeRepo.keresoForma(kereses.trim());
+    const rows = q ? mind.filter(r => EmployeeRepo.keresoForma(r['Dolgozó']).includes(q)) : mind;
     // Csoportonként, azon belül a legsürgősebb elöl (a lejárt a lista tetején)
     const lista = rows.map(listaSor).sort((a, b) => CSOP.indexOf(a.csop) - CSOP.indexOf(b.csop) || a.n - b.n);
     // Kijelölés nélkül az összesítő látszik (V6): az üres kijelölést nem töltjük ki
@@ -220,8 +220,8 @@ const AllapotModule = (() => {
 
   /** A kimenet sorai: a keresésnek megfelelők, mind a nyolc oszloppal. */
   function kimenet() {
-    const q = kereses.trim().toLowerCase();
-    return { columns: OSZLOPOK, rows: sorok().filter(r => !q || r['Dolgozó'].toLowerCase().includes(q)) };
+    const q = EmployeeRepo.keresoForma(kereses.trim());
+    return { columns: OSZLOPOK, rows: sorok().filter(r => !q || EmployeeRepo.keresoForma(r['Dolgozó']).includes(q)) };
   }
 
   /**

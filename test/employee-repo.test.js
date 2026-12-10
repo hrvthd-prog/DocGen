@@ -286,6 +286,9 @@ atest('szabad szavas keresés mezőben és azonosítóban is talál', async () =
   assertEq(Repo.search('budapest').length, 1, 'mező szerint nem talált');
   assertEq(Repo.search('xy9876').length, 1, 'azonosító szerint nem talált');
   assertEq(Repo.search('kovacs').length, 1, 'ékezet nélkül nem talált');
+  assertEq(Repo.keresoForma('Yılmaz Đặng Łukasz Çelik'), 'yilmaz dang lukasz celik', 'a nem bontható betűk is alapbetűre');
+  assertEq(Repo.search('kovacs budapest').length, 1, 'több szó több mezőből nem talált');
+  assertEq(Repo.search('kovacs nincsilyen').length, 0, 'minden szónak egyeznie kell');
   assertEq(Repo.search('nincsilyen').length, 0, 'hamis találat');
 });
 

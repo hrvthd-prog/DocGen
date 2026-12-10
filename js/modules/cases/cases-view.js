@@ -183,10 +183,10 @@ const CasesModule = (() => {
     // csak az ügy saját mezőiben keres.
     if (state.kereses) {
       const talalt = new Set(lista.map(c => c.id));
-      const needle = state.kereses.toLowerCase();
+      const needle = EmployeeRepo.keresoForma(state.kereses);
       for (const c of CaseRepo.all()) {
         if (talalt.has(c.id)) continue;
-        if (dolgozoNeve(c.employeeId).toLowerCase().includes(needle)) lista.push(c);
+        if (EmployeeRepo.keresoForma(dolgozoNeve(c.employeeId)).includes(needle)) lista.push(c);
       }
     }
 
@@ -395,8 +395,8 @@ const CasesModule = (() => {
     let l = [];
     try { l = CasesDashboard.teendoLista(CasesDashboard.adatok()); } catch { l = []; }
     if (state.kereses) {
-      const q = state.kereses.toLowerCase();
-      l = l.filter(x => (x.nev + ' ' + x.al).toLowerCase().includes(q));
+      const q = EmployeeRepo.keresoForma(state.kereses);
+      l = l.filter(x => EmployeeRepo.keresoForma(x.nev + ' ' + x.al).includes(q));
     }
     return l;
   }
@@ -407,8 +407,8 @@ const CasesModule = (() => {
     l = l.filter(KOTEG_SZUROK.find(([k]) => k === state.kSzuro)[2]);
     if (state.kTipusok.size) l = l.filter(k => state.kTipusok.has(k.tipus));
     if (state.kereses) {
-      const q = state.kereses.toLowerCase();
-      l = l.filter(k => (CaseTypes.label(k.tipus) + ' ' + k.ugyek.map(c => dolgozoNeve(c.employeeId)).join(' ')).toLowerCase().includes(q));
+      const q = EmployeeRepo.keresoForma(state.kereses);
+      l = l.filter(k => EmployeeRepo.keresoForma(CaseTypes.label(k.tipus) + ' ' + k.ugyek.map(c => dolgozoNeve(c.employeeId)).join(' ')).includes(q));
     }
     return l.sort((a, b) => (b.nyitott ? 1 : 0) - (a.nyitott ? 1 : 0) || String(b.openedAt).localeCompare(String(a.openedAt)));
   }

@@ -451,18 +451,22 @@ const EmployeeRepo = (() => {
     });
   }
 
+  /**
+   * Kereséshez (átnézés 2.): a normText-en túl a nem bontható betűk (ı, đ, ł, ø, ß) is
+   * alapbetűre — a „yilmaz” megtalálja Yılmaz Mehmetet. A kulcsoknál marad a normText.
+   */
+  function keresoForma(s) {
+    return normText(s).replace(/[ıđłøß]/g, c => ({ ı: 'i', đ: 'd', ł: 'l', ø: 'o', ß: 'ss' })[c]);
+  }
+
   function search(text, { includeExited = false } = {}) {
-    const needle = normText(text);
+    const szavak = keresoForma(text).split(/\s+/).filter(Boolean);
     const list = all({ includeExited });
-    if (!needle) return list;
+    if (!szavak.length) return list;
+    // Szavanként, az összes mezőben: a „nguyen thi” a vezeték- és a keresztnévből együtt is talál
     return list.filter(emp => {
-      for (const v of Object.values(emp.fields)) {
-        if (normText(v).includes(needle)) return true;
-      }
-      for (const idf of emp.identifiers) {
-        if (normText(idf.value).includes(needle)) return true;
-      }
-      return false;
+      const hol = [...Object.values(emp.fields), ...emp.identifiers.map(i => i.value)].map(keresoForma).join(' ');
+      return szavak.every(w => hol.includes(w));
     });
   }
 
@@ -918,7 +922,7 @@ const EmployeeRepo = (() => {
     load, save, scheduleSave, flush, verifyStored,
     // lekérdezés
     all, get, count, search, lejarok, findByIdentifier, findByNaturalKey, matchIncoming,
-    currentIdentifier, idTypeLabel, naturalKeyOf,
+    currentIdentifier, idTypeLabel, naturalKeyOf, keresoForma,
     // módosítás
     create, update, addIdentifier, removeIdentifier, setExited, setNoRenewal, destroy,
     // belső, teszteléshez

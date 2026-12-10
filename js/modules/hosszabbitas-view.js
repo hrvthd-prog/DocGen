@@ -184,8 +184,8 @@ const HosszabbitasModule = (() => {
         .sort((p, q) => (p.csop === q.csop ? 0 : p.csop === 'Hosszabbít' ? -1 : 1));
       al = `${dontesek.length} döntés${korabbiak ? ' (a korábbi körökkel)' : ''}`;
     }
-    const kq = kereses.trim().toLowerCase();
-    if (kq) sorok = sorok.filter(x => `${x.t} ${x.s}`.toLowerCase().includes(kq));
+    const kq = EmployeeRepo.keresoForma(kereses.trim());
+    if (kq) sorok = sorok.filter(x => EmployeeRepo.keresoForma(`${x.t} ${x.s}`).includes(kq));
     // Kijelölés nélkül az összesítő látszik (V6); a döntéssel eltűnt sor helyére az első jön
     if (sel[mod] != null && !sorok.some(s => s.id === sel[mod])) sel[mod] = sorok.length ? sorok[0].id : null;
     const s = sorok.find(x => x.id === sel[mod]);
