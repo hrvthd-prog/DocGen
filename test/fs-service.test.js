@@ -181,6 +181,11 @@ async function main() {
     assertEq(caught, 'NotAllowedError',
              'ha ez false-t adna, a felülírás-kérdés némán elmaradna');
   });
+  await test('szabadNev: az első szabad „(n)” utótag (átnézés 31.)', async () => {
+    const d = fakeDir({ files: { 'irat.docx': { size: 1 }, 'irat (2).docx': { size: 1 } } });
+    assertEq(await FS.szabadNev(d, 'irat.docx'), 'irat (3).docx');
+    assertEq(await FS.szabadNev(fakeDir(), 'jegyzet'), 'jegyzet (2)');
+  });
   await test('deleteFromDir: nincs ott -> false, engedélyhiba -> dob', async () => {
     assertEq(await FS.deleteFromDir(fakeDir(), 'a.docx'), false);
     let caught = null;

@@ -251,6 +251,17 @@ const FsService = (() => {
     }
   }
 
+  /** Az első szabad név a mappában: „irat.docx” → „irat (2).docx”, „irat (3).docx”… (átnézés 31.) */
+  async function szabadNev(dirHandle, filename) {
+    const i = filename.lastIndexOf('.');
+    const [alap, kit] = i > 0 ? [filename.slice(0, i), filename.slice(i)] : [filename, ''];
+    for (let n = 2; n < 1000; n++) {
+      const nev = `${alap} (${n})${kit}`;
+      if (!await fileExists(dirHandle, nev)) return nev;
+    }
+    throw new Error(`Nincs szabad név: ${filename}`);
+  }
+
   async function deleteFromDir(dirHandle, filename) {
     try { await dirHandle.removeEntry(filename); return true; }
     catch (e) {
@@ -317,6 +328,7 @@ const FsService = (() => {
     fileAt,
     listFiles,
     fileExists,
+    szabadNev,
     deleteFromDir,
     readTextFromDir,
     writeTextToDir,

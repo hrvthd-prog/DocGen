@@ -2176,6 +2176,26 @@ const DocgenModule = (() => {
    */
   async function saveDocs(generated, { docx, root, ui }) {
     const errors = [];
+    // Felülírás előtt egy kérdés az egész körre (átnézés 31.): a célmappák előre,
+    // hogy kiderüljön, melyik irat van már ott — akár kézzel javítva.
+    const celok = new Map();
+    let mod = 'felulir';
+    if (root) {
+      const letezo = [];
+      for (const g of generated) {
+        if (!(docx || g.pdf)) continue;
+        try {
+          const cel = await celFor(root, g);
+          celok.set(g, cel);
+          if (cel && await FsService.fileExists(cel.dir, g.name)) letezo.push(g.name);
+        } catch { /* a mentési körben hibaként jön elő */ }
+      }
+      if (letezo.length) mod = await kerdezFelulirast(letezo);
+      if (mod === 'megse') {
+        generated.length = 0;   // semmi sem mentődött: a PDF-lánc és az összesítő se számoljon velük
+        return ['A mentés elmaradt: a meglévő iratokat nem írtam felül, és újat sem mentettem.'];
+      }
+    }
     let wi = 0;
     for (const g of generated) {
       const { buf, name, itemIdx, pdf: kitoltott } = g;
@@ -2184,13 +2204,14 @@ const DocgenModule = (() => {
         if (root) {
           ui.status(`Mentés: ${name}`, Math.round(wi / generated.length * 100));
           try {
-            const cel = await celFor(root, g);
+            const cel = celok.has(g) ? celok.get(g) : await celFor(root, g);
             if (!cel) {
               errors.push(`${name}: kihagyva — nem lett dolgozói mappa kiválasztva`);
               wi++;
               continue;
             }
-            await FsService.writeToDir(cel.dir, name, buf);
+            if (mod === 'ujnev' && await FsService.fileExists(cel.dir, name)) g.name = await FsService.szabadNev(cel.dir, name);
+            await FsService.writeToDir(cel.dir, g.name, buf);
             g.ut = cel.ut.join('/');
             iratFeljegyez(g);
             wi++;
@@ -2213,6 +2234,29 @@ const DocgenModule = (() => {
       wi++;
     }
     return errors;
+  }
+
+  /** Már ott lévő iratok (átnézés 31.): egy kérdés a mentési körre. → 'felulir' | 'ujnev' | 'megse' */
+  function kerdezFelulirast(nevek) {
+    return new Promise(resolve => {
+      showDialog({
+        title: 'Már létező iratok',
+        mentetlen: false,
+        body: `<p><b>${nevek.length} irat</b> már ott van a célmappában. Ha kézzel javították, felülírással a javítás elvész.</p>
+               <ul class="muted">${nevek.slice(0, 8).map(n => `<li>${escHtml(n)}</li>`).join('')}${
+                 nevek.length > 8 ? `<li>… és még ${nevek.length - 8}</li>` : ''}</ul>
+               <p class="muted">Új néven: a régi marad, az új „(2)” utótagot kap.</p>`,
+        footer: `<button type="button" class="btn btn-danger" id="dg-fi-felulir">Felülírom</button>
+                 <button type="button" class="btn btn-primary" id="dg-fi-uj">Új néven</button>
+                 <button type="button" class="btn btn-ghost" data-megse>Mégse</button>`,
+      });
+      let kesz = false;
+      const done = val => { if (kesz) return; kesz = true; closeDialog(); resolve(val); };
+      document.getElementById('dg-fi-felulir').addEventListener('click', () => done('felulir'));
+      document.getElementById('dg-fi-uj').addEventListener('click', () => done('ujnev'));
+      // Az Esc is ezt nyomja meg (app.js: dialogMegse)
+      document.querySelector('#dialog-overlay [data-megse]').addEventListener('click', () => done('megse'));
+    });
   }
 
   /** A mentett irat az ügy(ek)re: az akta ebből tudja, mi hiányzik még (CaseRepo.iratKesz). */
