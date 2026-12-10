@@ -44,6 +44,13 @@ const SettingsModule = (() => {
   // ── Váz ────────────────────────────────────────────────────────────────────
 
   function render() {
+    // Újrarajzolás (jog, fiók, nézetváltás) után marad a görgetés, a nyitott
+    // szakasz, a fókusz és a mentetlen szótár — eddig a lap a tetejére ugrott (átnézés 20.)
+    const regiTa = document.getElementById('sv-dict');
+    const szotar = regiTa && regiTa.dataset.alap !== undefined && regiTa.value !== regiTa.dataset.alap ? regiTa.value : null;
+    const gorget = container.querySelector('.cv-akta')?.scrollTop || 0;
+    const nyitva = !!container.querySelector('.sv-split.open');
+    const fokusz = fokuszJegy(container);
     // A séma és a szótár rendszerszintű: csak admin. Az EH elérhetőség viszont
     // napi munkaeszköz, azt az ügyintéző is állítja (TERV-fiokok.md 3.).
     const sema = Auth.can('settings.schema');
@@ -160,6 +167,11 @@ const SettingsModule = (() => {
       HosszabbitasModule.bindBeallitas();
     }
     szakaszNav();
+    container.querySelector('.sv-split').classList.toggle('open', nyitva);
+    container.querySelector('.cv-akta').scrollTop = gorget;
+    const ta = document.getElementById('sv-dict');
+    if (ta && szotar !== null) { ta.value = szotar; renderDictPreview(); }
+    fokusz();
   }
 
   /**
@@ -881,11 +893,15 @@ const SettingsModule = (() => {
 
   // ── Szótár ─────────────────────────────────────────────────────────────────
 
-  function renderDictionary() {
+  /** @param {boolean} [eros]  a saját mentés után: a mentetlen szerkesztést is felülírja */
+  function renderDictionary(eros = false) {
     const ta = document.getElementById('sv-dict');
     if (!ta || !schemaReady()) return;
     const parok = SchemaStore.dictionary();
-    ta.value = parok.map(e => `${e.en} = ${e.hu}`).join('\n');
+    const szoveg = parok.map(e => `${e.en} = ${e.hu}`).join('\n');
+    // Más szakasz mentése ne vigye el a mentetlen szótár-szerkesztést (átnézés 20.)
+    if (eros || ta.dataset.alap === undefined || ta.value === ta.dataset.alap) ta.value = szoveg;
+    ta.dataset.alap = szoveg;
     const info = document.getElementById('sv-dict-info');
     if (info) info.textContent = `${parok.length} pár`;
 
@@ -965,7 +981,7 @@ const SettingsModule = (() => {
       eldobott ? `${eldobott} ismétlődő angol alak kimaradt` : '',
       atvett ? `${atvett} pár közben máshol (más ablakban/gépen) került be — megtartva` : '',
     ].filter(Boolean).join(' · ');
-    renderDictionary();
+    renderDictionary(true);
     toast(`Szótár mentve – ${mentett.length} pár`, 'success');
 
     // A mentés sikerült, de lehet benne ellentmondás – erről külön szólunk,
@@ -1564,5 +1580,5 @@ const SettingsModule = (() => {
     });
   }
 
-  return { init };
+  return { init, render };
 })();

@@ -113,6 +113,7 @@ function rajzNav() {
     const el = DocgenKeret.elem(sz, aktiv);
     // R16: a cél-alelemek csak a kinyitott (aktív) típus alatt látszanak
     const nyitott = el && (el.szulo || el.id);
+    const fokusz = fokuszJegy(nav);   // Enter után is a gombon maradjon (átnézés 26.)
     nav.innerHTML = sz.map(s => `<h3>${escHtml(s.szakasz)}</h3>` + s.elemek.filter(e => !e.szulo || e.szulo === nyitott).map(e => {
       const { n, alert, cim } = navSzam(e);
       return `<button type="button" class="nav-i${e.szulo ? ' nav-al' : ''}" data-nav="${escHtml(e.id)}"${e.id === aktiv ? ' aria-current="page"' : ''}${
@@ -120,6 +121,7 @@ function rajzNav() {
         ${e.ikon ? `<svg class="i"><use href="#i-${e.ikon}"/></svg>` : ''}<span>${escHtml(e.cim)}</span>
         <span class="c${alert ? ' alert' : ''}"${alert && cim ? ` title="${escHtml(cim)}"` : ''}>${n || ''}</span></button>`;
     }).join('')).join('');
+    fokusz();
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
     const g = document.getElementById('nav-beall');
     g.hidden = !visibleTabs().includes('settings');
@@ -138,7 +140,7 @@ function navValt(id) {
     if (e.tab === 'registry') RegistryModule.mutat({ nezet: e.nezet });
   } catch (err) { BevLogger.error('NAV', 'Nézetváltás', err.message, ''); }
   Settings.setUser('last_nav', id);
-  if (window.matchMedia('(max-width: 999px)').matches) document.body.classList.remove('sb-alt');
+  if (window.matchMedia('(max-width: 999px)').matches) sbAllit(false);
   switchTab(e.tab);
 }
 
@@ -160,8 +162,21 @@ document.getElementById('nav').addEventListener('click', e => {
   if (b) navValt(b.dataset.nav);
 });
 document.getElementById('nav-beall').addEventListener('click', () => navValt('beall'));
-document.getElementById('sb-btn').addEventListener('click', () => document.body.classList.toggle('sb-alt'));
-document.getElementById('side-scrim').addEventListener('click', () => document.body.classList.remove('sb-alt'));
+/**
+ * Oldalsáv ki/be (átnézés 25.). Széles ablakban az `sb-alt` elrejti, keskenyben
+ * előhozza. A rejtett sáv `inert` (nincs a Tab-sorrendben), a gomb mondja az állapotát.
+ * @param {boolean} [alt]  elhagyva: vált
+ */
+function sbAllit(alt = !document.body.classList.contains('sb-alt')) {
+  document.body.classList.toggle('sb-alt', alt);
+  const lathato = alt === window.matchMedia('(max-width: 999px)').matches;
+  document.getElementById('side').inert = !lathato;
+  document.getElementById('sb-btn').setAttribute('aria-expanded', String(lathato));
+}
+window.matchMedia('(max-width: 999px)').addEventListener('change', () => sbAllit(document.body.classList.contains('sb-alt')));
+sbAllit(false);
+document.getElementById('sb-btn').addEventListener('click', () => sbAllit());
+document.getElementById('side-scrim').addEventListener('click', () => sbAllit(false));
 window.addEventListener('docgenNav', rajzNav);
 
 /** Iratok készítése (Ctrl+I, eszköztár): az Iratok-lap, a kontextus dolgozóival (D5). */
@@ -195,8 +210,8 @@ document.addEventListener('keydown', e => {
     if (fo && !fo.disabled) { e.preventDefault(); fo.click(); }
     return;
   }
-  // Ctrl+\: oldalsáv
-  if (e.ctrlKey && !e.altKey && e.key === '\\') { e.preventDefault(); document.body.classList.toggle('sb-alt'); return; }
+  // Ctrl+B: oldalsáv (a Ctrl+\ magyar billentyűzeten AltGr-rel jönne — átnézés 18.)
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); sbAllit(); return; }
   // Ctrl+I: Iratok-lap
   if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I')) {
     if (!visibleTabs().includes('docgen')) return;
@@ -205,7 +220,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'Escape' && document.body.classList.contains('sb-alt')
-      && window.matchMedia('(max-width: 999px)').matches) { document.body.classList.remove('sb-alt'); return; }
+      && window.matchMedia('(max-width: 999px)').matches) { sbAllit(false); return; }
   // `/`: keresés — az eszköztár keresője, vagy a fül első keresőmezője
   if (e.key === '/' && !e.ctrlKey && !e.altKey && !gepel(document.activeElement)) {
     const q = document.querySelector('#tb-slot .tsearch input')
@@ -486,10 +501,15 @@ window.nyitMenu = function(gomb, elemek) {
       const i = bs.indexOf(document.activeElement);
       bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length]?.focus();
     });
+    // Mikor és melyik gombé zárult be (a bezárás szinkron, a kattintás előtt fut)
+    m.addEventListener('beforetoggle', e => { if (e.newState === 'closed') m._zarva = { gomb: m._gomb, t: performance.now() }; });
     // A gombot tartalmazó ablakban maradjon (top layer), különben a body-ban
     document.body.appendChild(m);
   }
-  if (m.matches(':popover-open')) { m.hidePopover(); if (m._gomb === gomb) return; }
+  if (m.matches(':popover-open')) m.hidePopover();
+  // Saját gombja zárja (átnézés 17.): a gomb lenyomásakor a popover magától
+  // bezárul (light dismiss), mire a kattintás ideér — ilyenkor ne nyíljon újra.
+  if (m._zarva && m._zarva.gomb === gomb && performance.now() - m._zarva.t < 400) return;
   m._gomb = gomb;
   m.innerHTML = '';
   for (const e of elemek) {
@@ -539,6 +559,19 @@ window.listaSorokHtml = function(sorok, jelolt) {
       aria-selected="${jelolt.has(s.id)}"><span class="t">${escHtml(s.t)}</span><span class="r ${s.rc || ''}">${escHtml(s.r || '')}</span><span class="s">${s.s || ''}</span></div>`;
   }
   return utolso != null ? html + '</div>' : html;
+};
+
+/**
+ * Újrarajzolás előtt (átnézés 26.): a `gyoker`-en belül fókuszban lévő elem jegye
+ * (id vagy a data-* attribútumai). A visszaadott függvény a rajzolás után az új
+ * DOM-ban ugyanazt fókuszálja, ha közben más nem vitte el a fókuszt.
+ */
+window.fokuszJegy = function(gyoker) {
+  const f = document.activeElement;
+  if (!f || f === gyoker || !gyoker.contains(f)) return () => {};
+  const adat = [...f.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  const sel = f.id ? `#${CSS.escape(f.id)}` : adat && f.tagName.toLowerCase() + adat;
+  return () => { if (sel && !gyoker.contains(document.activeElement)) gyoker.querySelector(sel)?.focus({ preventScroll: true }); };
 };
 
 /**
@@ -775,6 +808,7 @@ function valtNezet(v) {
                            : 'Vissza a saját nézetbe', '', Settings.currentUser());
   closeDialog();
   applyRole();
+  SettingsModule.render();   // a kártyái szintfüggők, és csak induláskor rajzolódnak (átnézés 19.)
   switchTab(aktivTab || 'docgen');
 }
 

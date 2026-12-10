@@ -899,6 +899,7 @@ const CasesModule = (() => {
     const gorgetes = nezetKulcs === utolsoNezet
       ? [...container.querySelectorAll(GORGETOK)].map(g => g.scrollTop) : null;
     const listaFokusz = document.activeElement && document.activeElement.id === 'cv-lista';
+    const fokusz = gorgetes ? fokuszJegy(container) : () => {};   // az akta gombja is (átnézés 26.)
     utolsoNezet = nezetKulcs;
 
     container.innerHTML = '<div class="cv-view" id="cv-view"></div>';
@@ -984,6 +985,7 @@ const CasesModule = (() => {
       if (sel && listaFokusz) sel.scrollIntoView({ block: 'nearest' });
       if (listaFokusz) lst.focus({ preventScroll: true });
     }
+    fokusz();
   }
 
   // ── Események ──────────────────────────────────────────────────────────────
