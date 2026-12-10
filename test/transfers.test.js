@@ -131,6 +131,11 @@ async function frissRepo() {
     const b = Repo.createBatch();
     assert(a.label.endsWith('/1'), a.label);
     assert(b.label.endsWith('/2'), b.label);
+    // Köteg törlése után sem ismétlődik a szám: a legnagyobb + 1 (átnézés 7.)
+    const c = Repo.createBatch();
+    Repo.destroyBatch(b.id);
+    const d = Repo.createBatch();
+    assert(c.label.endsWith('/3') && d.label.endsWith('/4'), `${c.label}, ${d.label}`);
   });
 
   await test('Kifizetés után a köteg nem nyitott, és van dátuma', async () => {
@@ -232,6 +237,7 @@ async function frissRepo() {
     assertEq(Repo.rowIssues(jóSor({ identifier: '106-2-1/2025-T' })).length, 0);
     assert(Repo.rowIssues(jóSor({ identifier: 'EH123' })).some(h => h.includes('azonosító')));
     assert(Repo.rowIssues(jóSor({ identifier: 'valami' })).some(h => h.includes('azonosító')));
+    assert(Repo.rowIssues(jóSor({ identifier: '' })).includes('az azonosító hiányzik'), 'üresnél nem azt mondta, hogy hiányzik');
   });
 
   await test('A személyi szám legfeljebb 5 számjegy', async () => {

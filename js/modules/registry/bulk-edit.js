@@ -66,7 +66,7 @@ const BulkEdit = (() => {
 
   /**
    * A jóváhagyott terv írása, majd VISSZAOLVASÁS a tárolóból.
-   * → { hibak: [{id, nev, uzenet}], nemMentett: [nev] }
+   * → { hibak: [{id, nev, uzenet}], nemMentett: [nev], elteres: [id] }  (`elteres`: a nemMentett azonosítói)
    */
   async function alkalmaz(sorok, source = SOURCE) {
     const hibak = [];
@@ -76,7 +76,7 @@ const BulkEdit = (() => {
       catch (e) { hibak.push({ id: s.emp.id, nev: s.nev, uzenet: e.message }); }
     }
     const elteres = await EmployeeRepo.verifyStored(sorok.map(s => s.emp.id));
-    return { hibak, nemMentett: elteres.map(id => nevOf(EmployeeRepo.get(id))) };
+    return { hibak, nemMentett: elteres.map(id => nevOf(EmployeeRepo.get(id))), elteres };
   }
 
   /** Egy mező beviteli eleme (szöveg / legördülő / dátum), mint az űrlapon. */

@@ -250,7 +250,9 @@ const TransferRepo = (() => {
   function createBatch() {
     ensureLoaded();
     const nap = today();
-    const aznap = cache.batches.filter(b => String(b.label).startsWith(nap)).length;
+    // A legnagyobb aznapi sorszám + 1: törlés után a darabszám már foglalt számot adna (átnézés 7.)
+    const aznap = Math.max(0, ...cache.batches.map(b => String(b.label))
+      .filter(l => l.startsWith(`${nap}/`)).map(l => Number(l.slice(nap.length + 1)) || 0));
     const b = {
       id: newId(),
       label: `${nap}/${aznap + 1}`,
@@ -454,7 +456,8 @@ const TransferRepo = (() => {
     if (!txt(row.nationality)) hibak.push('az állampolgárság hiányzik');
 
     const az = txt(row.identifier).toUpperCase();
-    if (!ID_RE.test(az)) hibak.push(`a(z) „${az}" azonosító nem EH######## vagy 106-#-#####/####-T alakú`);
+    if (!az) hibak.push('az azonosító hiányzik');
+    else if (!ID_RE.test(az)) hibak.push(`a(z) „${az}" azonosító nem EH######## vagy 106-#-#####/####-T alakú`);
 
     if (!AMOUNTS.includes(Number(row.amount))) {
       hibak.push(`az összeg csak ${AMOUNTS.map(a => a.toLocaleString('hu-HU')).join(' vagy ')} Ft lehet`);

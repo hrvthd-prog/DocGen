@@ -141,25 +141,26 @@ const TransfersView = (() => {
 
   function sorHtml(r, i, hibas) {
     const kozl = TransferRepo.reference(r);
-    const mezo = (nev, ertek, extra = '') =>
-      `<td><input class="tv-input" data-row="${escHtml(r.id)}" data-field="${nev}"
+    // Akadálymentes név: az oszlop és a tétel sorszáma (átnézés 30.)
+    const mezo = (nev, cimke, ertek, extra = '') =>
+      `<td><input class="tv-input" data-row="${escHtml(r.id)}" data-field="${nev}" aria-label="${cimke}, ${i + 1}. tétel"
          value="${escHtml(ertek == null ? '' : ertek)}" ${extra}></td>`;
     return `
       <tr class="${hibas ? 'is-bad' : ''}">
         <td class="tv-no">${i + 1}</td>
-        ${mezo('name', r.name)}
-        ${mezo('personnelNo', r.personnelNo)}
-        ${mezo('dob', r.dob, 'placeholder="ÉÉÉÉ-HH-NN"')}
-        ${mezo('nationality', r.nationality)}
-        ${mezo('identifier', r.identifier)}
+        ${mezo('name', 'Név', r.name)}
+        ${mezo('personnelNo', 'Személyi szám', r.personnelNo)}
+        ${mezo('dob', 'Születési dátum', r.dob, 'placeholder="ÉÉÉÉ-HH-NN"')}
+        ${mezo('nationality', 'Állampolgárság', r.nationality)}
+        ${mezo('identifier', 'Azonosító', r.identifier)}
         <td>
-          <select class="tv-input" data-row="${escHtml(r.id)}" data-field="amount">
+          <select class="tv-input" data-row="${escHtml(r.id)}" data-field="amount" aria-label="Összeg, ${i + 1}. tétel">
             <option value="0" ${!TransferRepo.AMOUNTS.includes(r.amount) ? 'selected' : ''}>— válassz —</option>
             ${TransferRepo.AMOUNTS.map(a =>
               `<option value="${a}" ${r.amount === a ? 'selected' : ''}>${a.toLocaleString('hu-HU')}</option>`).join('')}
           </select>
         </td>
-        ${mezo('handler', r.handler)}
+        ${mezo('handler', 'Ügyintéző', r.handler)}
         <td class="tv-ref ${kozl.length > TransferRepo.MAX_REF_LEN ? 'is-long' : ''}"
             title="${escHtml(kozl)}">${escHtml(kozl) || '<span class="muted">hiányos</span>'}</td>
         <td>${torolhet() ? `<button class="tv-x" type="button" data-del="${escHtml(r.id)}" aria-label="Tétel törlése: ${escHtml(r.name)}">×</button>` : ''}</td>

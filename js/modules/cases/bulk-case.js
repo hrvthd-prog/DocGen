@@ -74,11 +74,11 @@ const BulkCase = (() => {
    * tömeges szerkesztéssel közös (BulkEdit.alkalmaz), utána dolgozónként egy
    * ügy közös köteggel — annál, akinél az írás sikerült.
    *
-   * → { batchId, ugyek: [id], hibak: [{nev, uzenet}], nemMentett: [nev] }
+   * → { batchId, ugyek: [id], hibak: [{id, nev, uzenet}], nemMentett: [nev], elteres: [id] }
    */
   async function rogzit(t, sorok, { triggerDate = null } = {}) {
     const batchId = CaseRepo.newId();
-    const { hibak, nemMentett } = await BulkEdit.alkalmaz(sorok, SOURCE);
+    const { hibak, nemMentett, elteres } = await BulkEdit.alkalmaz(sorok, SOURCE);
     const hibas = new Set(hibak.map(h => h.id));
     const ugyek = [];
     for (const s of sorok) {
@@ -93,7 +93,7 @@ const BulkCase = (() => {
       }
     }
     await CaseRepo.flush();
-    return { batchId, ugyek, hibak, nemMentett };
+    return { batchId, ugyek, hibak, nemMentett, elteres };
   }
 
   /**
@@ -368,6 +368,7 @@ const BulkCase = (() => {
         ${e.errors.length ? `Kész — ${e.errors.length} hiba, ` : '✓ '}${e.count} dokumentum
         ${e.outName ? `a <b>${escHtml(e.outName)}</b> mappában` : 'letöltve'}.
       </div>
+      ${e.kimaradt ? `<div class="bk-warn">${e.kimaradt} dolgozónak nem készült irat: az adata nem mentődött el (lásd fent).</div>` : ''}
       ${e.errors.length ? `<ul class="bk-errlist">${e.errors.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>` : ''}
       ${e.pdf && e.docxCount && e.outName ? `<div class="bk-hint"><b>A PDF-hez:</b> ${e.szkript
           ? `a mappában kattints duplán a <code>${escHtml(DocgenPdfChain.SCRIPT_OUT)}</code> fájlra.`
@@ -414,6 +415,8 @@ const BulkCase = (() => {
     gyoker.querySelectorAll('[data-tpl]').forEach(cb => cb.addEventListener('change', () => {
       if (cb.checked) st.sablonok.add(cb.dataset.tpl); else st.sablonok.delete(cb.dataset.tpl);
       rajzol();
+      // A rajzolás új elemeket ad: a fókusz a most kattintott jelölőre tér vissza (átnézés 26.)
+      gyoker.querySelector(`[data-tpl="${CSS.escape(cb.dataset.tpl)}"]`)?.focus();
     }));
     // A fő gomb Word-iratot ad; a PDF a Szakértő módban utólagos, kézi lépés
     // (plans/TERV-felulet-es-kimenet.md 2.).
@@ -527,6 +530,12 @@ const BulkCase = (() => {
 
   async function general(pdf) {
     if (st.fut) return;
+    // Akinek az adata nem mentődött el (írási hiba vagy visszaolvasási eltérés), annak a régi
+    // adattal készülne irat: kimarad, és az eredmény megmondja (átnézés 8.).
+    const rg = st.rogzites || {};
+    const kimarad = new Set([...(rg.hibak || []).map(h => h.id), ...(rg.elteres || [])]);
+    const ids = st.ids.filter(id => !kimarad.has(id));
+    if (!ids.length) { toast('Egyik dolgozó adata sem mentődött el, ezért irat sem készül.', 'error'); return; }
     // A kimeneti mappa engedélye: a kattintás a felhasználói gesztus.
     let outDir = null;
     if (FsService.hasFsApi) {
@@ -544,10 +553,10 @@ const BulkCase = (() => {
     };
     try {
       const r = await DocgenModule.generateFor({
-        employeeIds: st.ids, templates: sablonok, outputDir: outDir,
+        employeeIds: ids, templates: sablonok, outputDir: outDir,
         docx: true, pdf, ui: { status },
       });
-      st.eredmeny = Object.assign(r, { pdf, outDir, outName: outDir ? outDir.name : '' });
+      st.eredmeny = Object.assign(r, { pdf, outDir, outName: outDir ? outDir.name : '', kimaradt: st.ids.length - ids.length });
     } catch (e) {
       st.eredmeny = { count: 0, docxCount: 0, missing: 0, errors: [e.message], pdf, outName: '' };
     } finally {

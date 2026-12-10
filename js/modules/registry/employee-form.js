@@ -425,6 +425,8 @@ const EmployeeForm = (() => {
         }
       }
       setError(`${problems.length} mező javításra vár.`);
+      // A hibás mező összecsukott szakaszban is lehet: kinyitjuk, különben a fókusz sem jut be (átnézés 6.)
+      document.querySelectorAll('.ef-field.has-error').forEach(f => { const d = f.closest('details'); if (d) d.open = true; });
       const first = document.querySelector('.ef-field.has-error input, .ef-field.has-error select');
       if (first) first.focus();
       return;

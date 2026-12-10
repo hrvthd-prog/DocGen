@@ -423,6 +423,11 @@ const RegistryModule = (() => {
     return l.sort((a, b) => String(a.dueAt || '9999').localeCompare(String(b.dueAt || '9999')));
   }
 
+  /** „Szálláshely · Benyújtva”: az állapot a rövid típusnévvel — enélkül nem derül ki, melyik ügyről szól (átnézés 10.). */
+  function ugySzoveg(u) {
+    return `${DocgenKeret.ROVID[u.type] || CaseTypes.label(u.type)} · ${CaseRepo.allapotSzoveg(u)}`;
+  }
+
   /** Egy rekord a táblának: címke szerinti értékek + azonosító + állapot. */
   function tableRow(emp, labels) {
     const v = SchemaStore.resolveValues(emp.fields, 'hu');
@@ -435,7 +440,7 @@ const RegistryModule = (() => {
     row['Állapot']   = emp.exited ? 'kilépett' : 'aktív';
     row[HOSSZABBITAS] = emp.noRenewal ? 'nem hosszabbítjuk' : '';
     const u = nyitottUgyek(emp.id)[0];
-    row[UGY] = u ? CaseRepo.allapotSzoveg(u) : '';
+    row[UGY] = u ? ugySzoveg(u) : '';
     return row;
   }
 
@@ -614,7 +619,7 @@ const RegistryModule = (() => {
       emp.exited ? `kilépett${emp.exitDate ? ' ' + emp.exitDate : ''}` : '', emp.noRenewal ? 'nem hosszabbítjuk' : '']
       .filter(Boolean).map(escHtml).join(' · ');
     const u = nyitottUgyek(emp.id)[0];
-    const ugy = u ? `<button class="btn" type="button" data-rg="ugy" data-case="${escHtml(u.id)}">Az ügye: ${escHtml(CaseRepo.allapotSzoveg(u))}</button>`
+    const ugy = u ? `<button class="btn" type="button" data-rg="ugy" data-case="${escHtml(u.id)}">Az ügye: ${escHtml(ugySzoveg(u))}</button>`
       : Auth.can('cases.write') && !emp.exited ? '<button class="btn btn-primary" type="button" data-rg="ujugy">Új ügy…</button>' : '';
     const iratok = Auth.can('docgen.generate') ? '<button class="btn" type="button" data-rg="iratok">Iratok…</button>' : '';
 

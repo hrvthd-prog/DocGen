@@ -148,7 +148,7 @@ const DocgenKeret = (() => {
     };
   }
 
-  return { NAV, BEALLITAS, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram, Spring };
+  return { NAV, BEALLITAS, ROVID, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram, Spring };
 })();
 
 if (typeof globalThis !== 'undefined') globalThis.DocgenKeret = DocgenKeret;
