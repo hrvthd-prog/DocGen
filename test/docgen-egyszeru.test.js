@@ -32,8 +32,8 @@ section('Hiányzó feltételek az „Iratok elkészítése” előtt');
 
 test('üres állapot: dolgozó és sablonmappa', () => {
   const h = E.hianyzik({ selectedClients: [], chosenTemplates: new Set(), templatesDir: null });
-  assertEq(h.map(x => x.mi), ['legalább egy dolgozó', 'a sablonok mappája']);
-  assertEq(E.hianySzoveg(h), 'Hiányzik: legalább egy dolgozó és a sablonok mappája.');
+  assertEq(h.map(x => x.mi), ['legalább egy kiválasztott dolgozó', 'a sablonok mappája']);
+  assertEq(E.hianySzoveg(h), 'Hiányzik: legalább egy kiválasztott dolgozó és a sablonok mappája.');
 });
 
 test('van mappa, nincs kijelölt sablon', () => {

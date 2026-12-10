@@ -16,7 +16,7 @@ const DocgenEgyszeru = (() => {
   function hianyzik(st) {
     const h = [];
     if (!st.selectedClients || !st.selectedClients.length) {
-      h.push({ mi: 'legalább egy dolgozó', hova: '#dg-choose-clients' });
+      h.push({ mi: 'legalább egy kiválasztott dolgozó', hova: '#dg-choose-clients' });
     }
     if (!st.templatesDir) {
       h.push({ mi: 'a sablonok mappája', hova: '#dg-set-dir' });
@@ -26,7 +26,7 @@ const DocgenEgyszeru = (() => {
     return h;
   }
 
-  /** „Hiányzik: legalább egy dolgozó és legalább egy sablon.” — vagy üres. */
+  /** „Hiányzik: legalább egy kiválasztott dolgozó és legalább egy sablon.” — vagy üres. */
   function hianySzoveg(lista) {
     if (!lista.length) return '';
     const mik = lista.map(x => x.mi);

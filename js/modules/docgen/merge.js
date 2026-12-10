@@ -193,7 +193,7 @@ const DocgenMerge = (() => {
         <label class="template-radio-item" style="font-size:12px;min-height:26px">
           <input type="radio" name="dg-merge-mode" value="per_template"
             ${mode === 'per_template' ? 'checked' : ''}>
-          <span>Dokumentumtípusonként (ügyfelek ABC sorrendben)</span>
+          <span>Dokumentumtípusonként (dolgozók ABC sorrendben)</span>
         </label>
       </div>
       <div style="padding:6px 12px 8px;border-top:1px solid var(--c-border)">
@@ -234,7 +234,7 @@ const DocgenMerge = (() => {
   function _buildMergePreviewHTML() {
     if (!ctx.state.mergeEnabled || !ctx.state.selectedClients.length || !ctx.state.chosenTemplates.size) {
       return `<div style="font-size:11px;color:var(--c-muted);font-style:italic">
-        Válassz ügyfeleket és sablonokat.</div>`;
+        Válassz dolgozókat és sablonokat.</div>`;
     }
 
     const includedTpls = [...ctx.state.chosenTemplates].filter(_isMergeTemplateIncluded);
@@ -381,13 +381,13 @@ const DocgenMerge = (() => {
       body: `
         <div style="font-size:12px;color:var(--c-muted);margin-bottom:14px;line-height:1.6">
           Elérhető tokenek:<br>
-          <b>Ügyfelenként:</b> <code>[Vezetéknév]</code>, <code>[Keresztnév]</code><br>
+          <b>Dolgozónként:</b> <code>[Vezetéknév]</code>, <code>[Keresztnév]</code><br>
           <b>Sablononként:</b> <code>[dokumentumtípus neve]</code>, <code>[adatlap neve]</code>
           <span style="font-size:11px">(= Excel fájl neve kiterjesztés nélkül)</span>
         </div>
         <div style="margin-bottom:10px">
           <label style="font-size:12px;font-weight:500;display:block;margin-bottom:4px">
-            Ügyfelenként — fájlnév minta:
+            Dolgozónként — fájlnév minta:
           </label>
           <input type="text" id="dlg-merge-pc"
             value="${escHtml(cur.perClient)}"

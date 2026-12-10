@@ -22,7 +22,7 @@ function test(name, fn) {
 
 const TILTOTT = {
   // szó → helyette (5.1)
-  'ügyfél':        { re: /[üÜ]gyfél/g,                    helyette: 'dolgozó' },
+  'ügyfél':        { re: /[üÜ]gyf[eé]l/g,                 helyette: 'dolgozó' },
   'DOCX':          { re: /\bDOCX\b/g,                      helyette: 'Word-irat' },
   'suffix':        { re: /suffix/gi,                       helyette: '„(2)” végződés' },
   'sablonmappa':   { re: /[sS]ablonmappa/g,                helyette: 'a sablonok mappája' },

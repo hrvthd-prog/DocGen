@@ -42,6 +42,11 @@ const DocgenModule = (() => {
   }
   function _dotToInput(dot) { return dot ? dot.replace(/\./g, '-') : ''; }
   function _inputToDot(inp) { return inp ? inp.replace(/-/g, '.') : ''; }
+  /** A „Dátum az iraton” felirata: a választott nap, vagy a mai „(ma)” jelöléssel. */
+  function datumSzoveg() {
+    const ma = _todayDot();
+    return state.maiNap && state.maiNap !== ma ? state.maiNap : `${ma} (ma)`;
+  }
 
   let container;
 
@@ -202,11 +207,10 @@ const DocgenModule = (() => {
     if (state.templatesDir) {
       await refreshTemplates();
       _refreshOnboardSteps(); // sablonmappa visszaállítva → kilépés onboardingból
-    } else if (needsBanner) {
-      showDirRestoreBanner(needsBanner);  // needsBanner = a handle
     }
 
     // ── Output mappa restore — engedély nélkül is tárolva, banner-rel ─────────
+    let outputBanner = false;
     try {
       const h = await FsService.loadHandle('output_dir');
       if (h) {
@@ -219,12 +223,19 @@ const DocgenModule = (() => {
           state.outputDir = h;
           state.outputWritable = false;   // a gomb 🔒-t mutat, a 3. lépés nem „kész”
           rerenderSidebarSettings();
-          showOutputDirRestoreBanner();
+          outputBanner = true;
         }
       }
     } catch (e) {
       BevLogger.warn('OUTPUT_DIR_RESTORE', 'Output mappa restore sikertelen', e.message, '');
     }
+
+    // Az egyszerű nézet és a lap a mappákat rajzoláskor írja ki: a visszaállítás után újra kell
+    // rajzolni, különben a következő fülváltásig „Nincs beállítva” marad (átnézés 32.). A
+    // bannerek csak ezután jönnek, mert a rajzolás eltüntetné őket.
+    if (rajzoltMod !== 'szakerto') render();
+    if (!state.templatesDir && needsBanner) showDirRestoreBanner(needsBanner);  // needsBanner = a handle
+    if (outputBanner) showOutputDirRestoreBanner();
   }
 
   function showDirRestoreBanner(knownHandle) {
@@ -389,8 +400,7 @@ const DocgenModule = (() => {
         <p class="dg-e-ures">A sablonok mappája nincs beállítva ezen a gépen.</p>
         <button type="button" class="btn btn-secondary" id="dg-set-dir">A sablonok mappájának megnyitása…</button>`;
 
-    const ma = _todayDot();
-    const datum = state.maiNap && state.maiNap !== ma ? state.maiNap : `${ma} (ma)`;
+    const datum = datumSzoveg();
     return `
       <div class="dg-egyszeru">
         <div class="sidebar-section dg-slot"></div>
@@ -543,11 +553,17 @@ const DocgenModule = (() => {
       const talalat = DocgenEgyszeru.keres(sorok, kinek.value);
       if (!kinek.value.trim()) return;
       if (!talalat.length) { hiba.textContent = `Nincs ilyen dolgozó: „${kinek.value.trim()}”. Próbáld a törzsszámmal.`; return; }
-      if (talalat.length > 1 && !talalat.some(t => t.nev === kinek.value.trim())) {
+      // Azonos nevű dolgozók közül nem választunk találomra (átnézés 5.): a törzsszám dönt
+      const pontos = talalat.filter(t => t.nev === kinek.value.trim());
+      if (pontos.length > 1) {
+        hiba.textContent = `${pontos.length} dolgozónak ez a neve — válassz a listából, vagy írd be a törzsszámát.`;
+        return;
+      }
+      if (talalat.length > 1 && !pontos.length) {
         hiba.textContent = `${talalat.length} dolgozó illik rá — írj többet a nevéből, vagy válassz a listából.`;
         return;
       }
-      const id = (talalat.find(t => t.nev === kinek.value.trim()) || talalat[0]).id;
+      const id = (pontos[0] || talalat[0]).id;
       if (!state.selectedClients.includes(id)) state.selectedClients = [...state.selectedClients, id];
       elojelol();
       saveSettings();
@@ -795,7 +811,7 @@ const DocgenModule = (() => {
           <div class="ws-card-body" id="dg-sum-body"
               style="padding:6px 12px 10px;max-height:320px;overflow-y:auto">
             <div style="color:var(--c-muted);font-size:12px;font-style:italic">
-              Válassz ügyfeleket és sablonokat a generáláshoz.</div>
+              Válassz dolgozókat és sablonokat a generáláshoz.</div>
           </div>
         </div>
 
@@ -937,6 +953,8 @@ const DocgenModule = (() => {
         state.maiNap = /^\d{4}-\d{2}-\d{2}$/.test(v) ? _inputToDot(v) : _todayDot();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) e.target.value = _dotToInput(state.maiNap);
         Settings.set('global_mai_nap', { ertek: state.maiNap, nap: _todayDot() });
+        const felirat = q('#dg-e-datum');   // az egyszerű nézet „Dátum az iraton” sora (átnézés 12.)
+        if (felirat) felirat.textContent = datumSzoveg();
       });
     }
     const maiNapToday = q('#dg-mai-nap-today');
@@ -1682,7 +1700,8 @@ const DocgenModule = (() => {
       rowKey:     r => r.__id,
       onSave: (rows, keys) => {
         state.selectedClients = keys;
-        if (rajzoltMod === 'egyszeru') { elojelol(); saveSettings(); render(); return; }
+        // A lap (Ctrl+I) is egyszerű nézet: ott is újra kell rajzolni (átnézés 4.)
+        if (rajzoltMod !== 'szakerto') { elojelol(); saveSettings(); render(); return; }
         updateClientCount();
         saveSettings();
         updateGenButtons();
@@ -1710,7 +1729,7 @@ const DocgenModule = (() => {
 
     if (!clients.length || !tpls.length) {
       body.innerHTML = `<div style="color:var(--c-muted);font-size:12px;font-style:italic;padding:4px 0">
-        Válassz ügyfeleket és sablonokat a generáláshoz.</div>`;
+        Válassz dolgozókat és sablonokat a generáláshoz.</div>`;
       if (count) count.textContent = '';
       return;
     }
@@ -1878,7 +1897,7 @@ const DocgenModule = (() => {
               <span style="font-size:11px;color:var(--c-muted);margin-left:auto;
                   white-space:nowrap">${outLabel}</span>
             </div>
-            <div class="dg-alcim" style="margin-bottom:6px">Ügyfelek és sablonok</div>
+            <div class="dg-alcim" style="margin-bottom:6px">Dolgozók és sablonok</div>
             <div style="max-height:300px;overflow-y:auto;padding-right:2px">${rows}</div>
           </div>`,
         footer: `
