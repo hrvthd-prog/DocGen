@@ -68,6 +68,36 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-10 (3) — A jelvény súgója javítva; kód- és UI-átnézés (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználó két dolgot kért: javítsam a (2) bejegyzés 2. nyitott pontját, és keressek további
+javítandókat kód- és UI-szinten. Merge továbbra sincs, a céges próba még nem ért véget.
+
+**Változás:**
+- **`v10.179` — az oldalsáv-jelvény súgója:** most azt mondja, amit a szám valóban számol: „47 teendő,
+  ebből 11 lejárt”, illetve „41 dolgozó vár döntésre, ebből 3 engedélye már lejárt”. Hely: `app.js`
+  `navSzam` → `cim`, `hosszabbitas-view.js` `varDb`.
+- **`v10.180` — az átnézés listája:** `plans/ATNEZES-2026-12-10.md`, 34 pont rangsorolva, mindegyiknél a
+  hely, a kiváltó helyzet és a javítás iránya. Ez a commit kódot nem változtat.
+  - Módszer: három átnéző területenként, a felület bejárása a próbakörnyezetben, a súlyosabb állítások
+    egyenkénti ellenőrzése.
+  - A legsúlyosabb: ablakváltáskor elvész a K2 félkész döntése (1.), ékezetérzékeny keresés (2.), és az
+    engedélyezés utáni teendők, köztük egy lejárt munkaviszony-bejelentés, hiányoznak a Teendők listáról
+    (3.).
+
+**Miért:** a merge előtt látsszon, mi javítandó még. A 3. csoport pontjai a felhasználó döntésére várnak.
+
+**Tesztek:** a `node test/run-all.js` zöld. A próbakörnyezetben mindkét jelvény súgója a fenti szöveget
+mutatja. A füstpróba (`proba-ellenor.js`) mind az öt szinttel lefutott JS-hiba nélkül; egyedül a
+favicon-404 jelent meg.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. A (2) bejegyzés céges próbapontjai érvényesek.
+2. Az átnézés pontjai közül a felhasználó választja ki, mi kerüljön javításra a merge előtt.
+   - Javaslat: az 1. és a 2. csoport.
+   - A 3. csoport pontjaihoz (és a 3. ponthoz meg a 18.-hoz) döntés kell.
+
 ## 2026-12-10 (2) — A 2026-12-09-i döntések megvalósítva (`ux-felulvizsgalat` ág)
 
 **Cél:** a 2026-12-09 (4) bejegyzés 1., 2. és 4. döntése, és a Teendők „Mai teendő” csempéje a TERV V6
