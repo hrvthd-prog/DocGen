@@ -238,9 +238,16 @@ const HosszabbitasModule = (() => {
   const kv = (k, v, cls = '') => `<div class="kv"><span class="lab">${k}</span><span class="v ${cls}">${v}</span></div>`;
   function aktaFej(emp, al) {
     const nev = Hosszabbitas.nev(emp);
+    // A név az adatlapra visz, ha a fiók látja a Nyilvántartást (U1; a vezető nem: A2a)
+    const cim = visibleTabs().includes('registry')
+      ? `<button type="button" class="akta-nev" data-hs-emp-lap title="A dolgozó adatlapja">${escHtml(nev)}</button>` : escHtml(nev);
+    // A futó hosszabbítási ügy egy kattintással (U1)
+    const ugy = visibleTabs().includes('cases') ? Hosszabbitas.allapot(emp).ugy : null;
     return `<button type="button" class="ib akta-back" data-hs-back><svg class="i"><use href="#i-back"/></svg>Lista</button>
       <div class="akta-fej"><span class="mono">${escHtml(DocgenKeret.monogram(nev))}</span><div>
-        <h2>${escHtml(nev)}</h2><p>${al}</p></div></div>`;
+        <h2>${cim}</h2><p>${al}</p></div></div>${ugy ? `
+      <div class="note-box" style="margin-top:14px">Futó ügy: <button type="button" class="btn-link" data-hs-ugy="${escHtml(ugy.id)}">${
+        escHtml(`${CaseTypes.title(ugy)} · ${CaseRepo.allapotSzoveg(ugy)}`)}</button></div>` : ''}`;
   }
 
   /** Mező a döntés-űrlapon (a beállított mezők: indoklás, …). */
@@ -335,6 +342,8 @@ const HosszabbitasModule = (() => {
     const emp = aktaEmp();
     q('[data-hs-back]')?.addEventListener('click', () => { nyitva = false; render(); q('#hs-lista')?.focus(); });
     q('[data-hs-elozmeny]')?.addEventListener('click', () => emp && elozmeny(emp.id));
+    q('[data-hs-emp-lap]')?.addEventListener('click', () => emp && EmployeeSummary.open(emp.id));
+    q('[data-hs-ugy]')?.addEventListener('click', e => CasesModule.megnyit(e.currentTarget.dataset.hsUgy));
     q('[data-hs-jegyzet]')?.addEventListener('click', () => emp && jegyzetAblak(emp.id));
     q('[data-hs-modosit]')?.addEventListener('click', () => emp && dontesAblak(emp.id));
     q('[data-fo]')?.addEventListener('click', () => emp && dontesAktabol(emp.id));
@@ -897,6 +906,11 @@ const HosszabbitasModule = (() => {
     else render();
   }
 
+  /** Az adatlap Hosszabbítás csempéje (G3): az állapot, ha a fiók látja ezt a dolgozót; különben null. */
+  function allapotFor(emp) {
+    return lathat() && Hosszabbitas.lathato(fiok(), emp) ? Hosszabbitas.allapot(emp) : null;
+  }
+
   return { init, render, indulaskor, iratokhoz, frissitCsengo, osszesito, elozmeny, varDb,
-           beallitasKartya, bindBeallitas, keresoSor, nyit };
+           beallitasKartya, bindBeallitas, keresoSor, nyit, allapotFor };
 })();

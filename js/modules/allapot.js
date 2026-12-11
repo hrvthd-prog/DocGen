@@ -162,6 +162,7 @@ const AllapotModule = (() => {
     const lst = container.querySelector('#al-lista');
     listaKezel(lst, id => { sel = id; nyitva = true; render(); }, () => { sel = null; nyitva = false; render(); });
     container.querySelector('#al-back')?.addEventListener('click', () => { nyitva = false; render(); container.querySelector('#al-lista')?.focus(); });
+    container.querySelector('[data-al-emp]')?.addEventListener('click', e => EmployeeSummary.open(e.currentTarget.dataset.alEmp));
     const s = container.querySelector('#al-search');
     s.addEventListener('input', () => { kereses = s.value; render(); });
     if (fokusz === 'al-search') { const e = container.querySelector('#al-search'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
@@ -187,12 +188,20 @@ const AllapotModule = (() => {
       ${lezart.length ? dashSavok(`Lezárva az utolsó ${LEZART_NAPOK} napban`, dashSzamol(lezart, r => r['Eredmény'] || 'lezárva', true)) : ''}`;
   }
 
+  /** A név az adatlapra visz — csak annak, aki a Nyilvántartást látja (U1; a vezető nem: A2a). */
+  function nevGomb(r) {
+    const empId = r.__emp || String(r.__id).replace(/^d:/, '');
+    return typeof visibleTabs === 'function' && visibleTabs().includes('registry')
+      ? `<button type="button" class="akta-nev" data-al-emp="${escHtml(empId)}" title="A dolgozó adatlapja">${escHtml(r['Dolgozó'])}</button>`
+      : escHtml(r['Dolgozó']);
+  }
+
   /** Az akta: a sor mezői, és nyitott/lezárt ügynél az idővonal (csak olvasható). */
   function aktaHtml(r) {
     const kv = (k, v) => v ? `<div class="kv"><span class="lab">${k}</span><span class="v">${escHtml(v)}</span></div>` : '';
     const fej = `<button type="button" class="ib akta-back" id="al-back"><svg class="i"><use href="#i-back"/></svg>Lista</button>
       <div class="akta-fej"><span class="mono">${escHtml(DocgenKeret.monogram(r['Dolgozó']))}</span><div>
-        <h2>${escHtml(r['Dolgozó'])}</h2><p>${escHtml([r.__case ? r['Ügy'] : '', r['Közvetlen vezető'] ? `vezető: ${r['Közvetlen vezető']}` : ''].filter(Boolean).join(' · '))}</p></div></div>`;
+        <h2>${nevGomb(r)}</h2><p>${escHtml([r.__case ? r['Ügy'] : '', r['Közvetlen vezető'] ? `vezető: ${r['Közvetlen vezető']}` : ''].filter(Boolean).join(' · '))}</p></div></div>`;
     if (!r.__case) return fej + `<div style="height:18px"></div><div class="group">${kv('Folyamatban lévő ügy', 'nincs')}</div>`;
     const u = safe(() => CaseRepo.get(r.__case));
     const emp = u && safe(() => EmployeeRepo.get(u.employeeId));

@@ -96,6 +96,13 @@ const EmployeeHistory = (() => {
     return `<ul class="eh-list">${list.map(renderEntry).join('')}</ul>`;
   }
 
+  /** Az adatlapba ágyazva (TERV-ui-fejlesztesek.md G3): az utolsó `n` bejegyzés, legfrissebb elöl. */
+  function utolsoHtml(emp, n = 5) {
+    const list = (emp.history || []).slice(-n).reverse();
+    return list.length ? `<ul class="eh-list">${list.map(renderEntry).join('')}</ul>`
+      : '<p class="eh-empty">Ehhez a személyhez még nincs rögzített változás.</p>';
+  }
+
   function open(emp) {
     if (!emp) return;
     showDialog({
@@ -200,5 +207,5 @@ const EmployeeHistory = (() => {
     if (marad) document.getElementById('eh-r-wrap').scrollTop = recent.gorgetes;
   }
 
-  return { open, openRecent, _osszesBejegyzes: osszesBejegyzes, SOURCE_LABEL };
+  return { open, openRecent, utolsoHtml, _osszesBejegyzes: osszesBejegyzes, SOURCE_LABEL };
 })();
