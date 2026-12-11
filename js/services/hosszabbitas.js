@@ -285,7 +285,11 @@ const Hosszabbitas = (() => {
       const zaro = (c.events || []).filter(e => e.outcome || (e.status &&
         CaseTypes.isTerminal(c.type, e.status)));
       const utolso = zaro[zaro.length - 1];
-      return { at: (utolso && utolso.at) || `${c.closedAt}T23:59:59.999Z`, ugy: c };
+      // Záró bejegyzés nélkül a zárónap vége — HELYI idő szerint, UTC-időbélyegként, mint a
+      // többi `at`. A „…T23:59:59.999Z” hajnali 1-ig a következő nap eseményeit is ide sorolta.
+      const napVege = new Date(`${c.closedAt}T23:59:59.999`);
+      return { at: (utolso && utolso.at)
+        || (isNaN(napVege) ? `${c.closedAt}T23:59:59.999Z` : napVege.toISOString()), ugy: c };
     }).sort((a, b) => a.at.localeCompare(b.at));
   }
 
@@ -538,7 +542,7 @@ const Hosszabbitas = (() => {
       a.korok.forEach((k, i) => {
         if (!k.dontes) return;
         const aktualis = i === a.korok.length - 1;
-        if (!aktualis && !korabbiak && String(k.vege).slice(0, 10) < hatar) return;
+        if (!aktualis && !korabbiak && CaseTypes.helyiNap(k.vege) < hatar) return;
         out.push({ emp, allapot: a, kor: k, aktualis });
       });
     }
@@ -610,7 +614,7 @@ const Hosszabbitas = (() => {
     const out = new Map();
     const tesz = t => { if (!out.has(t.id)) out.set(t.id, t); };
     const hatar = napEltol(ma, -LEZART_NAPOK);
-    const friss = e => String(e.at).slice(0, 10) >= hatar;
+    const friss = e => CaseTypes.helyiNap(e.at) >= hatar;
     const en = Auth.fold(fiok.name);
     const k2Jog = roleCan(fiok, 'renewals.decide.own');
     const hrbpJog = roleCan(fiok, 'renewals.decide');
@@ -664,7 +668,7 @@ const Hosszabbitas = (() => {
       // Ügyintéző: teendők az aktuális kör döntéséből (az Áttekintésben is).
       const d = a.dontes;
       if (ugyJog && d) {
-        const nap = String(d.at).slice(0, 10);
+        const nap = CaseTypes.huDatum(d.at).slice(0, 11);   // szövegbe: helyi nap, magyar alak
         if (d.dontes === 'igen' && emp.noRenewal) {
           tesz({ id: `vissza:${d.id}`, csoport: 'Teendők', erosseg: 'surgos', empId: emp.id,
             at: d.at, szoveg: `${n}: a K2 Igenre módosított — a „nem hosszabbítjuk” jelölés visszavétele` });

@@ -68,6 +68,42 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-11 (2) — A napra bontás is helyi idő szerint (`ux-felulvizsgalat` ág)
+
+**Cél:** az előző bejegyzés 2. nyitott pontja, a felhasználó kérésére. Merge nincs.
+
+**Változás** (`v10.197`, pusholva): új `CaseTypes.helyiNap()`, amely az UTC-időbélyeg napját helyi idő
+szerint adja; a sima dátum változatlan marad. Ezt használja:
+- az ügy idővonala:
+  - a történés napja, ha nincs megadva;
+  - a rögzítés napja;
+  - az „utólag rögzítve” jelzés, amely eddig éjfél után a rögzítés napján is bekapcsolt;
+- a Hosszabbítás: a friss értesítések és a lezárt körök 30 napos szűrése;
+- a lezárt kör határa, ha nincs záró bejegyzés: a zárónap vége helyi idő szerint, UTC-időbélyegként.
+  Eddig hajnali 1-ig a következő nap eseményei is a lezárt körbe kerültek.
+
+Két Hosszabbítás-értesítésben („a K2 jóváhagyta (…)”, „átvétel: … (…)”) a döntés napja magyar alakú lett.
+
+**Miért / döntés:**
+- Átnéztem minden `slice(0, 10)`-et. A felhasználó által megadott napot vágók maradtak (`closedAt`,
+  `openedAt`, `occurredAt`, helyettesítés, lejárat), ezek helyi napok.
+- A `toISOString().slice(0, 10)` mind az öt helyen tiszta UTC-dátumszámítás (`Date.UTC`,
+  `T00:00:00Z`), az jó.
+- A körhatár-javítás csak olyan lezárt ügynél számít, amelynek nincs záró bejegyzése (pl. régi vagy kézzel
+  javított adat). Külön teszt erre nincs.
+
+**Tesztek:** a `node test/run-all.js` zöld. Új teszt: `helyiNap` és az „utólag rögzítve” éjfél után; ezen
+a gépen (CET) a régi kóddal elbukna. A próbakörnyezetben:
+- minden nézet rajzol;
+- az „utólag rögzítve” jelzések száma változatlan (46/46; a próbaadat reggel készül);
+- a konzol tiszta.
+
+A próbaadatot visszaállítottam.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Céges próbapontok: a (4) és az (5) bejegyzésé.
+
 ## 2026-12-11 — A két kis rés javítva; a 22. pont maradékai (`ux-felulvizsgalat` ág)
 
 **Cél:** az (5) bejegyzés 2. nyitott pontja, a felhasználó kérésére: az UTC-ben mutatott időpontok és

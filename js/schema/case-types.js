@@ -569,6 +569,21 @@ const CaseTypes = (() => {
     return `${y}-${m}-${n}`;
   }
 
+  /** A tárolt időbélyeg (`toISOString`: „…Z”, vagy eltolással) → Date; más (sima dátum) → null. */
+  function idobelyeg(s) {
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/.test(s) && !isNaN(new Date(s)) ? new Date(s) : null;
+  }
+
+  /**
+   * A nap (ÉÉÉÉ-HH-NN) helyi idő szerint — az UTC-időbélyegé is. A `slice(0, 10)`
+   * éjfél és hajnali 1 (nyáron 2) között még a tegnapi napot adná. A sima dátum marad.
+   */
+  function helyiNap(s) {
+    s = String(s ?? '');
+    const d = idobelyeg(s);
+    return d ? isoDate(d) : s.slice(0, 10);
+  }
+
   /**
    * Dátum a felületen (átnézés 22.): „2026-11-10” → „2026.11.10.”. Ha idő is jön
    * („2026-11-10T14:33” vagy szóközzel), az utána marad: „2026.11.10. 14:33”.
@@ -579,10 +594,8 @@ const CaseTypes = (() => {
    */
   function huDatum(s) {
     s = String(s ?? '');
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/.test(s) && !isNaN(new Date(s))) {
-      const d = new Date(s), k = n => String(n).padStart(2, '0');
-      s = `${isoDate(d)}T${k(d.getHours())}:${k(d.getMinutes())}`;
-    }
+    const d = idobelyeg(s), k = n => String(n).padStart(2, '0');
+    if (d) s = `${isoDate(d)}T${k(d.getHours())}:${k(d.getMinutes())}`;
     return s.replace(/^(\d{4})-(\d{2})-(\d{2})T?/, (m, y, h, n) => `${y}.${h}.${n}.${m.endsWith('T') ? ' ' : ''}`);
   }
 
@@ -594,7 +607,7 @@ const CaseTypes = (() => {
     statusesOf, statusLabel, isTerminal, firstStatus, kovetkezoLepes,
     outcomes, outcomeLabel, isOutcome, hasFileNumber, purposes, needsPurpose, title,
     templatesFor, setTemplatesFor, hasOwnTemplates, templateLists,
-    suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate, huDatum,
+    suggestDueDate, triggerLabel, isAdvisoryDeadline, isoDate, helyiNap, huDatum,
     submissionWindow, windowPhase, SUBMISSION_WINDOW_DEFAULT,
   };
 })();

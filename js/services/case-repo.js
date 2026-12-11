@@ -162,7 +162,7 @@ const CaseRepo = (() => {
     const at = e.at || nowIso();
     return {
       at,
-      occurredAt: (e.occurredAt || at).slice(0, 10),
+      occurredAt: CaseTypes.helyiNap(e.occurredAt || at),
       status:     e.status || '',
       outcome:    e.outcome || null,
       note:       e.note || '',
@@ -174,7 +174,7 @@ const CaseRepo = (() => {
 
   /** Utólag rögzített-e a bejegyzés? (a történés és a rögzítés napja eltér) */
   function isBackdated(e) {
-    return !!(e.occurredAt && e.at && e.occurredAt !== String(e.at).slice(0, 10));
+    return !!(e.occurredAt && e.at && e.occurredAt !== CaseTypes.helyiNap(e.at));
   }
 
   async function save() {
@@ -445,12 +445,12 @@ const CaseRepo = (() => {
     // 1. Ami megtörtént. A záró bejegyzés a kimenetel nevét viseli
     //    („Engedélyezve”, „Tudomásul véve”), nem a semmitmondó „Lezárva”-t.
     for (const e of c.events) {
-      const nap = e.occurredAt || String(e.at).slice(0, 10);
+      const nap = e.occurredAt || CaseTypes.helyiNap(e.at);
       pontok.push({
         kind: 'esemeny',
         date: nap,
         at: e.at,
-        recordedAt: String(e.at).slice(0, 10),
+        recordedAt: CaseTypes.helyiNap(e.at),
         backdated: isBackdated(e),
         eventIndex: c.events.indexOf(e),
         label: e.outcome ? CaseTypes.outcomeLabel(e.outcome, c.type)

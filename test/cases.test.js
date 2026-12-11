@@ -83,6 +83,16 @@ atest('huDatum: a tárolt UTC-időbélyeg helyi időben, percre', async () => {
   assertEq(CaseTypes.huDatum(ts).slice(0, 11), CaseTypes.huDatum(helyi.slice(0, 10)), 'csak a nap: a helyi nap');
 });
 
+atest('helyiNap: az UTC-időbélyeg napja helyi idő szerint, éjfél után sem a tegnapi', async () => {
+  const at = '2026-12-10T23:30:00.000Z';   // Budapesten már december 11., 0:30
+  const d = new Date(at);
+  const vart = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  assertEq(CaseTypes.helyiNap(at), vart);
+  assertEq(CaseTypes.helyiNap('2026-12-10'), '2026-12-10', 'a sima dátum marad');
+  assertEq(CaseTypes.helyiNap(null), '');
+  assert(!CaseRepo.isBackdated({ occurredAt: vart, at }), 'a rögzítés napján történt esemény nem „utólag rögzített”');
+});
+
 atest('a kérelmek alapértelmezett határideje 70 nap', async () => {
   assertEq(CaseTypes.DEFAULT_APPLICATION_DAYS, 70);
   for (const t of CaseTypes.all().filter(x => x.kind === 'kerelem')) {
