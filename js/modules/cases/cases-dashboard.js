@@ -288,7 +288,7 @@ const CasesDashboard = (() => {
       out.push(Object.assign({ csop, csopCim: CSOPORT[csop], id: n > 1 ? `${id}:${n}` : id, jobb: '', jobbCls: '', al: '' }, x));
     };
     const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type);
-    const dnap = a => `${a.dontes.rogzitette}, ${CaseTypes.huDatum(String(a.dontes.at).slice(0, 10))}`;
+    const dnap = a => `${a.dontes.rogzitette}, ${CaseTypes.huDatum(a.dontes.at).slice(0, 11)}`;
 
     for (const u of d.utkozes) for (const c of u.cases) tesz(0, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
       jobb: 'ütközik', jobbCls: 'late', al: `${u.label}: ${u.value} · ${tip(c)}${c.closedAt ? ' · lezárt' : ''}`,

@@ -803,7 +803,7 @@ const SettingsModule = (() => {
               <tbody>
                 ${sorok.map(r => `
                   <tr>
-                    <td style="white-space:nowrap">${escHtml(String(r.at || '').replace('T', ' ').slice(0, 19))}</td>
+                    <td style="white-space:nowrap">${escHtml(CaseTypes.huDatum(r.at))}</td>
                     <td>${escHtml(r.user || '')}</td>
                     <td>${escHtml(AUDIT_LABEL[r.action] || r.action || '')}</td>
                     <td>${escHtml(cel(r))}</td>

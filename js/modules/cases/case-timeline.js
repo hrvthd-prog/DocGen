@@ -37,7 +37,7 @@ const CaseTimeline = (() => {
 
   function huDatum(iso) {
     if (!iso) return '';
-    return CaseTypes.huDatum(String(iso).slice(0, 10));   // egy formátum mindenhol (átnézés 22.)
+    return CaseTypes.huDatum(iso).slice(0, 11);   // egy formátum mindenhol; UTC-időbélyegnél a helyi nap
   }
 
   /** Hány nap telt el / van hátra – rövid, olvasható alak. */
@@ -201,7 +201,7 @@ const CaseTimeline = (() => {
     if (p.outcome && p.label !== outcomeLabel(p.outcome)) {
       reszletek.push(`<strong>${escHtml(outcomeLabel(p.outcome))}</strong>`);
     }
-    if (p.validUntil)  reszletek.push(`érvényes: ${escHtml(huDatum(p.validUntil))}-ig`);
+    if (p.validUntil)  reszletek.push(`érvényes: ${escHtml(huDatum(p.validUntil).replace(/\.$/, ''))}-ig`);
     if (p.fileNumber)  reszletek.push(`iktatószám: ${escHtml(p.fileNumber)}`);
     if (p.ehNumber)    reszletek.push(`EH: ${escHtml(p.ehNumber)}`);
     if (p.user)        reszletek.push(`<span class="ct-user">${escHtml(p.user)}</span>`);
@@ -298,7 +298,7 @@ const CaseTimeline = (() => {
         <div class="ct-title">${escHtml(CaseTypes.title(ugy))}</div>
         <div class="ct-sub">
           ${escHtml(CaseRepo.allapotSzoveg(ugy))}
-          ${ugy.validUntil ? ` · új engedély: ${escHtml(huDatum(ugy.validUntil))}-ig` : ''}
+          ${ugy.validUntil ? ` · új engedély: ${escHtml(huDatum(ugy.validUntil).replace(/\.$/, ''))}-ig` : ''}
           ${ugy.fileNumber ? ` · iktatószám: ${escHtml(ugy.fileNumber)}` : ''}
           ${ugy.ehNumber ? ` · EH: ${escHtml(ugy.ehNumber)}` : ''}
         </div>

@@ -227,7 +227,7 @@ async function kornyezet() {
       assertEq(a.korok.length, 2);
       const d = H.dontesek(anna, { ma: MA }).find(x => x.emp.id === e.id);
       assert(d && !d.aktualis, 'a lezárt kör döntése eltűnt a 2. listáról');
-      assert(/^Engedélyezve \d{4}-\d{2}-\d{2}-ig$/.test(H.ugyAllasa(e, d.kor)), H.ugyAllasa(e, d.kor));
+      assert(/^Engedélyezve \d{4}\.\d{2}\.\d{2}-ig$/.test(H.ugyAllasa(e, d.kor)), H.ugyAllasa(e, d.kor));
     });
     await test('a lejárat a döntés óta módosult → jelzés, a döntés marad', async () => {
       const f = uj(150);
@@ -396,7 +396,7 @@ async function kornyezet() {
       CaseRepo.setStatus(c.id, 'lezarva', { outcome: 'megadva', validUntil: '2029-03-01' });
       for (const f of [anna, vera]) {
         const t = H.ertesitesek(f, { ma: MA }).find(x => x.id === `ugy:${c.id}`);
-        assert(t && /2029-03-01-ig/.test(t.szoveg), f.name);
+        assert(t && /2029\.03\.01-ig/.test(t.szoveg), f.name);
       }
     });
     await test('átszervezés: az új K2 kap értesítést a döntésre váróról', async () => {

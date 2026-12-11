@@ -573,9 +573,17 @@ const CaseTypes = (() => {
    * Dátum a felületen (átnézés 22.): „2026-11-10” → „2026.11.10.”. Ha idő is jön
    * („2026-11-10T14:33” vagy szóközzel), az utána marad: „2026.11.10. 14:33”.
    * Ami nem ÉÉÉÉ-HH-NN kezdetű (üres, „—”), változatlanul jön vissza.
+   * A tárolt időbélyeg UTC (`toISOString`, „…Z”): az helyi időre vált, percre
+   * („2026-12-10T21:49:56.819Z” → „2026.12.10. 22:49”). Csak a nap kell:
+   * `huDatum(x).slice(0, 11)` — így éjfél után is a helyi nap.
    */
   function huDatum(s) {
-    return String(s ?? '').replace(/^(\d{4})-(\d{2})-(\d{2})T?/, (m, y, h, n) => `${y}.${h}.${n}.${m.endsWith('T') ? ' ' : ''}`);
+    s = String(s ?? '');
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/.test(s) && !isNaN(new Date(s))) {
+      const d = new Date(s), k = n => String(n).padStart(2, '0');
+      s = `${isoDate(d)}T${k(d.getHours())}:${k(d.getMinutes())}`;
+    }
+    return s.replace(/^(\d{4})-(\d{2})-(\d{2})T?/, (m, y, h, n) => `${y}.${h}.${n}.${m.endsWith('T') ? ' ' : ''}`);
   }
 
   return {

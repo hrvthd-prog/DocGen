@@ -320,7 +320,7 @@ const CaseForm = (() => {
       title: 'Engedélyezve — a teendők',
       body: `
         <p style="font-size:12.5px;margin-bottom:8px">
-          A munkaviszony megkezdését <strong>${escHtml(CaseTimeline.huDatum(bej.hatarido))}</strong>-ig
+          A munkaviszony megkezdését <strong>${escHtml(CaseTimeline.huDatum(bej.hatarido).replace(/\.$/, ''))}</strong>-ig
           be kell jelenteni (a döntéstől számított 5 nap).
         </p>
         <ul style="font-size:12px;margin:0 0 8px 18px">
@@ -413,7 +413,7 @@ const CaseForm = (() => {
       title: 'Következő meghosszabbítás előjegyzése',
       body: `
         <p style="font-size:12px;color:var(--c-text);margin-bottom:10px">
-          Az új engedély <strong>${escHtml(CaseTimeline.huDatum(ablak.basis))}</strong>-ig érvényes.
+          Az új engedély <strong>${escHtml(CaseTimeline.huDatum(ablak.basis).replace(/\.$/, ''))}</strong>-ig érvényes.
           A következő meghosszabbítási kérelem benyújtási ablaka:
         </p>
         <div style="border:1px solid var(--c-border);border-radius:6px">
@@ -572,7 +572,7 @@ const CaseForm = (() => {
           <div class="cf-field">
             <span>Rögzítve</span>
             <div style="font-size:12px;padding-top:6px;color:var(--c-muted)">
-              ${escHtml(CaseTimeline.huDatum(String(e.at).slice(0, 10)))}
+              ${escHtml(CaseTimeline.huDatum(e.at))}
               ${e.user ? ` · ${escHtml(e.user)}` : ''}
             </div>
             <small>Ez az audit-nyom, nem módosítható.</small>

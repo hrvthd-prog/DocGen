@@ -1126,7 +1126,7 @@ const CasesModule = (() => {
         CaseForm.open({
           employeeId: x.empId, type: 'rp_hosszabbitas',
           note: d ? `K2-döntés: hosszabbít — ${d.rogzitette}${d.minoseg !== 'k2'
-            ? ` (${Hosszabbitas.MINOSEG[d.minoseg]}, ${d.k2} nevében)` : ''}, ${CaseTypes.huDatum(String(d.at).slice(0, 10))}` : '',
+            ? ` (${Hosszabbitas.MINOSEG[d.minoseg]}, ${d.k2} nevében)` : ''}, ${CaseTypes.huDatum(d.at).slice(0, 11)}` : '',
           onSaved: id => megnyit(id),
         });
       } else if (fajta === 'k2nr' || fajta === 'k2nroff') {

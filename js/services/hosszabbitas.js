@@ -553,7 +553,7 @@ const Hosszabbitas = (() => {
       try { return CaseTypes.statusLabel(c.type, c.status); } catch { return c.status; }
     }
     if (c.outcome === 'megadva') {
-      return c.validUntil ? `Engedélyezve ${c.validUntil}-ig` : 'Engedélyezve';
+      return c.validUntil ? `Engedélyezve ${CaseTypes.huDatum(c.validUntil).replace(/\.$/, '')}-ig` : 'Engedélyezve';
     }
     try { return CaseTypes.outcomeLabel(c.outcome) || 'Lezárva'; } catch { return 'Lezárva'; }
   }
@@ -640,7 +640,7 @@ const Hosszabbitas = (() => {
         if (h && friss(h) && Auth.fold(k2Of(emp)) === en) {
           tesz({ id: `k2uj:${emp.id}:${h.at}`, csoport: 'Döntésre vár', erosseg: 'normal',
             empId: emp.id, at: h.at,
-            szoveg: `Új dolgozó került hozzád K2-ként: ${n} (lejárat: ${a.lejarat})` });
+            szoveg: `Új dolgozó került hozzád K2-ként: ${n} (lejárat: ${CaseTypes.huDatum(a.lejarat)})` });
         }
       }
       // K2 és közvetlen vezető: lezárult a hosszabbítás.
@@ -649,7 +649,7 @@ const Hosszabbitas = (() => {
           if (!k.ugy || String(k.ugy.closedAt) < hatar) continue;
           tesz({ id: `ugy:${k.ugy.id}`, csoport: 'Ügyek', erosseg: 'normal', empId: emp.id,
             at: k.ugy.closedAt, szoveg: k.ugy.outcome === 'megadva' && k.ugy.validUntil
-              ? `${n} engedélyét ${k.ugy.validUntil}-ig meghosszabbították`
+              ? `${n} engedélyét ${CaseTypes.huDatum(k.ugy.validUntil).replace(/\.$/, '')}-ig meghosszabbították`
               : `${n}: a hosszabbítási ügy lezárult — ${ugyAllasa(emp, k)}` });
         }
       }

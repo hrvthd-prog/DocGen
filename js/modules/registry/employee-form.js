@@ -277,7 +277,7 @@ const EmployeeForm = (() => {
     const f = (editingId && (EmployeeRepo.get(editingId) || {}).fields) || {};
     const tartalek = (i.current && { passport: [f.pp_issuance_date, f.pp_validity],
                                      residence_permit: ['', f.expiration_of_rp] }[i.type]) || [];
-    const tol = i.validFrom || tartalek[0] || '', ig = i.validTo || tartalek[1] || '';
+    const tol = CaseTypes.huDatum(i.validFrom || tartalek[0]), ig = CaseTypes.huDatum(i.validTo || tartalek[1]);
     return tol && ig ? `${tol} – ${ig}` : tol ? `kezdete: ${tol}` : ig ? `lejárat: ${ig}` : '';
   }
 

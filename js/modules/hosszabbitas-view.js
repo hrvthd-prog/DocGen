@@ -48,7 +48,7 @@ const HosszabbitasModule = (() => {
   function mindent() { return Auth.can('renewals.read'); }
   function aktiv()   { return !!container && container.classList.contains('active'); }
   function safe(fn, d = '') { try { return fn(); } catch { return d; } }
-  const ido = at => CaseTypes.huDatum(String(at || '').slice(0, 16));
+  const ido = at => CaseTypes.huDatum(at);   // a tárolt UTC-időbélyeg helyi időben, percre
 
   // ── Indítás ────────────────────────────────────────────────────────────────
   function init(el) {
@@ -180,7 +180,7 @@ const HosszabbitasModule = (() => {
       const dontesek = Hosszabbitas.dontesek(f, { ma, korabbiak });
       sorok = dontesek.map(x => { const d = x.kor.dontes; return { id: `${x.emp.id}|${d.id}`, x,
         csop: d.dontes === 'igen' ? 'Hosszabbít' : 'Nem hosszabbít', t: Hosszabbitas.nev(x.emp),
-        r: ido(d.at).slice(0, 10), rc: '', s: escHtml(`${kiRogzitette(d)}${x.aktualis ? '' : ' · lezárt kör'} · ${Hosszabbitas.ugyAllasa(x.emp, x.kor)}`) }; })
+        r: ido(d.at).slice(0, 11), rc: '', s: escHtml(`${kiRogzitette(d)}${x.aktualis ? '' : ' · lezárt kör'} · ${Hosszabbitas.ugyAllasa(x.emp, x.kor)}`) }; })
         .sort((p, q) => (p.csop === q.csop ? 0 : p.csop === 'Hosszabbít' ? -1 : 1));
       al = `${dontesek.length} döntés${korabbiak ? ' (a korábbi körökkel)' : ''}`;
     }
@@ -401,7 +401,7 @@ const HosszabbitasModule = (() => {
       'Dolgozó': Hosszabbitas.nev(a.emp), 'Törzsszám': Hosszabbitas.torzsszam(a.emp),
       'Közvetlen vezető': Hosszabbitas.vezetoOf(a.emp), 'K2': Hosszabbitas.k2Of(a.emp) || '—',
       'HRBP': String((a.emp.fields || {}).hr_hrbp || ''),
-      'Lejárat': a.lejarat, 'Hátralévő nap': a.napok,
+      'Lejárat': CaseTypes.huDatum(a.lejarat), 'Hátralévő nap': a.napok,
       'Sáv': Hosszabbitas.savLabel(a.sav),
       'Jelzés': jelzesek(a).join(' · '),
       'Utolsó jegyzet': a.utolsoJegyzet ? `${a.utolsoJegyzet.szoveg} (${a.utolsoJegyzet.rogzitette})` : '',
@@ -431,7 +431,7 @@ const HosszabbitasModule = (() => {
       'Módosítva': x.kor.modositasok ? `Módosítva (${x.kor.modositasok}×)` : '',
       'Ügy állása': Hosszabbitas.ugyAllasa(x.emp, x.kor),
       'Indoklás': (d.mezok || {}).indoklas || '',
-      'Lejárat': d.lejarat || '', 'Sáv a döntéskor': Hosszabbitas.savLabel(d.sav),
+      'Lejárat': CaseTypes.huDatum(d.lejarat), 'Sáv a döntéskor': Hosszabbitas.savLabel(d.sav),
       'Jelzés': j.join(' · '),
     };
   }
@@ -439,9 +439,9 @@ const HosszabbitasModule = (() => {
   function naploSor(e) {
     return {
       __id: e.id, __emp: e.empId,
-      'Időpont': String(e.at || '').replace('T', ' ').slice(0, 23), 'Esemény': TIPUS_CIMKE[e.tipus] || e.tipus,
+      'Időpont': ido(e.at), 'Esemény': TIPUS_CIMKE[e.tipus] || e.tipus,
       'Dolgozó': e.nev || '', 'Törzsszám': e.torzsszam || '', 'K2': e.k2 || '',
-      'Lejárat': e.lejarat || '', 'Nap': e.napok == null ? '' : e.napok,
+      'Lejárat': CaseTypes.huDatum(e.lejarat), 'Nap': e.napok == null ? '' : e.napok,
       'Sáv': Hosszabbitas.savLabel(e.sav), 'Döntés': DONT[e.dontes] || '',
       'Előző': DONT[e.elozo] || '', 'Rögzítette': e.rogzitette || '',
       'Minőség': Hosszabbitas.MINOSEG[e.minoseg] || '',
@@ -574,7 +574,7 @@ const HosszabbitasModule = (() => {
             mező. Aki itt áll, az a „Döntésre vár” listából <b>némán kimarad</b>, vagy senki
             nem dönthet róla. Javítás: Nyilvántartás → a dolgozó adatlapja.</p>
           ${n ? lista('Aktív dolgozó lejárat nélkül', a.lejaratNelkul, () => 'nincs kitöltve az engedély lejárata')
-              + lista('K2 nélkül', a.k2Nelkul, e => `lejárat: ${Hosszabbitas.lejaratOf(e)}`)
+              + lista('K2 nélkül', a.k2Nelkul, e => `lejárat: ${CaseTypes.huDatum(Hosszabbitas.lejaratOf(e))}`)
               + lista('A K2 nem fiók', a.k2NemFiok, e => `„${Hosszabbitas.k2Of(e)}” — nincs ilyen vezetői fiók`)
             : '<div class="login-empty">Minden lejáró engedélyű dolgozónál van K2-fiók és lejárat.</div>'}
         </div>
@@ -791,7 +791,7 @@ const HosszabbitasModule = (() => {
             <div class="hs-tetel hs-tetel--${t.erosseg} ${o.has(t.id) && !t.nyugtazando ? 'is-olvasott' : ''}">
               <button class="dash-row" type="button" data-hs-t="${escHtml(t.id)}" data-hs-temp="${escHtml(t.empId || '')}">
                 <span class="dash-row__main">${o.has(t.id) && !t.nyugtazando ? '' : '<span class="hs-uj">új</span> '}${escHtml(t.szoveg)}</span>
-                <span class="dash-row__meta">${escHtml(CaseTypes.huDatum(String(t.at || '').slice(0, 10)))}</span>
+                <span class="dash-row__meta">${escHtml(CaseTypes.huDatum(t.at).slice(0, 11))}</span>
               </button>
               ${t.nyugtazando ? `<button class="btn btn-primary btn-sm" data-hs-ny="${escHtml(t.ref)}">Tudomásul vettem</button>` : ''}
             </div>`).join('')}</div>`).join('')

@@ -73,6 +73,16 @@ atest('huDatum: egy dátumformátum a felületen (átnézés 22.)', async () => 
   assertEq(CaseTypes.huDatum('—'), '—');
 });
 
+atest('huDatum: a tárolt UTC-időbélyeg helyi időben, percre', async () => {
+  const ts = '2026-12-10T21:49:56.819Z';
+  const d = new Date(ts);
+  // Az elvárás a gép időzónájától független, és más úton számolt: eltolás + toISOString
+  const helyi = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  assertEq(CaseTypes.huDatum(ts), CaseTypes.huDatum(helyi));
+  assert(/^\d{4}\.\d{2}\.\d{2}\. \d{2}:\d{2}$/.test(CaseTypes.huDatum(ts)), 'nem maradhat „Z” és másodperc');
+  assertEq(CaseTypes.huDatum(ts).slice(0, 11), CaseTypes.huDatum(helyi.slice(0, 10)), 'csak a nap: a helyi nap');
+});
+
 atest('a kérelmek alapértelmezett határideje 70 nap', async () => {
   assertEq(CaseTypes.DEFAULT_APPLICATION_DAYS, 70);
   for (const t of CaseTypes.all().filter(x => x.kind === 'kerelem')) {
@@ -1539,7 +1549,7 @@ atest('az idővonal: teendőlista, érvényesség a fejlécben és a záró beje
   const teendok = CaseTimeline.teendokHtml(u, '2026-10-29');
   assert(/Teendők az engedélyezés után[\s\S]*0\/5 kész/.test(teendok), 'nincs teendőlista');
   assert(/data-teendo="bejelentes"/.test(teendok));
-  assert(/új engedély: 2027\.12\.01\.-ig/.test(html), 'a fejlécben nincs az érvényesség');
+  assert(/új engedély: 2027\.12\.01-ig/.test(html), 'a fejlécben nincs az érvényesség');
   const zaro = CaseRepo.timeline(u, {}, '2026-10-29').find(p => p.outcome);
   assertEq(zaro.validUntil, '2027-12-01');
 });

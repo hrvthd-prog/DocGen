@@ -393,7 +393,7 @@ const TransfersView = (() => {
           ${napló.length ? `<table class="tv-log">
             ${napló.map(a => `
               <tr>
-                <td class="tv-log__at">${escHtml(CaseTypes.huDatum(String(a.at).slice(0, 16)))}</td>
+                <td class="tv-log__at">${escHtml(CaseTypes.huDatum(a.at))}</td>
                 <td class="tv-log__who">${escHtml(a.user)}</td>
                 <td>${escHtml(cimke[a.action] || a.action)}
                   ${a.field ? `<span class="muted"> · ${escHtml(a.field)}</span>` : ''}
