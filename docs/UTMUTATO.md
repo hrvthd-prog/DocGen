@@ -85,10 +85,37 @@ Az **Ügyállás** fülön a dolgozóid ügyeinek állását látod.
 - **Visszavonás:** egyes műveletek után (pl. jog elvétele) a bal alsó üzenetben
   10 másodpercig ott a **Visszavonás**.
 
+## 7. Keresés mindenben (Ctrl+K)
+
+A jobb felső sarokban, minden nézetben ugyanott ott a **Keresés mindenben** mező
+(vagy **Ctrl+K**). Írd be egy dolgozó nevét (ékezet és sorrend nélkül is jó:
+„thi nguyen”), törzsszámát, útlevélszámát, vagy egy ügy EH számát vagy
+iktatószámát.
+
+- A dolgozó alatt külön sorban ott a **futó ügye** és a döntésre váró
+  **hosszabbítás**. A nyilakkal lépsz, az **Enter** megnyitja: a dolgozó sora az
+  adatlapot, az ügy sora az ügyet.
+- Az **adatlapon** egy helyen: az engedély és az útlevél lejárata, a futó ügyek,
+  a hosszabbítás állapota (K2), az utolsó változások, és az **Iratok…**, **Új
+  ügy…** gomb. Ha az engedély 90 napon belül lejár, és még nincs ügye, a gomb
+  **Hosszabbítás indítása…**.
+- Üres mezőnél a **legutóbb keresett** dolgozók és ügyek jönnek.
+- A vezető a saját dolgozóit találja meg; a találat az Ügyállást nyitja.
+- Ugrás után a **‹** gomb (vagy **Alt+←**) visz vissza oda, ahol voltál.
+
+A listák fölötti **Szűrés** mező csak az adott listát szűri (**/** billentyű).
+
 ## Billentyűk
+
+A teljes lista a programban: **?** billentyű, vagy a fiókmenü
+**Billentyűparancsok** pontja.
 
 | Billentyű | Mit tesz |
 |---|---|
+| Ctrl+K | keresés mindenben: dolgozó, ügy, EH szám |
+| / | a lista szűrője |
+| Alt+← | vissza az előző helyre |
+| ? | a billentyűparancsok listája |
 | Alt+1 … Alt+6 | a fülsor első … hatodik füle (ahogy látod) |
 | Enter | a Kinek? mezőben: a dolgozó hozzáadása; a PIN-mezőben: belépés |
 | Esc | ablak bezárása (Mégse) |

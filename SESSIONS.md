@@ -68,6 +68,66 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-11 (3) — Globális kereső (Ctrl+K), személyközpont, Vissza (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználó kérte: gyűjtsem össze a UI fejlesztési lehetőségeit egy tervbe. Példája: egy
+globális kereső mindenhol ugyanott, amely egy személy nevére a futó ügyét, adatlapját és előzményeit
+adja. A döntései után: a terv ellenőrzése a kódon, aztán a megvalósítás. Merge nincs.
+
+**Változás** (öt commit, és a napló, terv, útmutató `v10.203`-ban; pusholva; a részletek a `plans/TERV-ui-fejlesztesek.md` 9. fejezetében):
+- `v10.198` — a terv (9 megfigyelés, kereső, személyközpont, U1–U7, döntések, ellenőrzés), és a G1:
+  `DocgenKeret.keresoRangsor` / `keresoMiert` / `keresoUgras`, tesztekkel;
+- `v10.199` — a kereső az eszköztár jobb szélén (`Kereso` az `app.js`-ben):
+  - Ctrl+K, a dolgozó alatt alsorként a futó ügyei és a döntésre váró hosszabbítás;
+  - ügyek EH szám / iktatószám szerint, ugrás az oldalsáv elemeire, legutóbb keresettek;
+  - vezetőnek csak a saját dolgozói, a találat az Ügyállást nyitja (`AllapotModule.nyit`);
+  - a listák szűrője egységesen „Szűrés: …”, a dolgozói szűrő a tábla fölé került (U2);
+- `v10.200` — az adatlap személyközpont:
+  - Hosszabbítás (K2) csempe (`HosszabbitasModule.allapotFor` / `nyit`);
+  - a futó ügyek a csempék alatt, a lezártak összecsukva, az utolsó 5 változás az ablakban
+    (`EmployeeHistory.utolsoHtml`);
+  - a láblécben Iratok… és Új ügy… (lejáró engedélynél, ügy nélkül: Hosszabbítás indítása…);
+  - a Hosszabbítások és az Ügyállás aktájában a név link, csak a Nyilvántartást látónak (U1);
+- `v10.201` — lejárati színek a dolgozói táblában (U3), az Iratok-lap lábléce (U4), `?` =
+  billentyűparancsok (U5), az Átutalások azonosító-oszlopa (U6);
+- `v10.202` — Vissza: gomb és Alt+← (U7); az Alt+←/→ mindig elkapva.
+
+A `docs/UTMUTATO.md` új 7. pontja a kereső; a Billentyűk táblázat bővült.
+
+**Miért / döntés:**
+- A felhasználó döntései (a terv 7. fejezete): eszköztár jobb széle; Enter = adatlap, az ügy az
+  alsoron; kilépettek a végén, jelvénnyel; a vezetői változat és a Vissza is most.
+- Nincs új nézet: a kereső a meglévő `EmployeeRepo.search` / `CaseRepo` / `Auth.ownsEmployee` /
+  `EmployeeSummary` / `CasesModule.megnyit` hívásokra épül.
+- A `/` marad a nézet saját szűrője, az új kereső a Ctrl+K.
+- Az ellenőrzés kilenc ponton pontosított, például: az Átutalások neve szerkeszthető mező, ezért ott
+  nincs link; a vezető nem nyithat adatlapot (A2a). Lásd a terv 8. fejezetét.
+- A Vissza határa szándékos (ponytail-megjegyzés az `app.js`-ben). A Hosszabbítások és az Ügyállás
+  listáján belüli kijelölésváltás nem rögzül, és az adatlap-ablak nem nyílik újra.
+
+**Tesztek:** a `node test/run-all.js` minden szelet után zöld; `keret.test.js` +6. A próbakörnyezetben,
+új szkriptekkel a `_ux-audit/harness` alatt:
+
+| Szkript | Pont |
+|---|---|
+| `verify-kereso.js` | 23 |
+| `verify-adatlap.js` | 14 |
+| `verify-g4.js` | 5 |
+| `verify-vissza.js` | 9 |
+
+Mind jó. A `proba-ellenor.js` öt szinttel hibátlanul lefut, csak az ismert favicon-404 jelenik meg. A
+böngészős ellenőrzés egy valódi hibát fogott meg: a Vissza a háttérben kijelölt ügyre vitt. Javítva
+a `v10.202`-ben.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Céges próba, a kereső:
+   - Ctrl+K bárhonnan → „név” → Enter → adatlap; ↓ az ügy alsorára → Enter → az ügy aktája;
+   - a keresés sebessége a valódi létszámmal;
+   - egy ablak nyitva → Alt+← → az app a helyén marad;
+   - vezetői fiókkal: csak a saját dolgozók, a találat az Ügyállást nyitja.
+2. A korábbi céges próbapontok: a (4) és az (5) bejegyzésé.
+
 ## 2026-12-11 (2) — A napra bontás is helyi idő szerint (`ux-felulvizsgalat` ág)
 
 **Cél:** az előző bejegyzés 2. nyitott pontja, a felhasználó kérésére. Merge nincs.

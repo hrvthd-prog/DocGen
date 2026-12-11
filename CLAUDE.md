@@ -49,7 +49,7 @@ most → cél, szeletek D1–D8; mockup: `plans/mockup-d/D-apple.html`),
 `TERV-visszajelzesek-2026-12.md` (a felhasználó 20 visszajelzése, R1–R20 → szeletek V1–V10,
 **kész v10.159–v10.168-ban**; a céges gépes próbák a SESSIONS „Nyitott” pontjában),
 `TERV-ui-fejlesztesek.md` (globális kereső Ctrl+K-val, az adatlap mint személyközpont, kisebb
-UI-rések; szeletek G1–G5 — **terv, döntésre vár**). Felhasználói útmutató:
+UI-rések; szeletek G1–G5, U1–U7 — **kész v10.198–v10.202-ben**, a céges próba hátravan). Felhasználói útmutató:
 `docs/UTMUTATO.md`; képernyőkép-próba: `node tools/ui-kepek.js`.
 A használat: `README.md`.
 

@@ -1,6 +1,6 @@
 # UI-fejlesztések: globális kereső és személyközpont — terv
 
-**Állapot:** a döntések megvannak (7. fejezet), a kódon ellenőrizve (8. fejezet); megvalósítás alatt. 2026-12-11, `v10.197`, `ux-felulvizsgalat` ág.
+**Állapot:** **kész** `v10.198`–`v10.202`-ben (9. fejezet); a döntések a 7., az ellenőrzés a 8. fejezetben. Hátravan a céges próba. 2026-12-11, `v10.197`, `ux-felulvizsgalat` ág.
 **Kiinduló kérés (a felhasználó):** „hasznos lenne egy globális kereső, amely minden oldalon helyet
 kapna ugyanott, és így nem kell átmenni a dolgozói nyilvántartásra. Egy személy neve esetén fel
 kellene dobnia a folyamatban lévő ügyét, meg az adatlapját, előzményeit stb.”
@@ -183,7 +183,9 @@ Ezekben pontosít a megvalósítás (ahol eltér, ez az irányadó):
 4. **„Hosszabbítás indítása…”:** ugyanaz a hívás, mint a Lejáró engedélyek „Új ügy…”-e
    (`CaseForm.open({ employeeId, type: 'rp_hosszabbitas' })`). Feltétele: `cases.write`, aktív
    dolgozó, nincs „nem hosszabbítjuk” jelölés, nincs nyitott hosszabbítási ügy, és az engedély 90
-   napon belül lejár.
+   napon belül lejár. Nem a „Nyitott ügy” csempén, hanem a lábléc „Új ügy…” gombjának
+   felirataként jelenik meg (a csempén egy másik futó ügy is állhat). A „Nyitott ügy” csempe az
+   ügy aktáját nyitja.
 5. **Hosszabbítási alsor a keresőben:** csak a döntésre váró kör, mert ez a teendő. A meghozott
    döntés az adatlap csempéjén látszik.
 6. **Legutóbbiak:** a keresőből megnyitott dolgozók és ügyek. A felirat ezért „Legutóbb
@@ -200,3 +202,23 @@ Ezekben pontosít a megvalósítás (ahol eltér, ez az irányadó):
    futásidőben írt CSS-szabály adja (`td[data-col="…"]`); a sor a `rowClass`-ból kapja az
    osztályt. **U4:** az ok megvan, a `.ilap .dg-actionbar { flex-wrap: wrap }` és a fő gomb
    `margin-left: 0`-ja.
+
+## 9. Megvalósítás (2026-12-11)
+
+| Szelet | Verzió | Böngészős ellenőrzés (`_ux-audit/harness`, a próbaadatokon) |
+|---|---|---|
+| terv + G1 | `v10.198` | — (`keret.test.js`, 6 új teszt) |
+| G2, G5, U2 | `v10.199` | `verify-kereso.js` — 23 pont: admin, ügyintéző, vezető, 911 px |
+| G3, U1 | `v10.200` | `verify-adatlap.js` — 14 pont |
+| G4 (U3–U6) | `v10.201` | `verify-g4.js` — 5 pont |
+| U7 | `v10.202` | `verify-vissza.js` — 9 pont |
+
+Eltérés a fentiektől:
+- **U6:** a 12 karakteres oszlop az iktatószámhoz („106-2-1025/2026-T”) kevés volt, ezért 19 lett.
+- **U7:** a `megnyit` csak akkor jegyez fel előző ügyet, ha az Ügyek fül látszott. Másképp a háttérben
+  kijelölt ügyre vitt volna vissza (a böngészős ellenőrzés fogta meg).
+
+**Céges próba** (a SESSIONS „Nyitott” pontjában is):
+- a Ctrl+K a céges Chrome-ban;
+- a keresés sebessége a valódi létszámmal;
+- az Alt+← nem lapoz el.
