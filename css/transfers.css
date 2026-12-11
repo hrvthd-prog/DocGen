@@ -36,6 +36,7 @@
   background: transparent; color: var(--c-text);
 }
 .tv-input:hover { border-color: var(--c-border); }
+.tv-input[data-field="identifier"] { min-width: 19ch; }   /* az EH szám és az iktatószám („106-2-1025/2026-T”) is elférjen (U6) */
 .tv-input:focus { border-color: var(--c-teal); background: var(--c-bg); outline: none; }
 
 /* A közlemény nem szerkeszthető: a sor adataiból áll össze, hogy sose

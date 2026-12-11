@@ -133,6 +133,13 @@ body.sb-alt .dg-actionbar { left: 0; }
 .gk-sor[aria-selected="true"] .gk-jel { background: rgb(255 255 255 / .18); }
 .gk-sor:not([aria-selected="true"]):hover { background: var(--c-fill); }
 
+/* Billentyűparancsok (U5) */
+.parancsok { border-collapse: collapse; font-size: 13.5px; }
+.parancsok td { padding: 6px 14px 6px 0; vertical-align: top; }
+.parancsok td:first-child { white-space: nowrap; }
+.parancsok kbd { font: 600 12px/1 var(--f-mono, Consolas, monospace); padding: 3px 6px; border-radius: 5px;
+                 background: var(--c-fill); color: var(--c-label); }
+
 /* ── Fiókmenü (popover) ───────────────────────────────── */
 .fiok-menu { inset: auto auto 58px 10px; position: fixed; margin: 0; min-width: 240px; padding: 5px; border: 0;
              border-radius: 9px; background: rgb(255 255 255 / .92); backdrop-filter: blur(24px) saturate(180%);
@@ -370,9 +377,13 @@ dialog.ilap::backdrop { background: rgb(20 24 25 / .32); }
 .ilap-fej p { margin: 2px 0 0; font-size: 13px; color: var(--c-label-2, var(--c-ink-2)); }
 .ilap-test { overflow-y: auto; border-block: 1px solid var(--c-sep); }
 .ilap .dg-egyszeru { max-width: none; margin: 0; padding: 14px 22px 16px; }
-.ilap .dg-actionbar { position: static; padding: 12px 22px; border-top: 0; background: none; flex-wrap: wrap; }
-.ilap .dg-actionbar .dg-primary-btn { margin-left: 0; }
+.ilap .dg-actionbar { position: static; padding: 12px 22px; border-top: 0; background: none; }
+.ilap .dg-actionbar .dg-primary-btn { margin-left: 0; flex: none; }
 .ilap .dg-actionbar #ilap-szakerto { margin-left: auto; }
+/* A hosszú hiányüzenet a saját helyén törik, a gombok egy sorban, jobbra maradnak (U4) */
+.ilap .dg-actionbar .dg-actionbar__sum { flex: 0 1 auto; min-width: 0; }
+.ilap .dg-actionbar .hiany-sor { flex: 1 1 0; min-width: 0; }
+.ilap .dg-actionbar > button { flex: none; }
 .ilap .dg-actionbar #ilap-zar:first-of-type { margin-left: auto; }
 .ilap #ilap-szakerto + #ilap-zar { margin-left: 0; }
 

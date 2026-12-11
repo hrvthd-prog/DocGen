@@ -539,6 +539,7 @@ const RegistryModule = (() => {
 
     const labels   = columnLabels();
     const oszlopok = [...labels.values()].concat(['Azonosító', 'Állapot', HOSSZABBITAS, UGY]);
+    lejaratSzabaly(labels.get('expiration_of_rp'));
     byId = new Map(rows.map(e => [e.id, e]));
     const tRows = rows.map(e => tableRow(e, labels));
 
@@ -568,7 +569,7 @@ const RegistryModule = (() => {
       egyKattintas: true,         // D6: kattintás = ez a sor, Ctrl/Shift = több
       rowClass:   r => {
         const e = byId.get(r.__id);
-        return !e ? '' : [e.exited ? 'rg-exited' : '', e.noRenewal ? 'rg-norenewal' : '']
+        return !e ? '' : [e.exited ? 'rg-exited' : '', e.noRenewal ? 'rg-norenewal' : '', e.exited ? '' : lejaratOsztaly(e)]
           .filter(Boolean).join(' ');
       },
       onSelectionChange: keys => {
@@ -854,6 +855,26 @@ const RegistryModule = (() => {
   function openForm(id) {
     if (!state.ready) { toast('A nyilvántartás még nem töltődött be.', 'error'); return; }
     EmployeeForm.open({ id, onSave: renderList });
+  }
+
+  /**
+   * U3 (TERV-ui-fejlesztesek.md): a lejárt engedély dátuma piros, a 90 napon belül lejáróé
+   * narancs — ugyanaz a küszöb, mint az adatlapon és a Lejáró engedélyeknél. A sor kapja az
+   * osztályt; a cellát egy futásidejű szabály színezi, mert az oszlop címkéje a sémából jön.
+   */
+  function lejaratOsztaly(e) {
+    const nap = e.fields.expiration_of_rp;
+    if (!nap) return '';
+    const n = Math.round((Date.parse(nap) - Date.parse(Auth.today())) / 86400000);
+    return n < 0 ? 'rg-te-late' : n <= 90 ? 'rg-te-soon' : '';
+  }
+  function lejaratSzabaly(cimke) {
+    if (!cimke || typeof document === 'undefined') return;
+    let st = document.getElementById('rg-te-stilus');
+    if (!st) { st = document.createElement('style'); st.id = 'rg-te-stilus'; document.head.appendChild(st); }
+    const c = CSS.escape(cimke);
+    st.textContent = `.rg-te-late td[data-col="${c}"] { color: var(--c-danger); font-weight: 600; }
+      .rg-te-soon td[data-col="${c}"] { color: var(--c-orange); font-weight: 600; }`;
   }
 
   function openSummary(id) {

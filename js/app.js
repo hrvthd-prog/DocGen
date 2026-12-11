@@ -361,6 +361,32 @@ const Kereso = (() => {
   };
 })();
 
+/**
+ * A billentyűparancsok egy helyen (U5): a `?` és a fiókmenü ezt mutatja. Új parancsnál
+ * ide is kerüljön egy sor — a lenti `keydown`-kezelő mellett.
+ */
+const PARANCSOK = [
+  ['Ctrl+K', 'Keresés mindenben: dolgozó, ügy, EH szám'],
+  ['/', 'A lista szűrője'],
+  ['Alt+1 … 9', 'Az oldalsáv első kilenc eleme'],
+  ['Ctrl+I', 'Iratok készítése (a kijelölt dolgozóknak, ügyeknek)'],
+  ['Ctrl+Enter', 'Az akta fő gombja (például a következő lépés rögzítése)'],
+  ['Ctrl+B', 'Oldalsáv elrejtése, előhozása'],
+  ['↑ ↓, Enter', 'Lépés a listában, megnyitás'],
+  ['Esc', 'Bezárás, mégse'],
+  ['?', 'Ez a lista'],
+];
+function parancsok() {
+  document.getElementById('fiok-menu')?.hidePopover?.();
+  showDialog({
+    title: 'Billentyűparancsok',
+    body: `<table class="parancsok">${PARANCSOK.map(([k, m]) =>
+      `<tr><td>${k.split(', ').map(x => `<kbd>${escHtml(x)}</kbd>`).join(', ')}</td><td>${escHtml(m)}</td></tr>`).join('')}</table>`,
+    footer: '<button class="btn btn-primary btn-sm" data-zar>Bezárás</button>',
+  });
+}
+document.getElementById('parancsok-btn').addEventListener('click', parancsok);
+
 /** Gépelés közben a billentyűparancsok nem futnak (a `/` betű, nem parancs). */
 const gepel = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
@@ -396,6 +422,8 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape' && document.body.classList.contains('sb-alt')
       && window.matchMedia('(max-width: 999px)').matches) { sbAllit(false); return; }
+  // `?`: a billentyűparancsok listája (U5)
+  if (e.key === '?' && !e.ctrlKey && !e.altKey && !gepel(document.activeElement)) { e.preventDefault(); parancsok(); return; }
   // `/`: keresés — az eszköztár keresője, vagy a fül első keresőmezője
   if (e.key === '/' && !e.ctrlKey && !e.altKey && !gepel(document.activeElement)) {
     const q = document.querySelector('#tb-slot .tsearch input')
