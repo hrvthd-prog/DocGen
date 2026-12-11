@@ -59,6 +59,22 @@ const DocgenEgyszeru = (() => {
   }
 
   /**
+   * Egy dolgozó a „Kinek?”-alakú mezőből: `{ id }`, hibánál `{ hiba }`, üres mezőnél `{}`.
+   * Azonos nevűek közül nem választ találomra (átnézés 5.): a törzsszám dönt.
+   * Az Iratok „Kinek?” mezője és az Új ügy ablak is ezt használja.
+   */
+  function egyDolgozo(sorok, q) {
+    const szoveg = String(q || '').trim();
+    if (!szoveg) return {};
+    const talalat = keres(sorok, szoveg);
+    if (!talalat.length) return { hiba: `Nincs ilyen dolgozó: „${szoveg}”. Próbáld a törzsszámmal.` };
+    const pontos = talalat.filter(t => t.nev === szoveg);
+    if (pontos.length > 1) return { hiba: `${pontos.length} dolgozónak ez a neve — válassz a listából, vagy írd be a törzsszámát.` };
+    if (talalat.length > 1 && !pontos.length) return { hiba: `${talalat.length} dolgozó illik rá — írj többet a nevéből, vagy válassz a listából.` };
+    return { id: (pontos[0] || talalat[0]).id };
+  }
+
+  /**
    * Az ügytípus listája előjelölve (4.4): a kiválasztott dolgozók nyitott
    * ügyeinek típusaihoz rendelt sablonok — csak a mappában meglévők.
    * @param {string[]} tipusok  a nyitott ügyek típuskulcsai
@@ -87,7 +103,7 @@ const DocgenEgyszeru = (() => {
   }
   const VALASZTO_ELSO = ['Név', 'Törzsszám', 'Nyitott ügy', 'Engedély lejárata'];
 
-  return { hianyzik, hianySzoveg, osszegzes, keres, elojelolendo, valasztoSor, VALASZTO_ELSO };
+  return { hianyzik, hianySzoveg, osszegzes, keres, egyDolgozo, elojelolendo, valasztoSor, VALASZTO_ELSO };
 })();
 
 if (typeof globalThis !== 'undefined') globalThis.DocgenEgyszeru = DocgenEgyszeru;

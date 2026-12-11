@@ -77,6 +77,16 @@ test('kereső: törzsszám és a datalist „Név (szám)” alakja', () => {
   assertEq(E.keres(SOROK, 'Trần Văn Minh (40107)').map(s => s.id), ['b']);
   assertEq(E.keres(SOROK, 'nincs ilyen'), []);
 });
+test('egy dolgozó: egyértelmű találat, több találat, azonos név, nincs, üres', () => {
+  assertEq(E.egyDolgozo(SOROK, 'hanh'), { id: 'a' });
+  assertEq(E.egyDolgozo(SOROK, 'Trần Văn Minh (40107)'), { id: 'b' });
+  assertEq(E.egyDolgozo(SOROK, '  '), {});
+  assertEq(/Nincs ilyen dolgozó/.test(E.egyDolgozo(SOROK, 'zzz').hiba), true);
+  assertEq(/3 dolgozó illik rá/.test(E.egyDolgozo(SOROK, 'n').hiba), true, E.egyDolgozo(SOROK, 'n').hiba);
+  const ketto = SOROK.concat([{ id: 'd', nev: 'Kovács Anna', torzsszam: '40999' }]);
+  assertEq(/2 dolgozónak ez a neve/.test(E.egyDolgozo(ketto, 'Kovács Anna').hiba), true);
+  assertEq(E.egyDolgozo(ketto, 'Kovács Anna (40999)'), { id: 'd' });
+});
 test('előjelölés: a nyitott ügyek típusainak sablonjai, csak a meglévők', () => {
   const ts = t => ({ rp_hosszabbitas: ['kerelem', 'igazolas', 'regi-torolt'], rp_elso: ['kerelem'] })[t] || [];
   assertEq(E.elojelolendo(['rp_hosszabbitas', 'rp_elso'], ts, ['kerelem', 'igazolas', 'mas']).sort(), ['igazolas', 'kerelem']);

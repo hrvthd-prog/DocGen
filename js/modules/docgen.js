@@ -550,20 +550,9 @@ const DocgenModule = (() => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
       const sorok = state.clientRows.map(emp => ({ id: emp.id, nev: employeeName(emp), torzsszam: torzsszam(emp) }));
-      const talalat = DocgenEgyszeru.keres(sorok, kinek.value);
-      if (!kinek.value.trim()) return;
-      if (!talalat.length) { hiba.textContent = `Nincs ilyen dolgozó: „${kinek.value.trim()}”. Próbáld a törzsszámmal.`; return; }
-      // Azonos nevű dolgozók közül nem választunk találomra (átnézés 5.): a törzsszám dönt
-      const pontos = talalat.filter(t => t.nev === kinek.value.trim());
-      if (pontos.length > 1) {
-        hiba.textContent = `${pontos.length} dolgozónak ez a neve — válassz a listából, vagy írd be a törzsszámát.`;
-        return;
-      }
-      if (talalat.length > 1 && !pontos.length) {
-        hiba.textContent = `${talalat.length} dolgozó illik rá — írj többet a nevéből, vagy válassz a listából.`;
-        return;
-      }
-      const id = (pontos[0] || talalat[0]).id;
+      const { id, hiba: h } = DocgenEgyszeru.egyDolgozo(sorok, kinek.value);
+      if (h) { hiba.textContent = h; return; }
+      if (!id) return;
       if (!state.selectedClients.includes(id)) state.selectedClients = [...state.selectedClients, id];
       elojelol();
       saveSettings();

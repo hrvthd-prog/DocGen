@@ -12,14 +12,20 @@
  */
 const CaseForm = (() => {
 
+  function dolgozo(e) {
+    const v = SchemaStore.resolveValues(e.fields, 'hu');
+    const sap = EmployeeRepo.currentIdentifier(e, 'sap');
+    return { id: e.id, nev: [v.surname, v.forename].filter(Boolean).join(' ') || '(névtelen)', torzsszam: sap ? sap.value : '' };
+  }
+
   function dolgozok() {
     try {
-      return EmployeeRepo.all().map(e => {
-        const v = SchemaStore.resolveValues(e.fields, 'hu');
-        return { id: e.id, nev: [v.surname, v.forename].filter(Boolean).join(' ') || '(névtelen)' };
-      }).sort((a, b) => a.nev.localeCompare(b.nev, 'hu'));
+      return EmployeeRepo.all().map(dolgozo).sort((a, b) => a.nev.localeCompare(b.nev, 'hu'));
     } catch { return []; }
   }
+
+  /** „Név (törzsszám)” — a datalist eleme; a `DocgenEgyszeru.keres` ezt az alakot is érti. */
+  const cimke = d => d.nev + (d.torzsszam ? ` (${d.torzsszam})` : '');
 
   function mezoi(employeeId) {
     try { return (EmployeeRepo.get(employeeId) || {}).fields || {}; }
@@ -37,6 +43,7 @@ const CaseForm = (() => {
     const emberek = dolgozok();
     // A program semmit nem tölt ki magától: új ügynél a dolgozó üresen indul
     const valasztottEmber = c ? c.employeeId : (employeeId || '');
+    const elotolt = valasztottEmber && EmployeeRepo.get(valasztottEmber);
     const valasztottTipus = c ? c.type : (type || (CaseTypes.all()[0] || {}).key || '');
 
     showDialog({
@@ -45,10 +52,10 @@ const CaseForm = (() => {
         <div class="cf-grid">
           <label class="cf-field">
             <span>Munkavállaló</span>
-            <select id="cf-emp" class="field-input" ${szerkesztes ? 'disabled' : ''}>
-              ${valasztottEmber ? '' : '<option value="" selected>— válassz dolgozót —</option>'}
-              ${emberek.map(e => `<option value="${escHtml(e.id)}" ${e.id === valasztottEmber ? 'selected' : ''}>${escHtml(e.nev)}</option>`).join('')}
-            </select>
+            <input type="text" id="cf-emp" class="field-input" autocomplete="off" spellcheck="false"
+                   placeholder="Név vagy törzsszám" value="${escHtml(elotolt ? cimke(dolgozo(elotolt)) : '')}"
+                   ${szerkesztes ? 'disabled' : 'list="cf-emp-lista"'}>
+            ${szerkesztes ? '' : `<datalist id="cf-emp-lista">${emberek.map(e => `<option value="${escHtml(cimke(e))}"></option>`).join('')}</datalist>`}
             <span class="hiany-sor" id="cf-emp-hiba" aria-live="polite"></span>
           </label>
 
@@ -113,6 +120,8 @@ const CaseForm = (() => {
     });
 
     const q = s => document.getElementById(s);
+    // A kiválasztott dolgozó: gépelés közben csendben old fel, a hibát a mentés mondja ki
+    let empId = valasztottEmber;
     q('cf-vissza')?.addEventListener('click', () => { closeDialog(); onCancel(); });
     const tipusEl = q('cf-type'), triggerEl = q('cf-trigger'), dueEl = q('cf-due');
     let dueKezzel = !!(c && c.dueAt);
@@ -138,7 +147,6 @@ const CaseForm = (() => {
         : 'Add meg a kezdő dátumot, vagy írd be kézzel';
 
       // Benyújtási ablak előnézete
-      const empId = q('cf-emp').value;
       const ablak = CaseTypes.submissionWindow(tk, mezoi(empId));
       q('cf-window').innerHTML = ablak
         ? CaseTimeline.renderWindowBar(
@@ -160,7 +168,11 @@ const CaseForm = (() => {
 
     tipusEl.addEventListener('change', () => { dueKezzel = false; frissit(); });
     triggerEl.addEventListener('change', () => { dueKezzel = false; frissit(); });
-    q('cf-emp').addEventListener('change', frissit);
+    q('cf-emp').addEventListener('input', () => {
+      empId = DocgenEgyszeru.egyDolgozo(emberek, q('cf-emp').value).id || '';
+      q('cf-emp-hiba').textContent = '';
+      frissit();
+    });
     frissit();
 
     q('cf-save').addEventListener('click', () => {
@@ -187,12 +199,13 @@ const CaseForm = (() => {
           CaseRepo.update(caseId, adat);
           id = caseId;
         } else {
-          if (!q('cf-emp').value) {
-            q('cf-emp-hiba').textContent = 'Válaszd ki, kinek nyitod az ügyet.';
+          if (!empId) {
+            q('cf-emp-hiba').textContent = DocgenEgyszeru.egyDolgozo(emberek, q('cf-emp').value).hiba
+              || 'Válaszd ki, kinek nyitod az ügyet.';
             q('cf-emp').focus();
             return;
           }
-          id = CaseRepo.create(Object.assign({ employeeId: q('cf-emp').value }, adat)).id;
+          id = CaseRepo.create(Object.assign({ employeeId: empId }, adat)).id;
         }
         closeDialog();
         toast(szerkesztes ? '✓ Ügy mentve' : '✓ Ügy megnyitva', 'success');
