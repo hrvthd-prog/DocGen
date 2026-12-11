@@ -33,6 +33,7 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
 .nav-i .c.alert { color: var(--c-danger); font-weight: 600; }
 .nav-i:hover { background: var(--c-fill); }
 .nav-i[aria-current="page"] { background: var(--c-accent-soft); font-weight: 600; }
+.nav-i[aria-current="page"] .c:not(.alert) { color: var(--c-label); }
 .nav-i:active { transform: scale(.98); }
 .nav-i:focus-visible { outline-offset: -2px; }
 .side-foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px 10px;
@@ -132,6 +133,7 @@ body.sb-alt .dg-actionbar { left: 0; }
 .gk-sor[aria-selected="true"] { background: var(--c-accent); color: #fff; }
 .gk-sor[aria-selected="true"] :is(small, .gk-r, .gk-jel) { color: rgb(255 255 255 / .88); }
 .gk-sor[aria-selected="true"] .gk-jel { background: rgb(255 255 255 / .18); }
+.gk-sor[aria-selected="true"] .mono { background: #fff; color: var(--c-accent); }
 .gk-sor:not([aria-selected="true"]):hover { background: var(--c-fill); }
 
 /* Billentyűparancsok (U5) */

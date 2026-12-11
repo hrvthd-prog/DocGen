@@ -107,7 +107,7 @@ const HosszabbitasModule = (() => {
     return { tajekoztato: `${h.lista}–${h.tajekoztato}`, kozeleg: `${h.tajekoztato - 1}–${h.kozeleg}`,
       esedekes: `${h.kozeleg - 1}–${h.esedekes}`, kesesben: `${h.esedekes - 1}–${h.kesesben}`,
       utolso: `${h.kesesben - 1}–${h.utolso}`, vismaior: `${h.utolso - 1}–${h.vismaior}`,
-      nemadhato: `${h.vismaior - 1}–0`, lejart: '< 0' };
+      nemadhato: `${h.vismaior - 1}–0`, lejart: '' };
   }
 
   function eszkoztarRajz(al) {
@@ -172,7 +172,7 @@ const HosszabbitasModule = (() => {
     if (mod === 'var') {
       const varo = Hosszabbitas.dontesreVar(f, ma);
       const tart = savTart();
-      sorok = varo.map(a => ({ id: a.emp.id, a, csop: `${Hosszabbitas.savLabel(a.sav)} · ${tart[a.sav] || ''} nap`, gc: `sav-${a.sav}`,
+      sorok = varo.map(a => ({ id: a.emp.id, a, csop: Hosszabbitas.savLabel(a.sav) + (tart[a.sav] ? ` · ${tart[a.sav]} nap` : ''), gc: `sav-${a.sav}`,
         t: Hosszabbitas.nev(a.emp), r: napSzoveg(a.napok, true), rc: napCls(a.napok),
         s: escHtml([`Lejár: ${CaseTypes.huDatum(a.lejarat)}`, `K2: ${Hosszabbitas.k2Of(a.emp) || '—'}`, ...jelzesek(a)].join(' · ')) }));
       al = `${varo.length} döntésre vár`;
@@ -798,7 +798,7 @@ const HosszabbitasModule = (() => {
           <div class="hs-kor">${escHtml(c)} — ${csop.get(c).length}</div>
           <div class="dash-list">${csop.get(c).map(t => `
             <div class="hs-tetel hs-tetel--${t.erosseg} ${o.has(t.id) && !t.nyugtazando ? 'is-olvasott' : ''}">
-              <button class="dash-row" type="button" data-hs-t="${escHtml(t.id)}" data-hs-temp="${escHtml(t.empId || '')}">
+              <button class="dash-row" type="button" data-hs-t="${escHtml(t.id)}" data-hs-temp="${escHtml(t.empId || '')}" title="${escHtml(t.szoveg)}">
                 <span class="dash-row__main">${o.has(t.id) && !t.nyugtazando ? '' : '<span class="hs-uj">új</span> '}${escHtml(t.szoveg)}</span>
                 <span class="dash-row__meta">${escHtml(CaseTypes.huDatum(t.at).slice(0, 11))}</span>
               </button>

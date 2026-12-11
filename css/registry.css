@@ -24,7 +24,7 @@
 .rg-bulk-count b { color: var(--c-text); }
 .rg-bulk .btn[disabled] { opacity: .4; cursor: default; }
 
-.rg-exited td { opacity: .55; font-style: italic; }
+.rg-exited td { color: var(--c-label-2); font-style: italic; }
 
 /* Bejelentési figyelmeztetés – lejárt határidőnél hangosabb */
 .rg-exit-warn { font-size: var(--fs-small); line-height: 1.6; }
