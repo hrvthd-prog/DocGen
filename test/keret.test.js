@@ -1,6 +1,6 @@
 'use strict';
 
-// A keret tiszta logikája (js/keret.js): Alt+szám és a belépő fióksorrendje.
+// A keret tiszta logikája (js/keret.js): Alt+szám, a belépő fióksorrendje, a globális kereső.
 // Futtatás: node test/keret.test.js
 
 const fs = require('fs');
@@ -130,6 +130,48 @@ test('az utoljára használt elöl, a többi ábécében', () => {
 test('ismeretlen vagy üres utolsó: tiszta ábécé', () => {
   assertEq(K.rendezettFiokok(F, '').map(a => a.name), ['Ábel Tamás', 'Kiss Anna', 'Szabó Éva']);
   assertEq(K.rendezettFiokok(F, 'Nincs Ilyen').map(a => a.name), ['Ábel Tamás', 'Kiss Anna', 'Szabó Éva']);
+});
+
+console.log('\n[Globális kereső (TERV-ui-fejlesztesek.md G1)]');
+// Az EmployeeRepo.keresoForma mása a teszthez: ékezet nélkül, kisbetűvel, ı → i
+const forma = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ı/g, 'i');
+const D = [
+  { id: 'a', nev: 'Yılmaz Mehmet', torzsszam: '40184' },
+  { id: 'b', nev: 'Nguyễn Thị Hạnh', torzsszam: '40100' },
+  { id: 'c', nev: 'Phạm Thu Trang', torzsszam: '40121' },
+  { id: 'd', nev: 'Kovács Pham', torzsszam: '40999', kilepett: true },
+  { id: 'e', nev: 'Ampham Béla', torzsszam: '41000' },
+  { id: 'f', nev: 'Szabó Ödön', torzsszam: '42000' },   // csak egy egyéb mezőben talált
+];
+const rs = (q, l = D) => K.keresoRangsor(q, l, forma).map(d => d.id);
+test('névkezdet elöl, ékezet nélkül is: „pham” → Phạm, aztán a név belseje, a kilépett a végén', () => {
+  assertEq(rs('pham', [D[3], D[4], D[2]]), ['c', 'e', 'd']);
+});
+test('szórend mindegy: „thi nguyen” és „yilmaz”', () => {
+  assertEq(rs('thi nguyen', [D[0], D[1]]), ['b', 'a']);
+  assertEq(rs('yilmaz', [D[2], D[0]]), ['a', 'c']);
+});
+test('törzsszám: a névtalálat után, az egyéb mező előtt', () => {
+  assertEq(rs('401', [D[5], D[2]]), ['c', 'f']);
+});
+test('azonos szinten ábécében', () => {
+  assertEq(rs('t', [D[2], D[1]]), ['b', 'c']);
+});
+test('miért: a nem névben talált szó mezője; névnél és törzsszámnál nincs', () => {
+  const mezok = [['Munkakör', 'gépkezelő'], ['Útlevélszám', 'P7100111']];
+  assertEq(K.keresoMiert('p71', D[2], mezok, forma), ['Útlevélszám', 'P7100111']);
+  assertEq(K.keresoMiert('pham', D[2], mezok, forma), null);
+  assertEq(K.keresoMiert('40121', D[2], mezok, forma), null);
+  assertEq(K.keresoMiert('gepkez pham', D[2], mezok, forma), ['Munkakör', 'gépkezelő']);
+  assertEq(K.keresoMiert('xyz', D[2], mezok, forma), null);
+});
+test('ugrás: az oldalsáv elemei szókezdetre („lejár” → Lejáró engedélyek; üres → semmi)', () => {
+  const el = [{ id: 'lejaro', cim: 'Lejáró engedélyek' }, { id: 'hossz', cim: 'Hosszabbítások' },
+              { id: 'tipus:x', cim: 'Hosszabbítás', teljes: 'Tartózkodási engedély — meghosszabbítás' }];
+  assertEq(K.keresoUgras('lejar', el, forma).map(e => e.id), ['lejaro']);
+  assertEq(K.keresoUgras('hossz', el, forma).map(e => e.id), ['hossz', 'tipus:x']);
+  assertEq(K.keresoUgras('engedely', el, forma).map(e => e.id), ['lejaro', 'tipus:x']);
+  assertEq(K.keresoUgras('  ', el, forma), []);
 });
 
 console.log(`\n${'='.repeat(60)}`);

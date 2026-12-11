@@ -148,7 +148,54 @@ const DocgenKeret = (() => {
     };
   }
 
-  return { NAV, BEALLITAS, ROVID, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram, Spring };
+  // ── Globális kereső (TERV-ui-fejlesztesek.md 2.2, G1) ─────────────────────
+  // `forma`: az ékezetlenítő (EmployeeRepo.keresoForma) — a hívó adja, itt nincs függőség.
+  const szavai = (q, forma) => forma(q).split(/\s+/).filter(Boolean);
+
+  /**
+   * A már szűrt dolgozók sorrendje: elöl, akinek a nevében minden szó egy névrész eleje
+   * („pham thu” → Phạm Thu Trang), aztán a törzsszám eleje, aztán a név belseje, végül az
+   * egyéb mezőben talált. A kilépettek a végén; azonos szinten ábécében.
+   * @param {{nev: string, torzsszam?: string, kilepett?: boolean}[]} dolgozok
+   */
+  function keresoRangsor(q, dolgozok, forma) {
+    const w = szavai(q, forma);
+    const rang = d => {
+      const nev = forma(d.nev || ''), reszek = nev.split(/\s+/);
+      const r = w.every(x => reszek.some(p => p.startsWith(x))) ? 0
+        : w.length === 1 && d.torzsszam && forma(String(d.torzsszam)).startsWith(w[0]) ? 1
+        : w.every(x => nev.includes(x)) ? 2 : 3;
+      return r + (d.kilepett ? 10 : 0);
+    };
+    return dolgozok.map(d => [rang(d), d])
+      .sort((a, b) => a[0] - b[0] || String(a[1].nev).localeCompare(String(b[1].nev), 'hu'))
+      .map(x => x[1]);
+  }
+
+  /**
+   * Miért jött a találat, ha nem a név vagy a törzsszám miatt: az első mező, amelyben a
+   * névben nem szereplő szó benne van. `mezok`: [[címke, érték], …] (a név és a törzsszám nélkül).
+   * @returns {[string, string]|null}
+   */
+  function keresoMiert(q, { nev = '', torzsszam = '' }, mezok, forma) {
+    const hol = forma(`${nev} ${torzsszam}`);
+    const kint = szavai(q, forma).filter(x => !hol.includes(x));
+    if (!kint.length) return null;
+    return mezok.find(([, v]) => v != null && v !== '' && kint.some(x => forma(String(v)).includes(x))) || null;
+  }
+
+  /** Ugrás: az oldalsáv elemei, amelyek nevében minden szó egy szó eleje („lejár” → Lejáró engedélyek). */
+  function keresoUgras(q, elemek, forma) {
+    const w = szavai(q, forma);
+    if (!w.length) return [];
+    return elemek.filter(e => [e.cim, e.teljes].filter(Boolean).some(c => {
+      const reszek = forma(c).split(/[\s—–-]+/);
+      return w.every(x => reszek.some(p => p.startsWith(x)));
+    }));
+  }
+
+  return { NAV, BEALLITAS, ROVID, lathatoNav, elem, aktivElem, altFul, rendezettFiokok, monogram, Spring,
+           keresoRangsor, keresoMiert, keresoUgras };
 })();
 
 if (typeof globalThis !== 'undefined') globalThis.DocgenKeret = DocgenKeret;
