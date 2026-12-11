@@ -358,8 +358,8 @@ const CasesModule = (() => {
     return `
       <div class="cv-lcol">
         <div class="cv-lkereso"><input type="search" id="cv-search" class="field-input"
-             placeholder="${escHtml(tomeges ? 'Keresés: dolgozó, ügytípus' : 'Keresés: név, EH szám, iktatószám')}"
-             value="${escHtml(state.kereses)}" aria-label="Keresés a listában">
+             placeholder="${escHtml(tomeges ? 'Szűrés: dolgozó, ügytípus' : 'Szűrés: név, EH szám, iktatószám')}"
+             value="${escHtml(state.kereses)}" aria-label="A lista szűrése">
           ${szuro ? `<button class="ib cv-lszuro${szukit ? ' is-on' : ''}" id="cv-szuro" type="button" aria-haspopup="menu"
              title="A lista szűrése és rendezése"><svg class="i"><use href="#i-filter"/></svg><span class="lbl">${
              escHtml(tomeges ? kotegSzuroCimke() : szuroCimke())}</span></button>` : ''}</div>

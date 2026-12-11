@@ -147,8 +147,8 @@ const AllapotModule = (() => {
 
     container.innerHTML = `<div class="cv-split${nyitva ? ' open' : ''}">
       <div class="cv-lcol">
-        <div class="cv-lkereso"><input type="search" id="al-search" class="field-input" placeholder="Keresés név szerint"
-          aria-label="Keresés név szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
+        <div class="cv-lkereso"><input type="search" id="al-search" class="field-input" placeholder="Szűrés: név"
+          aria-label="A lista szűrése név szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
         <div class="cv-lista" id="al-lista" role="listbox" tabindex="0" aria-label="Ügyállás"
              ${r ? `aria-activedescendant="r-${escHtml(r.__id)}"` : ''}>
           ${listaSorokHtml(lista, new Set([sel])) || `<div class="empty-l">${mind.length ? 'Nincs találat.' : uresSzoveg(emps.length)}</div>`}
@@ -364,5 +364,19 @@ const AllapotModule = (() => {
     return { fajlok: db, sorok: [...perVezeto.values()].reduce((a, b) => a + b.length, 0) };
   }
 
-  return { init, render, sorok, kivonatKiir, helyettesAblak, KIVONAT_DIR, LEZART_NAPOK };
+  /**
+   * A globális kereső (TERV-ui-fejlesztesek.md G5): a dolgozó sora — ha `caseId` van, az az ügy —
+   * kijelölve. Csak a `sorok()` sorai közül választ, így ami itt nem látszik, az ott sem (A2a).
+   */
+  function nyit(empId, caseId = null) {
+    const r = sorok().find(x => caseId ? x.__case === caseId : (x.__emp === empId || x.__id === 'd:' + empId));
+    if (!r) return;
+    sel = r.__id;
+    kereses = '';
+    nyitva = true;
+    if (container && !container.classList.contains('active') && typeof switchTab === 'function') switchTab('allapot');
+    else render();
+  }
+
+  return { init, render, sorok, kivonatKiir, helyettesAblak, nyit, KIVONAT_DIR, LEZART_NAPOK };
 })();

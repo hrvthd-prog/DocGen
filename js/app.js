@@ -123,6 +123,7 @@ function rajzNav() {
     }).join('')).join('');
     fokusz();
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
+    document.getElementById('gk').hidden = !Kereso.elerheto();
     const g = document.getElementById('nav-beall');
     g.hidden = !visibleTabs().includes('settings');
     g.setAttribute('aria-pressed', String(aktiv === 'beall'));
@@ -191,6 +192,175 @@ function iratok() {
 }
 document.getElementById('tb-iratok').addEventListener('click', iratok);
 
+// ── Globális kereső (TERV-ui-fejlesztesek.md 2., G2; vezetőnek G5) ─────────
+// A mező minden nézetben ugyanott áll, a Ctrl+K odaugrik. Dolgozó → az adatlap (vezetőnek az
+// Ügyállás); alatta alsorként a futó ügyei és a döntésre váró hosszabbítás. A jog ugyanaz, mint
+// máshol: a dolgozó `Auth.ownsEmployee`, az ügy-csoport `cases.read`, a hosszabbítás a modulé.
+const Kereso = (() => {
+  const q = document.getElementById('gk-q');
+  const lista = document.getElementById('gk-lista');
+  const MAX = 6;
+  let sorok = [], akt = -1, idozito = 0;
+
+  const lat = t => visibleTabs().includes(t);
+  /** Annak van, aki dolgozót nyithat meg: adatlapot (`registry.read`) vagy Ügyállást (vezető). */
+  const elerheto = () => lat('registry') || lat('allapot');
+  const nevOf = e => [e.fields.surname, e.fields.forename].filter(Boolean).join(' ') || '(névtelen)';
+  const napRovid = n => n == null ? '' : n < 0 ? `${-n} napja lejárt` : n === 0 ? 'ma' : `${n} nap`;
+  const tonus = n => n == null ? '' : n < 0 ? 'late' : n <= 14 ? 'soon' : '';
+
+  function dolgozoNyit(id) { if (lat('registry')) EmployeeSummary.open(id); else AllapotModule.nyit(id); }
+  function ugyNyit(c) { if (lat('cases')) CasesModule.megnyit(c.id); else AllapotModule.nyit(c.employeeId, c.id); }
+
+  function empSor(e, s = '') {
+    const lejar = e.fields.expiration_of_rp;
+    const n = lejar ? Hosszabbitas.napokIg(lejar) : null;
+    let miert = null;
+    if (s) {
+      const mezok = Object.entries(e.fields).filter(([k]) => !['surname', 'forename', 'personnel_reg_number'].includes(k))
+        .map(([k, v]) => { const f = SchemaStore.field(k); return [f ? f.label.hu : k, f ? SchemaStore.renderValue(f, v, 'hu') || v : v]; })
+        .concat(e.identifiers.map(i => [EmployeeRepo.idTypeLabel(i.type), i.value]));
+      miert = DocgenKeret.keresoMiert(s, { nev: nevOf(e), torzsszam: e.fields.personnel_reg_number }, mezok, EmployeeRepo.keresoForma);
+    }
+    return { t: 'emp', id: e.id, cim: nevOf(e), mono: true, jel: e.exited ? 'kilépett' : '',
+      al: [e.fields.personnel_reg_number, e.fields.citizenship, miert && `${miert[0]}: ${miert[1]}`].filter(Boolean).join(' · '),
+      r: n != null && n <= 90 ? (n < 0 ? 'engedélye lejárt' : `engedélye ${napRovid(n)} múlva lejár`) : '', rc: tonus(n),
+      fn: () => dolgozoNyit(e.id) };
+  }
+  function ugySor(c, al = false) {
+    const n = CaseRepo.daysLeft(c);
+    const emp = EmployeeRepo.get(c.employeeId);
+    return { t: 'ugy', id: c.id, al_: al, cim: al ? CaseTypes.title(c) : (c.ehNumber || c.fileNumber || CaseTypes.title(c)),
+      al: al ? CaseRepo.allapotSzoveg(c) : [CaseTypes.title(c), emp && nevOf(emp), CaseRepo.allapotSzoveg(c)].filter(Boolean).join(' · '),
+      r: c.closedAt ? 'lezárva' : napRovid(n), rc: tonus(n), fn: () => ugyNyit(c) };
+  }
+
+  /** A találatok csoportonként: [{ csop } | sor]. Üres mezőnél a legutóbb keresettek. */
+  function talalatok(s) {
+    const out = [];
+    const forma = EmployeeRepo.keresoForma;
+    if (!s.trim()) {
+      const leg = (Settings.getUser('kereso_legutobb', []) || []).map(x => {
+        if (x.t === 'emp') { const e = EmployeeRepo.get(x.id); return e && Auth.ownsEmployee(e) ? empSor(e) : null; }
+        const c = CaseRepo.get(x.id), e = c && EmployeeRepo.get(c.employeeId);
+        return c && e && Auth.ownsEmployee(e) && (lat('cases') || lat('allapot')) ? ugySor(c) : null;
+      }).filter(Boolean);
+      return leg.length ? [{ csop: 'Legutóbb keresett' }, ...leg] : [];
+    }
+    // Dolgozók: a vezető a saját aktív dolgozóit látja (mint az Ügyállásban), más a kilépetteket is
+    const vezeto = !lat('registry');
+    const emps = EmployeeRepo.search(s, { includeExited: !vezeto }).filter(e => Auth.ownsEmployee(e))
+      .map(e => ({ e, nev: nevOf(e), torzsszam: e.fields.personnel_reg_number, kilepett: e.exited }));
+    const rendezett = DocgenKeret.keresoRangsor(s, emps, forma);
+    const mutatott = new Set();
+    if (rendezett.length) out.push({ csop: 'Dolgozók' });
+    for (const { e } of rendezett.slice(0, MAX)) {
+      out.push(empSor(e, s));
+      if (lat('cases') || lat('allapot')) {
+        const nyitott = CaseRepo.forEmployee(e.id, { includeClosed: false })
+          .sort((a, b) => String(a.dueAt || '9999').localeCompare(String(b.dueAt || '9999'))).slice(0, 2);
+        for (const c of nyitott) { mutatott.add(c.id); out.push(ugySor(c, true)); }
+      }
+      const h = lat('hosszabbitas') && HosszabbitasModule.keresoSor(e);
+      if (h) out.push({ t: 'hossz', al_: true, cim: h.cim, al: h.al, r: h.r, rc: h.rc, fn: () => HosszabbitasModule.nyit(e.id) });
+    }
+    if (rendezett.length > MAX) out.push({ csop: `és még ${rendezett.length - MAX} dolgozó — írj többet a pontosításhoz`, megj: true });
+    // Ügyek EH szám, iktatószám, megjegyzés szerint — ami nem jött már alsorként
+    if (lat('cases')) {
+      const ugyek = CaseRepo.search(s).filter(c => !mutatott.has(c.id)).slice(0, 5);
+      if (ugyek.length) out.push({ csop: 'Ügyek' }, ...ugyek.map(c => ugySor(c)));
+    }
+    const ugras = DocgenKeret.keresoUgras(s, navSzakaszok().flatMap(sz => sz.elemek)
+      .concat(lat('settings') ? [DocgenKeret.BEALLITAS] : []), forma).slice(0, 3);
+    if (ugras.length) out.push({ csop: 'Ugrás' }, ...ugras.map(e => ({ t: 'nav', cim: e.teljes || e.cim, al: '', fn: () => navValt(e.id) })));
+    return out;
+  }
+
+  function rajzol() {
+    clearTimeout(idozito);
+    idozito = 0;
+    const elemek = talalatok(q.value);
+    sorok = elemek.filter(x => !x.csop);
+    akt = sorok.length && q.value.trim() ? 0 : -1;
+    let i = -1;
+    lista.innerHTML = elemek.map(x => x.csop
+      ? `<div class="gk-csop${x.megj ? ' gk-megj' : ''}" role="presentation">${escHtml(x.csop)}</div>`
+      : (i++, `<div class="gk-sor${x.al_ ? ' gk-al' : ''}" role="option" id="gk-o-${i}" data-i="${i}" aria-selected="${i === akt}">
+          ${x.mono ? `<span class="mono" aria-hidden="true">${escHtml(DocgenKeret.monogram(x.cim))}</span>` : ''}
+          <span class="gk-t"><b>${escHtml(x.cim)}</b>${x.jel ? ` <span class="gk-jel">${escHtml(x.jel)}</span>` : ''}${
+            x.al ? `<small>${escHtml(x.al)}</small>` : ''}</span>
+          ${x.r ? `<span class="gk-r ${x.rc || ''}">${escHtml(x.r)}</span>` : ''}</div>`)).join('')
+      || (q.value.trim() ? '<div class="gk-csop gk-megj" role="presentation">Nincs találat.</div>' : '');
+    if (lista.innerHTML) nyit(); else zar();
+    jelol(akt);
+  }
+
+  function jelol(i) {
+    akt = i;
+    lista.querySelectorAll('.gk-sor').forEach(el => el.setAttribute('aria-selected', String(+el.dataset.i === i)));
+    const el = lista.querySelector(`#gk-o-${i}`);
+    if (el) { q.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
+    else q.removeAttribute('aria-activedescendant');
+  }
+
+  function nyit() {
+    const r = q.getBoundingClientRect();
+    const w = Math.min(460, window.innerWidth - 24);
+    lista.style.top = `${r.bottom + 6}px`;
+    lista.style.left = `${Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12))}px`;
+    lista.style.width = `${w}px`;
+    if (!lista.matches(':popover-open')) lista.showPopover();
+    q.setAttribute('aria-expanded', 'true');
+  }
+  function zar() {
+    if (lista.matches(':popover-open')) lista.hidePopover();
+    q.setAttribute('aria-expanded', 'false');
+    q.removeAttribute('aria-activedescendant');
+  }
+
+  function valaszt(i) {
+    const s = sorok[i];
+    if (!s) return;
+    if (s.t === 'emp' || s.t === 'ugy') {
+      const leg = (Settings.getUser('kereso_legutobb', []) || []).filter(x => !(x.t === s.t && x.id === s.id));
+      Settings.setUser('kereso_legutobb', [{ t: s.t, id: s.id }, ...leg].slice(0, 5));
+    }
+    q.value = '';
+    zar();
+    q.blur();
+    try { s.fn(); } catch (err) { BevLogger.error('KERESO', 'Megnyitás a keresőből', err.message, ''); toast(err.message, 'error'); }
+  }
+
+  q.addEventListener('input', () => { clearTimeout(idozito); idozito = setTimeout(rajzol, 80); });
+  q.addEventListener('focus', rajzol);
+  q.addEventListener('blur', () => { clearTimeout(idozito); idozito = 0; zar(); });
+  q.addEventListener('keydown', e => {
+    const n = sorok.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!lista.matches(':popover-open')) rajzol();
+      if (n) jelol(e.key === 'ArrowDown' ? (akt + 1) % n : (akt - 1 + n) % n);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (idozito) rajzol();   // a késleltetett rajzolás előtt is a friss szöveg találata nyíljon
+      valaszt(akt < 0 ? 0 : akt);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (q.value) { q.value = ''; rajzol(); } else { zar(); q.blur(); }
+    }
+  });
+  // A sorra kattintás ne vegye el a fókuszt a mezőtől (különben a blur előbb bezárná)
+  lista.addEventListener('mousedown', e => e.preventDefault());
+  lista.addEventListener('click', e => { const el = e.target.closest('.gk-sor'); if (el) valaszt(+el.dataset.i); });
+  window.addEventListener('resize', () => { if (lista.matches(':popover-open')) nyit(); });
+
+  return {
+    elerheto,
+    /** Ctrl+K: a mező, a régi szöveg kijelölve. */
+    fokusz() { if (!elerheto()) return false; q.focus(); q.select(); return true; },
+  };
+})();
+
 /** Gépelés közben a billentyűparancsok nem futnak (a `/` betű, nem parancs). */
 const gepel = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
@@ -208,6 +378,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey) {
     const fo = document.querySelector('.tab-content.active .cv-akta [data-fo]');
     if (fo && !fo.disabled) { e.preventDefault(); fo.click(); }
+    return;
+  }
+  // Ctrl+K: a globális kereső (mezőből is: a mezőben a Ctrl+K nem ír semmit)
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+    if (Kereso.fokusz()) e.preventDefault();
     return;
   }
   // Ctrl+B: oldalsáv (a Ctrl+\ magyar billentyűzeten AltGr-rel jönne — átnézés 18.)

@@ -357,11 +357,24 @@ const RegistryModule = (() => {
     container.innerHTML = `
       <div class="rg-banner" id="rg-sidebar"></div>
       <div class="rg-split" id="rg-split">
-        <div class="rg-lcol"><div id="rg-list" class="rg-list"></div></div>
+        <div class="rg-lcol">
+          <!-- A lista szűrője a tábla fölött, mint a többi listán; az eszköztár jobb széle a
+               globális keresőé (TERV-ui-fejlesztesek.md U2) -->
+          <div class="cv-lkereso"><input type="search" id="rg-search" class="field-input"
+            placeholder="Szűrés: név, cím, azonosító" aria-label="A lista szűrése név, cím vagy azonosító szerint"
+            value="${escHtml(state.query)}" autocomplete="off"></div>
+          <div id="rg-list" class="rg-list"></div></div>
         <aside class="cv-akta rg-insp" id="rg-insp" aria-label="Adatlap" hidden></aside>
       </div>
       <input type="file" id="rg-import" accept=".xlsx,.xlsm" hidden>
       <input type="file" id="rg-update" accept=".xlsx,.xlsm" hidden>`;
+    // A keresés gépelés közben nem rajzolja újra a mezőt, csak a táblát
+    const search = container.querySelector('#rg-search');
+    let t = null;
+    search.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { state.query = search.value; renderList(); }, 150);
+    });
     renderSidebar();
   }
 
@@ -463,22 +476,14 @@ const RegistryModule = (() => {
 
   const ikonGomb = (id, cim, lbl, svg) => `<button class="ib" id="${id}" type="button" title="${escHtml(cim)}"><svg class="i"><use href="#i-${svg}"/></svg><span class="lbl">${escHtml(lbl)}</span></button>`;
 
-  /** Az eszköztár (D1): kereső, Új, „…”. A keresés gépelés közben nem rajzolja újra. */
+  /** Az eszköztár (D1): Új, „…”. A lista szűrője a tábla fölött van (U2). */
   function eszkoztarRajz() {
     if (!container || !container.classList.contains('active')) return;
     const irhat = Auth.can('registry.write');
     const slot = eszkoztar('registry', { al: alcim(), html: `
-      <label class="tsearch"><svg class="i"><use href="#i-search"/></svg><input type="search" id="rg-search"
-        placeholder="Keresés" aria-label="Keresés név, cím vagy azonosító szerint" value="${escHtml(state.query)}"></label>
       ${irhat ? ikonGomb('rg-new', 'Új munkavállaló', 'Új', 'plus') : ''}
       <button class="ib" id="rg-more" type="button" aria-label="További műveletek" title="További műveletek"><svg class="i"><use href="#i-more"/></svg></button>` });
     if (!slot) return;
-    const search = slot.querySelector('#rg-search');
-    let t = null;
-    search.addEventListener('input', () => {
-      clearTimeout(t);
-      t = setTimeout(() => { state.query = search.value; renderList(); }, 150);
-    });
     slot.querySelector('#rg-new')?.addEventListener('click', () => openForm(null));
     slot.querySelector('#rg-more').addEventListener('click', e => nyitMenu(e.currentTarget, tobbMenu(e.currentTarget)));
   }
@@ -559,7 +564,7 @@ const RegistryModule = (() => {
         : LIST_COLUMNS.map(k => labels.get(k)).filter(Boolean).concat(['Azonosító', UGY, HOSSZABBITAS]),
       rowKey:     r => r.__id,
       storageKey: Settings.userKey(lejaro ? 'docgen-registry-lejaro' : 'docgen-registry'),
-      search:     false,          // a kereső az eszköztárban van
+      search:     false,          // a szűrő a tábla fölött van (U2)
       egyKattintas: true,         // D6: kattintás = ez a sor, Ctrl/Shift = több
       rowClass:   r => {
         const e = byId.get(r.__id);

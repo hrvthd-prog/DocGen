@@ -194,8 +194,8 @@ const HosszabbitasModule = (() => {
 
     container.innerHTML = `${hiba}<div class="cv-split${nyitva ? ' open' : ''}">
       <div class="cv-lcol">
-        <div class="cv-lkereso"><input type="search" id="hs-search" class="field-input" placeholder="Keresés név vagy K2 szerint"
-          aria-label="Keresés név vagy K2 szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
+        <div class="cv-lkereso"><input type="search" id="hs-search" class="field-input" placeholder="Szűrés: név, K2"
+          aria-label="A lista szűrése név vagy K2 szerint" value="${escHtml(kereses)}" autocomplete="off"></div>
         <div class="cv-lista" id="hs-lista" role="listbox" tabindex="0" aria-label="${mod === 'var' ? 'Döntésre vár' : 'Döntések'}"
              ${s ? `aria-activedescendant="r-${escHtml(s.id)}"` : ''}>
           ${listaSorokHtml(sorok, new Set([sel[mod]])) || `<div class="empty-l">${kq ? 'Nincs találat.' : mod === 'var'
@@ -868,6 +868,35 @@ const HosszabbitasModule = (() => {
     return emp ? [emp.id] : null;
   }
 
+  /**
+   * A globális kereső alsora (TERV-ui-fejlesztesek.md 8/5): csak a döntésre váró kör, mert az
+   * a teendő. Nem látható dolgozónál null.
+   */
+  function keresoSor(emp) {
+    if (!lathat() || !Hosszabbitas.lathato(fiok(), emp)) return null;
+    const a = Hosszabbitas.allapot(emp);
+    if (a.napok == null || a.sav == null || a.dontes) return null;
+    return { cim: 'Hosszabbítás: döntésre vár', al: `${Hosszabbitas.savLabel(a.sav)} · K2: ${Hosszabbitas.k2Of(emp) || '—'}`,
+             r: napSzoveg(a.napok, true), rc: napCls(a.napok) };
+  }
+
+  /**
+   * Megnyitás bárhonnan (kereső, adatlap): a dolgozó aktája a Döntések vagy a Döntésre vár
+   * listában. Ha egyikben sincs (még nincs döntési időszakban), az előzménye nyílik.
+   */
+  function nyit(empId) {
+    const emp = EmployeeRepo.get(empId);
+    if (!emp || !lathat() || !Hosszabbitas.lathato(fiok(), emp)) return;
+    const a = Hosszabbitas.allapot(emp);
+    if (a.dontes) { mod = 'dontes'; sel.dontes = `${empId}|${a.dontes.id}`; }
+    else if (a.napok != null && a.sav != null) { mod = 'var'; sel.var = empId; }
+    else { elozmeny(empId); return; }
+    kereses = '';
+    nyitva = true;
+    if (!aktiv() && typeof switchTab === 'function') switchTab('hosszabbitas');
+    else render();
+  }
+
   return { init, render, indulaskor, iratokhoz, frissitCsengo, osszesito, elozmeny, varDb,
-           beallitasKartya, bindBeallitas };
+           beallitasKartya, bindBeallitas, keresoSor, nyit };
 })();
