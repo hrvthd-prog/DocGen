@@ -68,6 +68,51 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-11 (4) — UI-fejlesztések, 2. kör: mért bejárás, F1–F5 (`ux-felulvizsgalat` ág)
+
+**Cél:** a felhasználó kérte: keressek UI fejlesztési lehetőségeket, vegyem őket egy tervbe. A
+kérdéseimre adott válaszai után a terv ellenőrzése a kódon, aztán a megvalósítás. Merge nincs.
+
+**Változás** (öt commit, és a napló, terv `v10.209`-ben; pusholva; a részletek a `plans/TERV-ui-fejlesztesek-2.md` 8. fejezetében):
+- `v10.204` — a terv, és az F1:
+  - **Értesítések:** a „Tudomásul vettem” gomb kicsúszott az ablakból, így a nyugtázandó tételt nem
+    lehetett nyugtázni. Az ok egy hiányzó `min-width: 0` volt;
+  - kontraszt: a Kilépettek sorai, a kijelölt oldalsáv-elem számlálója, a kereső monogramja;
+  - „Lejárt · < 0 nap” → „Lejárt”;
+- `v10.205` — F2: az ügysorban az „EH, ikt. hiányzik” a második sor elejére került. Minden lista
+  csonkolt második sora súgót kap (`listaSorokHtml`);
+- `v10.206` — F3: a dolgozói tábla „Hosszabbítás” oszlopa a K2-döntést mutatja: hosszabbít / nem
+  hosszabbít / döntésre vár. Ugyanez a szó áll az adatlap csempéjén (`HosszabbitasModule.dontesCimke`);
+- `v10.207` — F4: az Új ügy ablakban a dolgozó kereshető: ékezet nélkül, szórendtől függetlenül,
+  törzsszámra is. A feloldás szabálya a `DocgenEgyszeru.egyDolgozo`-ba került, az Iratok „Kinek?”
+  mezője is ezt használja;
+- `v10.208` — F5: a Teendőkben a tömeges ügy tagjai „· tömeges (N dolgozó)” jelet kapnak.
+
+**Miért / döntés:**
+- A felmérés mért adatokra épül. Az új `_ux-audit/harness/bejaras2.js` minden oldalsáv-elemen és a fő
+  ablakokon végigmegy, két méretben (1536, 1093 px): kép, axe (WCAG 2.2 AA), csonkolás, célterület. A
+  hibát a `meres2.js` erősítette meg.
+- A felhasználó döntései (a terv 6. fejezete): kereshető mező; a tömeges sorok jelet kapnak, de nem
+  vonódnak össze, mert a köteg tagjai más-más lépésnél tarthatnak; a K2-oszlop sáv nélkül, mert a
+  sürgősséget a lejárat színe már mutatja.
+- A már eldöntött dolgokat nem nyitottam újra: az ISO beviteli dátumot, a fejléc tördelését és a
+  gombsorrendet.
+- F3: a jogkapu (a fül láthatósága is) az `allapotFor`-ba költözött, így a csempe és az oszlop
+  ugyanazt használja. Kilépettnél az oszlop a régi értéket kapja.
+
+**Tesztek:** a `node test/run-all.js` minden szelet után zöld. A `docgen-egyszeru.test.js` +1 teszt
+(`egyDolgozo`). A `verify-f.js` 29 pontja mind jó (szeletenként a terv 8. fejezetében). A
+`bejaras2.js` utána egyik nézetben sem talál axe-hibát. JS-hiba nincs, csak az ismert favicon-404.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára (az előző bejegyzésekkel együtt).
+1. Céges próba:
+   - egy valódi nyugtázandó értesítés → Tudomásul vettem (az ablakon belül van-e, és lefut-e);
+   - Aktív dolgozók → a „Hosszabbítás” oszlop szűrője: „döntésre vár”, „hosszabbít” stb.;
+   - Új ügy → a dolgozó neve ékezet nélkül vagy a törzsszáma → a datalist legördülője a céges
+     Chrome-ban, és a sebessége a valódi létszámmal.
+2. A korábbi céges próbapontok: az előző bejegyzés (2026-12-11 (3)) „Nyitott” pontjai.
+
 ## 2026-12-11 (3) — Globális kereső (Ctrl+K), személyközpont, Vissza (`ux-felulvizsgalat` ág)
 
 **Cél:** a felhasználó kérte: gyűjtsem össze a UI fejlesztési lehetőségeit egy tervbe. Példája: egy

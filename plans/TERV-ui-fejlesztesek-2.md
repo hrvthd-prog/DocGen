@@ -1,6 +1,6 @@
 # UI-fejlesztések, 2. kör — terv
 
-**Állapot:** a döntések megvannak (6. fejezet), az ellenőrzés a 7.-ben. 2026-12-11, `v10.203`, `ux-felulvizsgalat` ág.
+**Állapot:** **kész** `v10.204`–`v10.208`-ban (8. fejezet); a döntések a 6., az ellenőrzés a 7. fejezetben. Hátravan a céges próba. 2026-12-11, `v10.203`, `ux-felulvizsgalat` ág.
 **Kiinduló kérés (a felhasználó):** „Keress UI fejlesztési lehetőségeket a DocGen repóban, vedd őket
 egy tervbe.”
 
@@ -168,3 +168,24 @@ a megvalósítás (ahol eltér, ez az irányadó):
    sürgős, ütközés, utólagos teendő, csúszás). Alakja ugyanaz, mint az akta alcíméé: „tömeges (5
    dolgozó)” (`cases-view.js` 448). A `cases-dashboard.test.js` az `al`-ra `includes`-szal vizsgál,
    a toldalék nem töri.
+
+## 8. Megvalósítás (2026-12-11)
+
+| Szelet | Verzió | Böngészős ellenőrzés (`_ux-audit/harness/verify-f.js`, a próbaadatokon) |
+|---|---|---|
+| terv + F1 | `v10.204` | 7 pont: a nyugtázó gomb az ablakon belül, kattintható; a Kilépettek, az oldalsáv és a kereső kontraszthibája 0; „Lejárt” |
+| F2 | `v10.205` | 4 pont, 1536 és 1093 px-en: 13/13 csonkolt sornak súgó; a hiányjelzés elöl, levágás nélkül |
+| F3 | `v10.206` | 8 pont: az oszlop négy értéke = az adatlap csempéje (négy dolgozóval); ügyintéző látja, a vezetőnek nincs táblája |
+| F4 | `v10.207` | 8 pont: „pham” → Phạm Thu Trang; „an” → hibasor; törzsszám; előtöltés; 59/59 a listában; szerkesztésnél tiltva; az Iratok „Kinek?” mezője is |
+| F5 | `v10.208` | 2 pont: „· tömeges (5 dolgozó)” a köteg tagjainál, a többi sor jel nélkül |
+
+A `bejaras2.js` utána (1536 px, 21 nézet): **az axe egyik nézetben sem talál hibát** (előtte: a Kilépettek
+×20, az oldalsáv ×1 három nézetben, a kereső ×2). JS-hiba nincs, csak az ismert favicon-404.
+
+Eltérés a fentiektől:
+- **F3:** a `dontesCimke` háromágú függvény egy DOM-modulban, amelyet egyik Node-teszt sem tölt be. A
+  tervezett Node-teszt helyett a böngészős ellenőrzés hasonlítja össze a cellát a csempével.
+- **F4:** a `verify-a5a.js`-hez nem kellett nyúlni, mert csak kiírja a `#cf-emp` értékét (üresen is
+  üres). Mellékes javítás: egy kilépett dolgozó ügyének szerkesztésekor a tiltott legördülő az első
+  aktív dolgozó nevét mutatta, mert a kilépett nem volt a listában. A mező most a saját nevét mutatja.
+- **F5:** a jel alakja „tömeges (N dolgozó)”, ahogy az akta alcíme (a 2.6 „tömeges (N)”-je helyett).
