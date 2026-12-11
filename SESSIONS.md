@@ -68,6 +68,50 @@ A sáv `display: none`-t kap, nem `width: 0`-t: így a Tab-láncból is kiesik,
 
 # Napló
 
+## 2026-12-11 — A két kis rés javítva; a 22. pont maradékai (`ux-felulvizsgalat` ág)
+
+**Cél:** az (5) bejegyzés 2. nyitott pontja, a felhasználó kérésére: az UTC-ben mutatott időpontok és
+az ı/đ/ł a „Kinek” keresőben. Merge nincs.
+
+**Változás** (két commit, pusholva):
+- `v10.194` — időpontok és a dátumformátum:
+  - a tárolt eseményidő (UTC, `toISOString`) helyi időben jelenik meg. A `CaseTypes.huDatum` a „…Z”
+    időbélyeget helyi időre váltja, percre; ha csak a nap kell: `huDatum(x).slice(0, 11)`;
+  - érintett: a Hosszabbítás naplója (lista és táblázat), aktája és döntéslistája; az átutalás
+    naplója; a Beállítások jogosultsági naplója (eddig ISO, másodperccel); az ügy idővonala; a
+    döntések dátuma;
+  - a 22. pont kimaradt helyei: a Hosszabbítás táblázatainak „Lejárat” oszlopa, az „Ügy állása”, két
+    értesítés, a „K2 nélkül” lista, a dolgozói űrlapon az azonosító érvényessége;
+  - toldalék előtt a nap pontja elmarad („2028.11.30-ig”), ahogy a `cases-view` egyik helye eddig is
+    írta;
+  - a döntéslista dátumáról a `v10.191` óta lemaradt a záró pont: javítva.
+- `v10.195` — az Iratok egyszerű keresője (`DocgenEgyszeru.keres`) a nyilvántartás ékezetlenítőjét
+  használja (`EmployeeRepo.keresoForma`): a „yilmaz” megtalálja „Yılmaz Mehmet”-et.
+
+**Miért / döntés:**
+- A közös táblázat (`vendor/client-picker.js`) nem formáz és nem ismer fel dátumot (csak szám,
+  kategória, szöveg). Ezért a sorok értéke lett magyar alakú. Az „ÉÉÉÉ.HH.NN.” ugyanúgy időrendben
+  rendeződik, és az export „ahogy a képernyőn”.
+- A `korHatarok` mesterséges `…T23:59:59.999Z` időbélyege csak a körhatárok összehasonlítására kell,
+  sehol nem jelenik meg, így a helyi átváltás nem érinti.
+- A napra bontó **logika** UTC-napot használ: a `case-repo` „utólag rögzítve” jelzése
+  (`occurredAt !== String(e.at).slice(0, 10)`), a `hosszabbitas.js` `friss` szűrője és napi csoportja.
+  Éjfél és hajnali 1 (nyáron 2) között rögzített eseménynél ez eltérhet a kijelzett naptól. Nem
+  javítottam: több logikai hely és tárolt adat, külön kör.
+
+**Tesztek:** a `node test/run-all.js` zöld. Új teszt: UTC → helyi idő, a gép időzónájától független
+elvárással; ı/đ/ł. A próbakörnyezetben:
+- a Hosszabbítás három nézete és aktája, az átutalás napló-ablaka, a jogosultsági napló, a dolgozói
+  űrlap, a „Kinek” ügyintézői nézetben. A nyers 05:56Z mindenhol 06:56-ként látszik;
+- teljes bejárás: ISO csak a köteg-azonosítóban és a banki közleményben maradt.
+
+A konzol hibamentes; a próbaadatot visszaállítottam.
+
+**Nyitott / következő:**
+0. Merge a `main`-be a céges próba után, a felhasználó szavára.
+1. Céges próbapontok: az (5) és a (4) bejegyzésé.
+2. Ismert kis rés: a napra bontó logika UTC-napja (lásd fent).
+
 ## 2026-12-10 (5) — A három döntéses pont (22., 23., 31.) is kész (`ux-felulvizsgalat` ág)
 
 **Cél:** a (4) bejegyzés 1. nyitott pontja. A felhasználó döntött a 22., 23. és 31. pontról
