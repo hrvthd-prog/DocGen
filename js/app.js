@@ -798,7 +798,7 @@ window.listaSorokHtml = function(sorok, jelolt) {
       utolso = s.csop;
     }
     html += `<div class="row" role="option" id="r-${escHtml(s.id)}" data-sel="${escHtml(s.id)}"
-      aria-selected="${jelolt.has(s.id)}"><span class="t">${escHtml(s.t)}</span><span class="r ${s.rc || ''}">${escHtml(s.r || '')}</span><span class="s">${s.s || ''}</span></div>`;
+      aria-selected="${jelolt.has(s.id)}"><span class="t">${escHtml(s.t)}</span><span class="r ${s.rc || ''}">${escHtml(s.r || '')}</span><span class="s"${s.s ? ` title="${s.s.replace(/<[^>]*>/g, '')}"` : ''}>${s.s || ''}</span></div>`;
   }
   return utolso != null ? html + '</div>' : html;
 };

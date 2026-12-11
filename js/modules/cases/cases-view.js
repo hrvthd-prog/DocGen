@@ -383,13 +383,12 @@ const CasesModule = (() => {
       const td = CaseRepo.nyitottTeendok(c);
       if (td) jel.push(`<b class="${CaseRepo.teendoLejart(c) ? 'late' : ''}">${td} teendő</b>`);
       if (CaseTypes.needsPurpose(c.type) && !c.purpose) jel.push('<b class="miss">típus?</b>');
-      if (c.batchId) jel.push('tömeges');
       return {
         id: c.id, csop: csoportos ? CSOP[u] : null,
         t: dolgozoNeve(c.employeeId),
         r: c.closedAt ? (CaseTypes.outcomeLabel(c.outcome, c.type) || 'Lezárva') : napRovid(napok),
         rc: c.closedAt ? 'ok' : napCls(napok),
-        s: [escHtml(`${CaseTypes.title(c)} · ${CaseRepo.allapotSzoveg(c)}`), ...jel].join(' · '),
+        s: [...jel, escHtml(`${CaseTypes.title(c)} · ${CaseRepo.allapotSzoveg(c)}`), c.batchId ? 'tömeges' : ''].filter(Boolean).join(' · '),
       };
     });
   }
