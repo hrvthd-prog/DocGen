@@ -725,6 +725,10 @@ const CasesModule = (() => {
   function megnyit(id) {
     const c = CaseRepo.get(id);
     if (!c) return;
+    // A Vissza (U7) ide tér vissza: az az ügy, amelyről most elugrunk — csak ha az látszott is
+    // (más fülről jövet a háttérben kijelölt ügy nem „előző hely”)
+    const elozoUgy = container.classList.contains('active') && state.nezet === 'ugyek' && state.kivalasztott !== id
+      ? state.kivalasztott : null;
     if (state.nezet !== 'ugyek') state.kereses = '';
     state.nezet = 'ugyek';
     Settings.setUser('cases_view', 'ugyek');
@@ -734,7 +738,7 @@ const CasesModule = (() => {
     state.nyitva = true;
     if (typeof switchTab === 'function' && !container.classList.contains('active')) switchTab('cases');
     render();
-    window.dispatchEvent(new Event('docgenNav'));
+    window.dispatchEvent(new CustomEvent('docgenNav', { detail: { elozoUgy } }));
   }
 
   /**

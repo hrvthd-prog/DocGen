@@ -122,6 +122,7 @@ function rajzNav() {
         <span class="c${alert ? ' alert' : ''}"${cim && n ? ` title="${escHtml(cim)}"` : ''}>${n || ''}</span></button>`;
     }).join('')).join('');
     fokusz();
+    helyRogzit(aktiv);
     document.getElementById('tb-iratok').hidden = !visibleTabs().includes('docgen');
     document.getElementById('gk').hidden = !Kereso.elerheto();
     const g = document.getElementById('nav-beall');
@@ -178,7 +179,38 @@ window.matchMedia('(max-width: 999px)').addEventListener('change', () => sbAllit
 sbAllit(false);
 document.getElementById('sb-btn').addEventListener('click', () => sbAllit());
 document.getElementById('side-scrim').addEventListener('click', () => sbAllit(false));
-window.addEventListener('docgenNav', rajzNav);
+window.addEventListener('docgenNav', e => { if (e.detail && e.detail.elozoUgy) elozoUgy = e.detail.elozoUgy; rajzNav(); });
+
+// ── Vissza (U7, TERV-ui-fejlesztesek.md 8/8) ────────────────────────────────
+// Egy hely: az oldalsáv eleme, és ha ügyre ugrottunk, az előző ügy. Rögzül minden oldalsáv-
+// váltás (bármi okozza) és a `CasesModule.megnyit` ügyváltása.
+// ponytail: a Hosszabbítások és az Ügyállás listáján belüli kijelölésváltás nem rögzül, és az
+// adatlap-ablak nem nyílik újra. Ha hiányzik: a modul `nezetAllapot()`-ja adja a kijelölést is.
+const visszaLista = [];
+let helyNav = null, elozoUgy = null, visszaMegy = false;
+function helyRogzit(aktiv) {
+  const ugy = elozoUgy;
+  elozoUgy = null;
+  if (visszaMegy) visszaMegy = false;
+  else if (helyNav && aktiv && (helyNav !== aktiv || ugy)) {
+    visszaLista.push({ nav: helyNav, ugy });
+    if (visszaLista.length > 30) visszaLista.shift();
+  }
+  if (aktiv) helyNav = aktiv;
+  document.getElementById('tb-vissza').disabled = !visszaLista.length;
+}
+function visszaLep() {
+  while (visszaLista.length) {
+    const h = visszaLista.pop();
+    if (!DocgenKeret.elem(navSzakaszok(), h.nav)) continue;   // azóta eltűnt (pl. nincs már ilyen típusú ügy)
+    visszaMegy = true;
+    navValt(h.nav);
+    if (h.ugy && CaseRepo.get(h.ugy)) CasesModule.megnyit(h.ugy);
+    break;
+  }
+  document.getElementById('tb-vissza').disabled = !visszaLista.length;
+}
+document.getElementById('tb-vissza').addEventListener('click', visszaLep);
 
 /** Iratok készítése (Ctrl+I, eszköztár): az Iratok-lap, a kontextus dolgozóival (D5). */
 function iratok() {
@@ -369,6 +401,7 @@ const PARANCSOK = [
   ['Ctrl+K', 'Keresés mindenben: dolgozó, ügy, EH szám'],
   ['/', 'A lista szűrője'],
   ['Alt+1 … 9', 'Az oldalsáv első kilenc eleme'],
+  ['Alt+←', 'Vissza az előző helyre (a nézet, és ha ügyre ugrottál, az előző ügy)'],
   ['Ctrl+I', 'Iratok készítése (a kijelölt dolgozóknak, ügyeknek)'],
   ['Ctrl+Enter', 'Az akta fő gombja (például a következő lépés rögzítése)'],
   ['Ctrl+B', 'Oldalsáv elrejtése, előhozása'],
@@ -391,6 +424,12 @@ document.getElementById('parancsok-btn').addEventListener('click', parancsok);
 const gepel = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
 document.addEventListener('keydown', e => {
+  // Alt+←/→: a böngésző lapozna, és elhagyná az appot — mindig elkapjuk. A ← a Vissza (U7).
+  if (e.altKey && !e.ctrlKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    if (e.key === 'ArrowLeft' && !document.querySelector('dialog[open]')) visszaLep();
+    return;
+  }
   // Nyitott lap (ablak, Iratok-lap) alatt a fő terület parancsai nem futnak
   if (document.querySelector('dialog[open]')) return;
   // Alt+1…9: a LÁTHATÓ oldalsáv n-edik eleme. AltGr (= Ctrl+Alt a Windowson)

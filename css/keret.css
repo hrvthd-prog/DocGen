@@ -57,6 +57,7 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
       font-size: 13px; cursor: default; transition: transform 120ms ease-out; }
 .ib:hover { background: var(--c-fill); color: var(--c-label); }
 .ib:active { transform: scale(.94); transition-duration: 0ms; background: var(--c-fill-2); }
+.ib:disabled { opacity: .35; background: none; transform: none; }
 .ib .lbl { color: var(--c-label); }
 .ib[aria-pressed="true"] { background: var(--c-accent-soft); color: var(--c-label); }
 
