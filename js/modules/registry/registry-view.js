@@ -441,6 +441,12 @@ const RegistryModule = (() => {
     return `${DocgenKeret.ROVID[u.type] || CaseTypes.label(u.type)} · ${CaseRepo.allapotSzoveg(u)}`;
   }
 
+  /** A K2-állapot, mint az adatlap csempéjén (jog nélkül üres). */
+  function k2Cimke(emp) {
+    try { return HosszabbitasModule.dontesCimke(HosszabbitasModule.allapotFor(emp)).toLowerCase(); }
+    catch { return ''; }
+  }
+
   /** Egy rekord a táblának: címke szerinti értékek + azonosító + állapot. */
   function tableRow(emp, labels) {
     const v = SchemaStore.resolveValues(emp.fields, 'hu');
@@ -451,7 +457,7 @@ const RegistryModule = (() => {
     for (const [key, nev] of labels) row[nev] = v[key] || '';
     row['Azonosító'] = idf ? idf.value : '';
     row['Állapot']   = emp.exited ? 'kilépett' : 'aktív';
-    row[HOSSZABBITAS] = emp.noRenewal ? 'nem hosszabbítjuk' : '';
+    row[HOSSZABBITAS] = emp.noRenewal ? 'nem hosszabbítjuk' : emp.exited ? '' : k2Cimke(emp);
     const u = nyitottUgyek(emp.id)[0];
     row[UGY] = u ? ugySzoveg(u) : '';
     return row;

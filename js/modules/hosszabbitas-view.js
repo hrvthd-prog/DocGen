@@ -908,9 +908,17 @@ const HosszabbitasModule = (() => {
 
   /** Az adatlap Hosszabbítás csempéje (G3): az állapot, ha a fiók látja ezt a dolgozót; különben null. */
   function allapotFor(emp) {
-    return lathat() && Hosszabbitas.lathato(fiok(), emp) ? Hosszabbitas.allapot(emp) : null;
+    const ful = typeof visibleTabs !== 'function' || visibleTabs().includes('hosszabbitas');
+    return ful && lathat() && Hosszabbitas.lathato(fiok(), emp) ? Hosszabbitas.allapot(emp) : null;
+  }
+
+  /** A K2-állapot egy szóval — az adatlap csempéje és a dolgozói tábla oszlopa is ezt mutatja. */
+  function dontesCimke(a) {
+    if (!a) return '';
+    if (a.dontes) return a.dontes.dontes === 'igen' ? 'Hosszabbít' : 'Nem hosszabbít';
+    return a.sav ? 'Döntésre vár' : '';
   }
 
   return { init, render, indulaskor, iratokhoz, frissitCsengo, osszesito, elozmeny, varDb,
-           beallitasKartya, bindBeallitas, keresoSor, nyit, allapotFor };
+           beallitasKartya, bindBeallitas, keresoSor, nyit, allapotFor, dontesCimke };
 })();

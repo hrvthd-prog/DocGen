@@ -208,17 +208,15 @@ const EmployeeSummary = (() => {
    */
   function hosszCsempeHtml(emp) {
     let a = null;
-    try {
-      if (typeof visibleTabs === 'function' && visibleTabs().includes('hosszabbitas')) a = HosszabbitasModule.allapotFor(emp);
-    } catch { /* napló nélkül nincs csempe */ }
+    try { a = HosszabbitasModule.allapotFor(emp); } catch { /* napló nélkül nincs csempe */ }
     if (!a) return '';
     const KESO = ['kesesben', 'utolso', 'vismaior', 'nemadhato', 'lejart'];
     let ertek, meta, tonus = '';
     if (a.dontes) {
-      ertek = a.dontes.dontes === 'igen' ? 'Hosszabbít' : 'Nem hosszabbít';
+      ertek = HosszabbitasModule.dontesCimke(a);
       meta = `a K2 döntött: ${CaseTypes.huDatum(a.dontes.at).slice(0, 11)}${a.ugy ? ` · ügy: ${CaseRepo.allapotSzoveg(a.ugy)}` : ''}`;
     } else if (a.sav) {
-      ertek = 'Döntésre vár';
+      ertek = HosszabbitasModule.dontesCimke(a);
       meta = `${Hosszabbitas.savLabel(a.sav)}${a.ugy ? ` · ügy: ${CaseRepo.allapotSzoveg(a.ugy)}` : ''}`;
       tonus = KESO.includes(a.sav) ? ' is-late' : ' is-soon';
     } else {
