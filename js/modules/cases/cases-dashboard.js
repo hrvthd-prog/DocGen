@@ -287,7 +287,9 @@ const CasesDashboard = (() => {
       volt.set(id, n);
       out.push(Object.assign({ csop, csopCim: CSOPORT[csop], id: n > 1 ? `${id}:${n}` : id, jobb: '', jobbCls: '', al: '' }, x));
     };
-    const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type);
+    // A tömeges ügy tagja jelet kap, mint az akta alcíme (F5) — a köteg tagjai külön sorok maradnak
+    const koteg = c => c.batchId && typeof CaseRepo !== 'undefined' ? ` · tömeges (${CaseRepo.batch(c.batchId).length} dolgozó)` : '';
+    const tip = c => (typeof CaseTypes !== 'undefined' ? CaseTypes.title(c) || CaseTypes.label(c.type) : c.type) + koteg(c);
     const dnap = a => `${a.dontes.rogzitette}, ${CaseTypes.huDatum(a.dontes.at).slice(0, 11)}`;
 
     for (const u of d.utkozes) for (const c of u.cases) tesz(0, { fajta: 'ugy', caseId: c.id, nev: nev(c.employeeId),
