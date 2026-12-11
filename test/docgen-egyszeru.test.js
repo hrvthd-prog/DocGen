@@ -25,6 +25,9 @@ function section(n) { console.log(`\n[${n}]`); }
 const sb = { console };
 sb.globalThis = sb;
 vm.createContext(sb);
+// A kereső a nyilvántartás ékezetlenítőjét használja (EmployeeRepo.keresoForma)
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/services/employee-repo.js'), 'utf8')
+  + '\nglobalThis.EmployeeRepo = EmployeeRepo;', sb);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/modules/docgen/egyszeru.js'), 'utf8'), sb);
 const E = sb.DocgenEgyszeru;
 
@@ -62,6 +65,12 @@ const SOROK = [
 test('kereső: ékezet nélkül, a név szavai bármely sorrendben', () => {
   assertEq(E.keres(SOROK, 'hanh nguyen').map(s => s.id), ['a']);
   assertEq(E.keres(SOROK, 'kovacs').map(s => s.id), ['c']);
+});
+test('kereső: a dekomponálhatatlan betűk is (ı, đ, ł)', () => {
+  const sorok = [{ id: 'y', nev: 'Yılmaz Mehmet' }, { id: 'd', nev: 'Đorđević Milan' }, { id: 'l', nev: 'Łukasz Nowak' }];
+  assertEq(E.keres(sorok, 'yilmaz').map(s => s.id), ['y']);
+  assertEq(E.keres(sorok, 'dordevic').map(s => s.id), ['d']);
+  assertEq(E.keres(sorok, 'lukasz').map(s => s.id), ['l']);
 });
 test('kereső: törzsszám és a datalist „Név (szám)” alakja', () => {
   assertEq(E.keres(SOROK, '40107').map(s => s.id), ['b']);

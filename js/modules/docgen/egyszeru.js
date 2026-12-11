@@ -40,7 +40,8 @@ const DocgenEgyszeru = (() => {
     return `${dolgozoDb * sablonDb} irat: ${dolgozoDb} dolgozó × ${sablonDb} sablon`;
   }
 
-  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  // A nyilv\u00e1ntart\u00e1s keres\u0151j\u00e9vel azonos: \u00e9kezet n\u00e9lk\u00fcl, \u00e9s az \u0131/\u0111/\u0142/\u00f8/\u00df is (Y\u0131lmaz, \u0110or\u0111evi\u0107)
+  const fold = s => EmployeeRepo.keresoForma(s);
 
   /**
    * „Kinek?” kereső: név vagy törzsszám. A datalist-ből választott „Név (12345)”
